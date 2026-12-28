@@ -10,13 +10,16 @@ export type Esito = { esito: 'confermata'; fonte: Fonte } | { esito: 'annullata'
 const plain = (s: string): string => L.plain(s)
 const nomeHost = (s: string) => plain(s).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 
+// Molti Comuni usano il nome intero della provincia: comune.sermoneta.latina.it.
+const PROVINCE: Record<string, string> = Object.fromEntries('AG agrigento AL alessandria AN ancona AO aosta AR arezzo AP ascoli-piceno AT asti AV avellino BA bari BT barletta-andria-trani BL belluno BN benevento BG bergamo BI biella BO bologna BZ bolzano BS brescia BR brindisi CA cagliari CL caltanissetta CB campobasso CE caserta CT catania CZ catanzaro CH chieti CO como CS cosenza CR cremona KR crotone CN cuneo EN enna FM fermo FE ferrara FI firenze FG foggia FC forli-cesena FR frosinone GE genova GO gorizia GR grosseto IM imperia IS isernia SP la-spezia AQ laquila LT latina LE lecce LC lecco LI livorno LO lodi LU lucca MC macerata MN mantova MS massa-carrara MT matera ME messina MI milano MO modena MB monza-brianza NA napoli NO novara NU nuoro OR oristano PD padova PA palermo PR parma PV pavia PG perugia PU pesaro-urbino PE pescara PC piacenza PI pisa PT pistoia PN pordenone PZ potenza PO prato RG ragusa RA ravenna RC reggio-calabria RE reggio-emilia RI rieti RN rimini RM roma RO rovigo SA salerno SS sassari SV savona SI siena SR siracusa SO sondrio TA taranto TE teramo TR terni TO torino TP trapani TN trento TV treviso TS trieste UD udine VA varese VE venezia VB verbania VC vercelli VR verona VV vibo-valentia VI vicenza VT viterbo'.toLowerCase().match(/\S+ \S+/g)!.map(x => x.split(' ')))
+
 // Ufficiale da sola è soltanto «comune.<nome>[.<provincia>].it», l'indirizzo riservato ai Comuni. Il sito stampato sulla locandina non prova sé stesso.
 export function ufficiale(url: string, d: Pick<Dati, 'comune' | 'provincia'>): boolean {
   let u: URL; try { u = new URL(url) } catch { return false }
   if (!/^https?:$/.test(u.protocol) || u.port || u.username || u.password) return false
   const h = u.hostname.toLowerCase(), n = nomeHost(d.comune), p = (d.provincia || '').toLowerCase()
   if (!n) return false
-  return [n, n.replace(/-/g, '')].flatMap(x => [`comune.${x}.it`, ...(/^[a-z]{2}$/.test(p) ? [`comune.${x}.${p}.it`] : [])]).some(x => h === x || h.endsWith('.' + x))
+  return [n, n.replace(/-/g, '')].flatMap(x => [`comune.${x}.it`, ...(PROVINCE[p] ? [`comune.${x}.${p}.it`, `comune.${x}.${PROVINCE[p]}.it`] : [])]).some(x => h === x || h.endsWith('.' + x))
 }
 
 export const interno = (ip: string) => {
