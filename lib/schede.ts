@@ -4,7 +4,7 @@ import { join } from 'node:path'
 type Fonte = { name: string; url: string }
 type Edizione = { id: string; trad: string; title: string; start: string; end: string; spot: string; time?: string; sources: Fonte[] }
 type Tradizione = { id: string; name: string; why: string; usual: string; story?: { src: Fonte }[] }
-type Foto = { src: string; alt: string }
+type Foto = { src: string; alt: string; place?: boolean }
 type Destinazione = { id: string; name: string; cc: string; traditions: Tradizione[]; editions: Edizione[]; photos?: Record<string, Foto> }
 
 export type Scheda = { codice: string; titolo: string; quando: string; dove: string; perche: string; fonti: Fonte[]; foto?: Foto; date: { codice: string; titolo: string; quando: string; dove: string }[] }

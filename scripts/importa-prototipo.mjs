@@ -3,6 +3,8 @@
 // Se il prototipo cambia un testo che qui viene adattato, lo script si ferma: niente adattamenti persi in silenzio.
 import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { pubblica as pubblicaFoto } from '../diritti/pubblica.mjs'
+import { apri } from '../diritti/registro.mjs'
 
 const src = process.argv[2]
 if (!src) throw Error('Indica la cartella del prototipo')
@@ -53,6 +55,11 @@ const app = adatta('app.js', [
   ['>Invia proposta</button></div><p class="note">', '>Invia proposta</button></div><p class="note">Si apre WhatsApp con il testo pronto: lo invii tu. '],
   ['<p style="margin-top:8px">Fotografala. Mammuth legge data e luogo, tu controlli, la redazione verifica.</p><div class="row"><a class="btn" id="toposter" href="#locandina">Fotografa locandina</a></div>', '<p style="margin-top:8px">Fotografala. Mammuth legge data e luogo, tu controlli e la mandi alla redazione.</p><div class="row"><a class="btn" id="toposter" href="/lens">Scansiona locandina</a><a class="btn alt" href="/presidia">Diventa Sentinella</a></div>'],
   ['<section><h2>Aggiornamenti dal territorio</h2><p style="margin-top:8px">${syncLine()}</p><div class="row"><a class="btn alt" id="toverify" href="#verifica">Segnalazioni da verificare (${S.reports.filter(r => r.status === \'da verificare\').length})</a></div></section>${waitBox()}', ''],
+  // Photo Rights: l'etichetta arriva dal registro dei diritti; senza una foto approvata la scheda apre con il frontespizio, che porta il titolo una volta sola.
+  ['${p.place ? \'<span class="tag">Il luogo</span>\' : \'\'}`;', '${p.tag ? `<span class="tag">${esc(big ? p.tag : p.tagBreve)}</span>` : \'\'}`;'],
+  ['${pic ? `<div class="shot">${pic}${e ? heart(e.id) : \'\'}</div>` : \'\'}<div class="wrap${pic ? \'\' : \' pad nophoto\'}">${pic ? credit(t, x.id, e) : \'\'}', '${pic ? `<div class="shot">${pic}${e ? heart(e.id) : \'\'}</div>` : `<div class="frontespizio"><div class="wrap">${testa}</div>${e ? heart(e.id) : \'\'}</div>`}<div class="wrap${pic ? \'\' : \' nophoto\'}">${pic ? credit(t, x.id, e) : \'\'}'],
+  ['      <div class="head"><div><p class="over">${KIND[x.kind]}${x.local && x.local !== x.name ? \' · \' + esc(x.local) : \'\'}</p><h1>${esc(x.name)}</h1></div>${!pic && e ? heart(e.id) : \'\'}</div><p class="lead">${esc(x.usual)}</p>', '      ${pic ? testa : \'\'}'],
+  ['pic = picture(t, x.id, { e, big: true }), over =', 'pic = picture(t, x.id, { e, big: true }), testa = `<p class="over">${KIND[x.kind]}${x.local && x.local !== x.name ? \' · \' + esc(x.local) : \'\'}</p><h1>${esc(x.name)}</h1><p class="lead">${esc(x.usual)}</p>`, over ='],
 ], [
   // La lista d'attesa è una dimostrazione: raccogliere indirizzi richiede un database, il consenso e l'approvazione di Leonardo.
   ["// Dimostrazione: persone inventate", 'const V = {'],
@@ -85,7 +92,11 @@ const tema = adatta('tema.js', [
 // light-dark() manca nei telefoni con iOS precedente al 17.5: per loro vale la versione chiara.
 // Lo stile della vecchia barra non serve: la sostituisce tasto.css.
 // Lo spazio sotto le schede qui è nel piede della pagina (tasto.css): quello del prototipo, che non ha il piede, lo raddoppierebbe.
-const css = read('app.css').replace(/[^{}]*nav\.tabs[^{}]*\{[^{}]*\}/g, '').replace(/\/\*[^*]*\*\/\n@media[^{]*\{ :root:has\(\.cta\) main \{[^}]*\} \}\n?/, '')
+const FRONTESPIZIO = `
+/* Photo Rights: frontespizio delle schede senza una foto approvata. Il bordeaux resta scuro nei due aspetti, il testo è sempre bianco. */
+.frontespizio{position:relative;max-width:1080px;margin:auto;color:#fff;background:#5a1226}.frontespizio .wrap{display:flex;flex-direction:column;justify-content:flex-end;min-height:220px;padding-block:64px 24px}.frontespizio .over{color:#f3dbe2;font-size:15px}.frontespizio h1{margin-top:4px;overflow-wrap:break-word}.frontespizio .lead{color:#fff}.frontespizio .heart{right:14px;top:12px}@media(min-width:700px){.frontespizio .wrap{min-height:280px;padding-block:72px 32px}}@media(min-width:1080px){.frontespizio{border-radius:0 0 var(--r) var(--r)}}
+`
+const css = (read('app.css').trimEnd() + FRONTESPIZIO).replace(/[^{}]*nav\.tabs[^{}]*\{[^{}]*\}/g, '').replace(/\/\*[^*]*\*\/\n@media[^{]*\{ :root:has\(\.cta\) main \{[^}]*\} \}\n?/, '')
 if (css.includes('--tasto-sotto')) throw Error('app.css: resta lo spazio del tasto, che qui è in tasto.css')
 if (css.includes('nav.tabs')) throw Error('app.css: resta stile della vecchia barra')
 const chiaro = css
@@ -93,14 +104,13 @@ const chiaro = css
   .replace('color-scheme:light dark', 'color-scheme:light')
 if (/light-dark|scheme:dark\)/.test(chiaro)) throw Error('app.css: resta una regola solo per il tema scuro')
 
-const foto = o => Object.fromEntries(Object.entries(o).map(([k, p]) => [k, { ...p, src: '/mammuth/' + p.src, ...(p.sm && { sm: '/mammuth/' + p.sm }) }]))
 const oggi = new Date().toISOString().slice(0, 10)
 // Una data futura senza prova ufficiale resta interna: non deve uscire nemmeno nel file dei dati, neppure tra le note.
 const GIORNO = /20(2[7-9]|3\d)-\d\d-\d\d|\d°? (gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre) 20(2[7-9]|3\d)/i
 const senzaDate = v => typeof v === 'string' ? v.split(/(?<=[.!?]) /).filter(x => !GIORNO.test(x)).join(' ') : Array.isArray(v) ? v.map(senzaDate) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, k === 'url' ? x : senzaDate(x)])) : v
 const attesa = e => e.status === 'attesa' || e.status === 'annunciata' && e.end >= oggi
 const pubblica = ({ lotto, da, ...e }) => attesa(e) ? { ...senzaDate({ ...e, toCheck: undefined, evidence: undefined, conflicts: undefined }), start: '', end: '', time: '', hours: null, sessions: null, status: 'attesa', sources: e.sources.map(({ says, ...f }) => f) } : e
-const tutte = json('data/tutte.json').map(t => ({ ...t, ...(t.photos && { photos: foto(t.photos) }), traditions: t.traditions.map(({ lotto, ...x }) => x), editions: t.editions.filter(e => !e.withdrawn).map(pubblica) }))
+const tutte = json('data/tutte.json').map(({ photos, ...t }) => ({ ...t, traditions: t.traditions.map(({ lotto, ...x }) => x), editions: t.editions.filter(e => !e.withdrawn).map(pubblica) }))
 
 for (const e of tutte.flatMap(t => t.editions)) if (e.status === 'attesa' && JSON.stringify(senzaDate(e)) !== JSON.stringify(e)) throw Error(`data/tutte.json: ${e.id} contiene una data non ufficiale`)
 
@@ -130,13 +140,13 @@ save('data/tutte.json', JSON.stringify(tutte))
 const ieri = new Date(Date.now() - 864e5).toISOString().slice(0, 10)
 const perLens = e => [e.start, e.end, ...((e.end || e.start) >= ieri ? [{ id: e.id, stato: e.state === 'annullata' ? 'annullata' : e.status, luogo: e.spot || '', ora: e.time || '', tappa: e.stop || '', fonte: e.sources?.[0]?.name || '', visto: e.checked || '' }] : [])]
 save('lens/catalogo.json', JSON.stringify(tutte.map(t => [t.id, t.name, t.traditions.map(f => [f.id, f.name, f.kind, t.editions.filter(e => e.trad === f.id && e.start).map(perLens)])])))
-save('data/foto.json', JSON.stringify(foto(json('data/foto.json'))))
+// Escono soltanto le foto approvate nel registro dei diritti (diritti/): una foto nuova del prototipo resta fuori finché non vi entra.
+const mancano = Object.keys(json('data/foto.json')).filter(k => !apri().usi.some(u => u.festa === k))
+if (mancano.length) console.log(`Fuori dal registro dei diritti, quindi non pubblicate: ${mancano.join(', ')}`)
+console.log(`${pubblicaFoto(join(src, 'img/foto'))} foto approvate nell’app`)
 save('data/territori.json', JSON.stringify(territori))
 for (const f of ['indice', 'mondo', 'civili', ...readdirSync(join(src, 'data')).filter(f => /^mappe-\w+\.json$/.test(f)).map(f => f.slice(0, -5))]) save(`data/${f}.json`, JSON.stringify(json(`data/${f}.json`)))
 cpSync(join(src, 'img/mammuth.png'), join(out, 'img/mammuth.png'))
-for (const dir of ['img/foto', 'img/foto/s']) {
-  for (const f of readdirSync(join(src, dir)).filter(f => f.endsWith('.webp'))) cpSync(join(src, dir, f), join(out, dir, f))
-}
 // Le posizioni per la ricerca a distanza (geo/) si generano a parte: qui si dice solo quali mancano. Un luogo senza posizione resta cercabile per nome.
 const note = JSON.parse(readFileSync(join(out, 'geo/coordinate.json'), 'utf8')), senza = Object.values(territori).filter(n => n.dest && !note[n.id])
 console.log(`${senza.length} destinazioni senza posizione: ${senza.map(n => n.nome).join(', ')}`)

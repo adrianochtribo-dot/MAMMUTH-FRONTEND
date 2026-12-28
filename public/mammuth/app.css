@@ -128,6 +128,8 @@ main p { max-width: 68ch; text-wrap: pretty; }
 #lista-attesa .alert{margin-top:12px}#lista-attesa .find{margin-top:0}#at-esito{margin-top:16px}#at-esito p+p{margin-top:4px}@media(min-width:700px){#lista-attesa .find{grid-template-columns:1fr 1fr}}
 .nations a{align-content:start}
 
+/* Photo Rights: frontespizio delle schede senza una foto approvata. Il bordeaux resta scuro nei due aspetti, il testo è sempre bianco. */
+.frontespizio{position:relative;max-width:1080px;margin:auto;color:#fff;background:#5a1226}.frontespizio .wrap{display:flex;flex-direction:column;justify-content:flex-end;min-height:220px;padding-block:64px 24px}.frontespizio .over{color:#f3dbe2;font-size:15px}.frontespizio h1{margin-top:4px;overflow-wrap:break-word}.frontespizio .lead{color:#fff}.frontespizio .heart{right:14px;top:12px}@media(min-width:700px){.frontespizio .wrap{min-height:280px;padding-block:72px 32px}}@media(min-width:1080px){.frontespizio{border-radius:0 0 var(--r) var(--r)}}
 
 @supports not (color:light-dark(#fff,#000)){
 :root{color-scheme:light;--bg:#fff;--ink:#1c1c21;--soft:#62626b;--line:#e3e3e7;--field:#f4f4f6;--act:#9b1c3c;--actink:#fff;--ok:#1d6b45;--warn:#fdf3dc;--sea:#eef2f5;--land:#d5d9de;--r:10px}
@@ -260,6 +262,8 @@ main p { max-width: 68ch; text-wrap: pretty; }
 #lista-attesa .alert{margin-top:12px}#lista-attesa .find{margin-top:0}#at-esito{margin-top:16px}#at-esito p+p{margin-top:4px}@media(min-width:700px){#lista-attesa .find{grid-template-columns:1fr 1fr}}
 .nations a{align-content:start}
 
+/* Photo Rights: frontespizio delle schede senza una foto approvata. Il bordeaux resta scuro nei due aspetti, il testo è sempre bianco. */
+.frontespizio{position:relative;max-width:1080px;margin:auto;color:#fff;background:#5a1226}.frontespizio .wrap{display:flex;flex-direction:column;justify-content:flex-end;min-height:220px;padding-block:64px 24px}.frontespizio .over{color:#f3dbe2;font-size:15px}.frontespizio h1{margin-top:4px;overflow-wrap:break-word}.frontespizio .lead{color:#fff}.frontespizio .heart{right:14px;top:12px}@media(min-width:700px){.frontespizio .wrap{min-height:280px;padding-block:72px 32px}}@media(min-width:1080px){.frontespizio{border-radius:0 0 var(--r) var(--r)}}
 
 .aspetto{display:none}
 }

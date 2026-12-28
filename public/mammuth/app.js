@@ -100,7 +100,7 @@ const photoOf = (t, id, e) => { const all = { ...S.photos, ...t.photos }; return
 const shown = new Set();
 const picture = (t, id, { e, big } = {}) => {
   const p = photoOf(t, id, e); if (!p || shown.has(p.src)) return ''; shown.add(p.src);
-  return `<img class="ph" src="${esc(big ? p.src : p.sm || p.src)}" alt="${esc(p.alt)}" ${big ? 'fetchpriority="high"' : 'loading="lazy" width="640" height="480"'}>${p.place ? '<span class="tag">Il luogo</span>' : ''}`;
+  return `<img class="ph" src="${esc(big ? p.src : p.sm || p.src)}" alt="${esc(p.alt)}" ${big ? 'fetchpriority="high"' : 'loading="lazy" width="640" height="480"'}>${p.tag ? `<span class="tag">${esc(big ? p.tag : p.tagBreve)}</span>` : ''}`;
 };
 const credit = (t, id, e) => { const p = photoOf(t, id, e); return p ? `<p class="credit">${esc(p.caption)}. Foto: <a target="_blank" rel="noopener" href="${esc(p.page)}">${esc(p.author)}</a>, <a target="_blank" rel="noopener" href="${esc(p.licenseUrl)}">${esc(p.license)}</a></p>` : ''; };
 
@@ -414,9 +414,9 @@ const V = {
     const names = [...new Set(Object.values(x.names || {}))].filter(n => n !== x.name), stopsAt = [...new Set(eds.filter(y => y.stop && t.places[y.place].wikidata || y.sub).map(y => y.place))];
     const own = new Set((e?.sources || []).map(z => z.url)), srcs = Object.values(Object.fromEntries([...(x.story || []).map(p => ({ ...p.src, says: 'Storia della tradizione' })), ...eds.flatMap(y => y.sources)].map(z => [z.url, z]))).filter(z => !own.has(z.url));
     const log = [...(tc?.history || []).map(h => ({ when: stamp(h.at), text: h.text, src: h.src })).reverse(), ...x.log.map(l => ({ when: fmt(l.date, { day: 'numeric', month: 'long', year: 'numeric' }), text: l.text, link: l.src })).reverse()];
-    const similar = once(coming(every()).filter(y => y.terr.id !== t.id && trad(y).kind === x.kind)).slice(0, 6), pic = picture(t, x.id, { e, big: true }), over = !e || ['conclusa', 'annullata'].includes(e.state);
-    return `${pic ? `<div class="shot">${pic}${e ? heart(e.id) : ''}</div>` : ''}<div class="wrap${pic ? '' : ' pad nophoto'}">${pic ? credit(t, x.id, e) : ''}${crumbs([['#mappa', 'Mondo'], [`#paese-${t.cc}`, country(t.cc).name], ...upCrumbs(t), [`#meta-${t.id}`, t.name]])}
-      <div class="head"><div><p class="over">${KIND[x.kind]}${x.local && x.local !== x.name ? ' · ' + esc(x.local) : ''}</p><h1>${esc(x.name)}</h1></div>${!pic && e ? heart(e.id) : ''}</div><p class="lead">${esc(x.usual)}</p>
+    const similar = once(coming(every()).filter(y => y.terr.id !== t.id && trad(y).kind === x.kind)).slice(0, 6), pic = picture(t, x.id, { e, big: true }), testa = `<p class="over">${KIND[x.kind]}${x.local && x.local !== x.name ? ' · ' + esc(x.local) : ''}</p><h1>${esc(x.name)}</h1><p class="lead">${esc(x.usual)}</p>`, over = !e || ['conclusa', 'annullata'].includes(e.state);
+    return `${pic ? `<div class="shot">${pic}${e ? heart(e.id) : ''}</div>` : `<div class="frontespizio"><div class="wrap">${testa}</div>${e ? heart(e.id) : ''}</div>`}<div class="wrap${pic ? '' : ' nophoto'}">${pic ? credit(t, x.id, e) : ''}${crumbs([['#mappa', 'Mondo'], [`#paese-${t.cc}`, country(t.cc).name], ...upCrumbs(t), [`#meta-${t.id}`, t.name]])}
+      ${pic ? testa : ''}
       ${eds.length ? `<section id="ledate"><h2>Date</h2><ul class="dates">${datesUp.map(dateRow).join('')}${waitRow}</ul>${gone.length ? `<details id="passate"${gone.some(y => y.id === e.id) ? ' open' : ''}><summary>Date passate, ${gone.length}</summary><ul class="dates">${gone.map(dateRow).join('')}</ul></details>` : ''}</section>` : ''}
       ${e ? scelta(e, x, at(e)) : ''}
       <section><h2>Perché vale la visita</h2><p class="why">${esc(x.why)}</p><p style="margin-top:10px">${esc(x.belongs)}</p></section>

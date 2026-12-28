@@ -17,7 +17,8 @@ export function generateMetadata({ params }: Props): Metadata {
     title: s.titolo,
     description,
     alternates: { canonical: `/scheda/${s.codice}` },
-    openGraph: { siteName: 'Mammuth', locale: 'it_IT', type: 'article', title: s.titolo, description, images: s.foto ? [{ url: s.foto.src, alt: s.foto.alt }] : [] },
+    // Nell'anteprima di un link non si può scrivere «Foto illustrativa»: una foto che non mostra la festa resta fuori.
+    openGraph: { siteName: 'Mammuth', locale: 'it_IT', type: 'article', title: s.titolo, description, images: s.foto && !s.foto.place ? [{ url: s.foto.src, alt: s.foto.alt }] : [] },
   }
 }
 
