@@ -1,6 +1,9 @@
 /* Aggiunte dell'app pubblica allo stile del prototipo (public/mammuth/app.css). */
 body { font-family: var(--figtree), system-ui, sans-serif; }
 main { padding-bottom: 24px; }
+/* Chi usa la tastiera non perde il comando attivo sotto la barra in basso. */
+html { scroll-padding-bottom: 100px; }
+.rail:has(:focus-visible) { scroll-snap-type: none; }
 .piede { border-top: 1px solid var(--line); margin-top: 24px; padding-block: 22px 120px; font-size: 13px; color: var(--soft); }
 .piede p + p { margin-top: 4px; }
 /* Accanto a un titolo lungo il cuore non si stringe sotto i 44 punti. */

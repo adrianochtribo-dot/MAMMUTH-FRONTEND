@@ -26,3 +26,6 @@ document.addEventListener('submit', ev => {
   open(apriWhatsApp(testoInvio(d)), '_blank', 'noopener');
   toast('Testo pronto in WhatsApp. Mammuth lo riceve solo quando lo invii.');
 }, true);
+
+// Da tastiera il comando attivo si vede sempre per intero, anche nelle file che scorrono di lato.
+addEventListener('focusin', e => { if (e.target.matches('a:focus-visible,button:focus-visible,summary:focus-visible')) e.target.scrollIntoView({ block: 'nearest', inline: 'nearest' }); });
