@@ -469,7 +469,7 @@ const route = () => {
     if (arg && (k === 'e' || k === 'partecipa' && !arg.start)) return { v: 'festa', arg: { ...findCard(cardOf(arg.terr, arg.trad)), e: arg }, ed: arg };
     if (arg) return { v: k, arg, ed: ['segnala', 'partecipa'].includes(k) ? arg : null };
   }
-  return { v: ['scopri', 'cerca', 'mappa', 'calendario', 'salvate', 'sentinelle', 'proponi', 'verifica', 'locandina', 'atlante'].includes(h) ? h : h === 'weekend' ? 'salvate' : /^cerca-/.test(h) ? 'cerca' : 'scopri' };
+  return { v: ['scopri', 'cerca', 'mappa', 'calendario', 'salvate', 'sentinelle', 'proponi', 'verifica', 'locandina', 'atlante'].includes(h) ? h : /^cerca-/.test(h) ? 'cerca' : h === 'weekend' ? 'salvate' : 'scopri' };
 };
 const PARENT = { atlante: 'scopri', area: 'scopri', locandina: 'scopri', revisiona: 'scopri', festa: 'cerca', modifica: 'cerca', paese: 'mappa', meta: 'mappa', terra: 'mappa', luogo: 'mappa', tema: 'scopri', lista: 'salvate', raccolta: 'salvate', raccogli: 'salvate', chiedi: 'cerca', consiglio: 'cerca', sentinelle: 'scopri', partecipa: 'cerca' };
 let draw = function (top) {

@@ -47,8 +47,11 @@ const FORME = [['piccolo', { viewport: { width: 320, height: 568 }, isMobile: tr
     await vai(p, '#cerca-livello-it-lt'); await p.waitForSelector('#qui'); await foto(p, '4-livelli'); const tot = numero(await p.locator('.lead').innerText()); t('percorso Mondo, Italia, Lazio', /Mondo[\s\S]*Italia[\s\S]*Lazio/.test(await p.locator('.crumbs').innerText())); await p.click('#qui'); await p.waitForSelector('.conta'); t('provincia: stesso totale', numero(await p.locator('.conta').innerText()) === tot, tot);
     for (const x of ['mondo', 'it', 'mt', 'it-trentinoaltoadige', 'it-21']) { await vai(p, '#cerca-livello-' + x); await p.waitForTimeout(100); t('livello ' + x, await p.locator('.riga').count() > 0 && await largo(p) <= 0, await largo(p)); }
 
+    // Una tradizione con più edizioni resta una pagina sola, con una riga nella ricerca.
+    await vai(p, '#cerca'); await p.fill('#q', 'lepanto'); await p.waitForSelector('#results .card, .riga'); await p.waitForTimeout(400); t('Lepanto: una sola festa', await p.evaluate(() => new Set([...document.querySelectorAll('#view a[href*=lepanto], #view a[href*="festa-sermoneta-lepanto"]')].map(a => { const x = a.getAttribute('href').slice(1), e = x.startsWith('e-') && findEd(x.slice(2)); return e ? cardOf(e.terr, e.trad) : x; })).size) === 1);
+
     // Zona vuota.
-    await p.evaluate(() => { S.raggio = 25; }); await vai(p, '#cerca-intorno-c015146'); await p.waitForSelector('.empty'); await foto(p, '5-vuoto'); t('zona vuota con le più vicine', /Nessuna festa entro 25 km/.test(await testo(p)) && /Le più vicine con data/.test(await testo(p)));
+    await p.evaluate(() => { S.raggio = 25; }); await vai(p, '#cerca-intorno-c015146'); await p.waitForSelector('.conta'); t('Milano ha feste vicine', numero(await p.locator('.conta').innerText()) > 0); await vai(p, '#cerca-intorno-c023091'); await p.waitForSelector('.empty'); await foto(p, '5-vuoto'); t('zona vuota con le più vicine', /Nessuna festa entro 25 km/.test(await testo(p)) && /Le più vicine con data/.test(await testo(p)));
     await p.click('.empty [data-raggio]'); await p.waitForSelector('.conta'); t('allarga il raggio', numero(await p.locator('.conta').innerText()) > 0);
     await vai(p, '#cerca-intorno-c999999'); await p.waitForSelector('.empty'); t('luogo inesistente', /non corrisponde a un luogo/.test(await testo(p)));
     t('niente fuori schermo', await largo(p) <= 0);

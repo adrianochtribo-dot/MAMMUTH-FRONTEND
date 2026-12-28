@@ -1,7 +1,7 @@
 // Copia nell'app il prototipo approvato e applica solo gli adattamenti che servono fuori da Claude.
 // Uso: node scripts/importa-prototipo.mjs /percorso/prototipo-mammuth
 // Se il prototipo cambia un testo che qui viene adattato, lo script si ferma: niente adattamenti persi in silenzio.
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 const src = process.argv[2]
@@ -34,6 +34,9 @@ function adatta(file, cambi, tagli = []) {
 const originale = read('app.js'), VECCHIA = originale.match(/^ *\$\('tabs'\)\.innerHTML = .*$/m)?.[0]
 if (!VECCHIA && !originale.includes('Tasto.pagina(')) throw Error('app.js: non trovo la navigazione da collegare al tasto')
 
+// La ricerca per luogo (luoghi.js e luoghi.css, che questo script non tocca) ha indirizzi propri e sostituisce l'elenco dei risultati.
+if (!originale.includes("/^cerca-/.test(h) ? 'cerca'") || !originale.includes('let results = (keep) => {')) throw Error('app.js: manca il collegamento alla ricerca per luogo')
+
 const app = adatta('app.js', [
   ...(VECCHIA ? [[VECCHIA, '  Tasto.pagina(v, at);'], [originale.match(/^const ICON = .*\n/m)[0], '']] : []),
   ["const URL_APP = 'https://claude.ai/artifact/3PmuqLcNP4Lb3onpEtaBr1';", 'const URL_APP = location.origin;'],
@@ -42,9 +45,6 @@ const app = adatta('app.js', [
   ['load(`data/${f}.json`)', 'load(`/mammuth/data/${f}.json`)'],
   // Le sagome delle mappe si scaricano per Paese, quando servono.
   ['load(`data/mappe-${t.cc}.json`)', 'load(`/mammuth/data/mappe-${t.cc}.json`)'],
-  // La ricerca per luogo (luoghi.js e luoghi.css, che questo script non tocca) ha indirizzi propri: #cerca-vicino, #cerca-intorno-…
-  ["h === 'weekend' ? 'salvate' : 'scopri'", "h === 'weekend' ? 'salvate' : /^cerca-/.test(h) ? 'cerca' : 'scopri'"],
-  ['const results = (keep) => {', 'let results = (keep) => {'],
   ['. Proposta inserita nel prototipo.</p>', '.</p>'],
   ['<p>Modifica inserita nel prototipo, non è una comunicazione dell’organizzatore.</p>', ''],
   ['La posizione si sceglie dall’elenco: quella automatica non è disponibile in questo prototipo. Non inserire dati personali.', 'Si apre WhatsApp con il testo pronto: lo invii tu. Non inserire dati personali.'],
@@ -103,7 +103,7 @@ const tutte = json('data/tutte.json').map(t => ({ ...t, ...(t.photos && { photos
 
 for (const e of tutte.flatMap(t => t.editions)) if (e.status === 'attesa' && JSON.stringify(senzaDate(e)) !== JSON.stringify(e)) throw Error(`data/tutte.json: ${e.id} contiene una data non ufficiale`)
 
-// Ogni regione una volta sola: Piemonte, Baviera e Comunità Valenciana avevano due codici, l'Alto Adige stava accanto alla sua regione invece che dentro.
+// Ogni regione una volta sola: un doppione nei dati spezzerebbe in due la ricerca per luogo.
 const territori = json('data/territori.json'), regioni = {}
 for (const n of Object.values(territori).filter(n => n.tipo === 'regione')) {
   const prima = regioni[n.cc + n.nome] ??= n
@@ -111,8 +111,8 @@ for (const n of Object.values(territori).filter(n => n.tipo === 'regione')) {
   if (n.dest) throw Error(`data/territori.json: ${n.id} è doppia e ha feste proprie`)
   for (const f of Object.values(territori)) if (f.padre === n.id) f.padre = prima.id
   delete territori[n.id]
+  console.log(`Regione doppia unita: ${n.id} in ${prima.id}`)
 }
-if (territori['it-altoadige']?.tipo === 'regione') Object.assign(territori['it-altoadige'], { tipo: 'provincia', padre: 'it-trentinoaltoadige' })
 
 rmSync(join(out, 'data'), { recursive: true, force: true })
 rmSync(join(out, 'img'), { recursive: true, force: true })
@@ -132,9 +132,7 @@ cpSync(join(src, 'img/mammuth.png'), join(out, 'img/mammuth.png'))
 for (const dir of ['img/foto', 'img/foto/s']) {
   for (const f of readdirSync(join(src, dir)).filter(f => f.endsWith('.webp'))) cpSync(join(src, dir, f), join(out, dir, f))
 }
-// Posizioni dei luoghi per la ricerca a distanza. Il terzo valore segna isole e distretti misurati dal centro principale. Un luogo senza posizione resta cercabile per nome.
-const posizioni = join(src, 'data/coordinate.json'), geo = join(out, 'geo/coordinate.json')
-if (existsSync(posizioni)) writeFileSync(geo, JSON.stringify(Object.fromEntries(Object.entries(JSON.parse(readFileSync(posizioni, 'utf8'))).map(([k, v]) => [k, [v.lat, v.lon, ...(v.centro ? [1] : [])]]))))
-const note = JSON.parse(readFileSync(geo, 'utf8')), senza = Object.values(territori).filter(n => n.dest && !note[n.id])
+// Le posizioni per la ricerca a distanza (geo/) si generano a parte: qui si dice solo quali mancano. Un luogo senza posizione resta cercabile per nome.
+const note = JSON.parse(readFileSync(join(out, 'geo/coordinate.json'), 'utf8')), senza = Object.values(territori).filter(n => n.dest && !note[n.id])
 console.log(`${senza.length} destinazioni senza posizione: ${senza.map(n => n.nome).join(', ')}`)
 console.log(`${tutte.length} destinazioni, ${tutte.flatMap(t => t.traditions).length} feste, ${tutte.flatMap(t => t.editions).length} edizioni`)
