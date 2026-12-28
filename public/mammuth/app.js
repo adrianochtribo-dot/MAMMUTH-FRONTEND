@@ -221,7 +221,7 @@ function matches() {
 }
 const PAGE = 24; // schede disegnate per gruppo: le altre arrivano con «Mostra altre»
 const cards = (l, k) => { const n = S.more[k] || PAGE; return `<div class="grid" id="grid-${k}">${l.slice(0, n).map(card).join('')}</div>${l.length > n ? `<button class="btn alt next" data-next="${k}">Mostra altre ${Math.min(PAGE, l.length - n)} di ${l.length - n}</button>` : ''}`; };
-const results = (keep) => {
+let results = (keep) => {
   shown.clear(); if (!keep) S.more = {}; const l = once(matches());
   if (l.length) return `${hintLine(S.hint)}<p class="count">${count(l.length, 'risultato', 'risultati')}</p>${dated(l).length ? cards(dated(l), 'date') : ''}${waiting(l).length ? `<h2 class="wait">In attesa del programma</h2><p class="note">Vedi il periodo abituale. La data compare quando la pubblica una fonte locale.</p>${cards(waiting(l), 'attesa')}` : ''}`;
   return `<div class="empty"><h2>Nessuna festa trovata${S.q.trim() ? ` per «${esc(S.q.trim())}»` : ''}</h2><p>Può mancare la festa, oppure la sua fonte non è ancora in archivio.</p><div class="row"><button class="btn" id="clear" data-clear="1">Togli i filtri</button><a class="btn alt" href="#proponi">Proponi una festa</a></div></div>`;
@@ -469,7 +469,7 @@ const route = () => {
     if (arg && (k === 'e' || k === 'partecipa' && !arg.start)) return { v: 'festa', arg: { ...findCard(cardOf(arg.terr, arg.trad)), e: arg }, ed: arg };
     if (arg) return { v: k, arg, ed: ['segnala', 'partecipa'].includes(k) ? arg : null };
   }
-  return { v: ['scopri', 'cerca', 'mappa', 'calendario', 'salvate', 'sentinelle', 'proponi', 'verifica', 'locandina', 'atlante'].includes(h) ? h : h === 'weekend' ? 'salvate' : 'scopri' };
+  return { v: ['scopri', 'cerca', 'mappa', 'calendario', 'salvate', 'sentinelle', 'proponi', 'verifica', 'locandina', 'atlante'].includes(h) ? h : h === 'weekend' ? 'salvate' : /^cerca-/.test(h) ? 'cerca' : 'scopri' };
 };
 const PARENT = { atlante: 'scopri', area: 'scopri', locandina: 'scopri', revisiona: 'scopri', festa: 'cerca', modifica: 'cerca', paese: 'mappa', meta: 'mappa', terra: 'mappa', luogo: 'mappa', tema: 'scopri', lista: 'salvate', raccolta: 'salvate', raccogli: 'salvate', chiedi: 'cerca', consiglio: 'cerca', sentinelle: 'scopri', partecipa: 'cerca' };
 let draw = function (top) {

@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next'
 import { Figtree } from 'next/font/google'
 import '../public/mammuth/app.css'
 import '../public/mammuth/tasto.css'
+import '../public/mammuth/luoghi.css'
 import './sito.css'
 
 const figtree = Figtree({ subsets: ['latin', 'latin-ext'], variable: '--figtree', display: 'swap' })

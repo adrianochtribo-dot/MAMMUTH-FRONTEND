@@ -10,8 +10,8 @@ const SOLO = process.env.FORMA; // una forma sola, per ripetere in fretta
     const t = (nome, ok, x = '') => { n++; if (!ok) { ko++; console.log('NO', forma, tema, nome, x); } };
     p.on('pageerror', e => t('errore ' + e.message, false));
     const pronta = () => p.waitForSelector('body[data-view]'), foto = nome => process.env.FOTO && p.screenshot({ path: `${process.env.FOTO}/${forma}-${tema}-${nome}.png` });
-    const ora = () => p.evaluate(() => ({ nome: document.querySelector('.tasto-ora span').textContent, attiva: [...document.querySelectorAll('#tasto [aria-current]')].map(a => a.dataset.voce + ':' + a.getAttribute('aria-current')).join(), aperto: document.getElementById('tasto').hasAttribute('data-aperto'), y: Math.round(scrollY), h: location.hash }));
-    const vai = async v => { if (lungo) { await p.click('.tasto-ora'); await p.waitForTimeout(380); } await p.click(`[data-voce=${v}]`); await p.waitForTimeout(350); };
+    const ora = () => p.evaluate(() => ({ nome: document.querySelector('.tasto-ora span').textContent, attiva: [...document.querySelectorAll('#tasto [aria-current]')].map(a => a.dataset.sezione + ':' + a.getAttribute('aria-current')).join(), aperto: document.getElementById('tasto').hasAttribute('data-aperto'), y: Math.round(scrollY), h: location.hash }));
+    const vai = async v => { if (lungo) { await p.click('.tasto-ora'); await p.waitForTimeout(380); } await p.click(`[data-sezione=${v}]`); await p.waitForTimeout(350); };
     await p.goto(B); await pronta(); await p.waitForTimeout(500); await foto('home');
     let o = await ora(); t('chiuso su Scopri', o.nome === 'Scopri' && o.attiva === 'scopri:page' && !o.aperto, JSON.stringify(o));
     t('una sola navigazione', await p.locator('#tasto').count() === 1 && !await p.locator('nav.tabs').count());
@@ -20,7 +20,7 @@ const SOLO = process.env.FORMA; // una forma sola, per ripetere in fretta
       const m = await p.evaluate(() => { const v = document.querySelector('.tasto-vetro').getBoundingClientRect(), l = document.getElementById('tabs'); return { dentro: v.top >= 0 && v.bottom <= innerHeight && v.left >= 0 && v.right <= innerWidth, scorre: l.scrollHeight - l.clientHeight, bassi: [...document.querySelectorAll('#tasto a,#tasto button')].filter(e => { const r = e.getBoundingClientRect(); return r.height < 48 || r.width < 48; }).length }; });
       t('pannello intero e voci da 48', m.dentro && m.scorre <= 0 && !m.bassi, JSON.stringify(m));
       await p.mouse.click(6, 80); await p.waitForTimeout(300); o = await ora(); t('tocco fuori chiude e resta', !o.aperto && o.nome === 'Scopri' && (o.h === '' || o.h === '#scopri'), JSON.stringify(o));
-      await p.click('.tasto-ora'); await p.keyboard.press('ArrowDown'); t('frecce', await p.evaluate(() => document.activeElement.dataset.voce) === 'cerca');
+      await p.click('.tasto-ora'); await p.keyboard.press('ArrowDown'); t('frecce', await p.evaluate(() => document.activeElement.dataset.sezione) === 'cerca');
       await p.keyboard.press('Escape'); t('Esc chiude e rende il fuoco', !(await ora()).aperto && await p.evaluate(() => document.activeElement.className) === 'tasto-ora');
       await p.waitForTimeout(300);
     }
@@ -40,11 +40,11 @@ const SOLO = process.env.FORMA; // una forma sola, per ripetere in fretta
     if (!lungo) await p.mouse.move(700, 600); await p.evaluate(() => scrollTo(0, 100)); await p.waitForTimeout(400);
     const r = await p.evaluate(async () => { const g = document.getElementById('tasto'); scrollTo(0, 400); await new Promise(q => setTimeout(q, 60)); const giu = g.hasAttribute('data-ridotto'); await new Promise(q => setTimeout(q, 320)); return [giu, g.hasAttribute('data-ridotto')]; }); t('si riduce e torna', r[0] && !r[1], r);
     // Salvate, pagina inesistente, pagine a sé, senza rete.
-    await p.evaluate(() => scrollTo(0, 0)); await p.locator('.heart').first().click(); await p.waitForTimeout(80); t('badge', await p.locator('.tasto-badge').textContent() === '1' && await p.getAttribute('[data-voce=salvate]', 'aria-label') === 'Salvate, 1');
+    await p.evaluate(() => scrollTo(0, 0)); await p.locator('.heart').first().click(); await p.waitForTimeout(80); t('badge', await p.locator('.tasto-badge').textContent() === '1' && await p.getAttribute('[data-sezione=salvate]', 'aria-label') === 'Salvate, 1');
     await p.goto(B + '/#pagina-che-non-esiste'); await p.waitForTimeout(400); o = await ora(); t('pagina non disponibile', o.h === '#scopri' && /non disponibile/.test(await p.textContent('#toast')), JSON.stringify(o));
     for (const [u, a] of [['/presidia', 'presidia:page'], ['/privacy', ''], ['/niente', '']]) { await p.goto(B + u); await p.waitForTimeout(200); o = await ora(); t(u, o.attiva === a && await p.isVisible(lungo ? '.tasto-ora' : '#tabs'), JSON.stringify(o)); if (u === '/presidia') await foto('presidia'); }
     await vai('mappa'); await pronta(); t('da pagina a sé ad app', (await ora()).attiva === 'mappa:page');
-    await c.setOffline(true); await p.waitForTimeout(80); if (lungo) { await p.click('.tasto-ora'); await p.waitForTimeout(400); t('avviso senza rete', await p.isVisible('.tasto-rete')); await foto('senza-rete'); await p.click('[data-voce=presidia]', { force: true }); await p.waitForTimeout(100); t('pagina di rete ferma', new URL(p.url()).pathname === '/'); await p.keyboard.press('Escape'); await p.waitForTimeout(300); } await vai('calendario'); t('senza rete si naviga', (await ora()).attiva === 'calendario:page' && await p.isVisible('.cal'));
+    await c.setOffline(true); await p.waitForTimeout(80); if (lungo) { await p.click('.tasto-ora'); await p.waitForTimeout(400); t('avviso senza rete', await p.isVisible('.tasto-rete')); await foto('senza-rete'); await p.click('[data-sezione=presidia]', { force: true }); await p.waitForTimeout(100); t('pagina di rete ferma', new URL(p.url()).pathname === '/'); await p.keyboard.press('Escape'); await p.waitForTimeout(300); } await vai('calendario'); t('senza rete si naviga', (await ora()).attiva === 'calendario:page' && await p.isVisible('.cal'));
     await c.close(); } };
   await Promise.all(FORME.filter(f => !SOLO || f[0] === SOLO).map(uno));
   // Movimento ridotto: nessuna animazione di misura.

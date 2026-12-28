@@ -15,9 +15,9 @@ const Tasto = (() => {
   const icona = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
   const nav = document.getElementById('tasto'), app = document.getElementById('view'), largo = matchMedia('(min-width:1000px) and (min-height:501px)'), fermo = matchMedia('(prefers-reduced-motion:reduce)');
   nav.innerHTML = `<div class="tasto-velo"></div><div class="tasto-vetro"><p class="tasto-rete" hidden>Senza rete. Le feste già caricate restano consultabili.</p>
-    <div id="tabs" class="tasto-voci">${VOCI.map(v => `<a href="${v.href}" data-voce="${v.id}"${v.extra ? ' class="extra"' : ''}>${icona(v.d)}<span>${v.nome}</span>${v.id === 'salvate' ? '<b class="tasto-badge" hidden></b>' : ''}</a>`).join('')}</div>
+    <div id="tabs" class="tasto-voci">${VOCI.map(v => `<a href="${v.href}" data-sezione="${v.id}"${v.extra ? ' class="extra"' : ''}>${icona(v.d)}<span>${v.nome}</span>${v.id === 'salvate' ? '<b class="tasto-badge" hidden></b>' : ''}</a>`).join('')}</div>
     <button type="button" class="tasto-ora" aria-expanded="false" aria-controls="tabs">${icona(BUSSOLA)}<span></span><svg class="tasto-freccia" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 14.5 5-5 5 5"/></svg></button></div>`;
-  const vetro = nav.querySelector('.tasto-vetro'), bottone = nav.querySelector('.tasto-ora'), testo = bottone.querySelector('span'), voci = [...nav.querySelectorAll('[data-voce]')], badge = nav.querySelector('.tasto-badge'), rete = nav.querySelector('.tasto-rete');
+  const vetro = nav.querySelector('.tasto-vetro'), bottone = nav.querySelector('.tasto-ora'), testo = bottone.querySelector('span'), voci = [...nav.querySelectorAll('[data-sezione]')], badge = nav.querySelector('.tasto-badge'), rete = nav.querySelector('.tasto-rete');
   let aperto = false, nome = 'Sezioni', moto;
 
   const scrivi = () => {
@@ -74,7 +74,7 @@ const Tasto = (() => {
   nav.addEventListener('click', e => {
     if (e.target.closest('.tasto-ora')) return apri(!aperto);
     if (e.target.closest('.tasto-velo')) return apri(false, true);
-    const a = e.target.closest('[data-voce]'); if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    const a = e.target.closest('[data-sezione]'); if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return;
     if (a.getAttribute('aria-disabled')) { e.preventDefault(); return; }
     const stessa = a.getAttribute('aria-current') === 'page';
     apri(false, true);

@@ -31,6 +31,8 @@ export default function Privacy() {
             <h2>Quando usi il sito</h2>
             <ul>
               <li>Feste salvate, raccolte e aspetto chiaro o scuro restano sul tuo dispositivo. Li cancelli svuotando i dati del sito.</li>
+              <li>La posizione si usa solo se tocchi «Vicino a me» e dai il permesso. Serve a calcolare le distanze sul tuo dispositivo, arrotondata a circa un chilometro: non la riceviamo e non la conserviamo.</li>
+              <li>Le ultime cinque ricerche restano sul tuo dispositivo. Le cancelli dalla pagina Cerca.</li>
               <li>Chi riceve il link di una raccolta ne legge il titolo e le tappe: non scriverci dati personali.</li>
               <li>Il sito è ospitato da Vercel, che per farlo funzionare tratta dati tecnici come l’indirizzo IP.</li>
               <li>I link verso mappe, calendario e fonti aprono siti con regole proprie.</li>
