@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { WHATSAPP } from '@/lib/contatti'
 
 // L'ordine conta: sito.js corregge ciò che gli altri definiscono e deve arrivare prima dell'avvio.
-const FILE = ['motore', 'app', 'raccolte', 'community', 'sito']
+const FILE = ['motore', 'ricerca', 'app', 'raccolte', 'community', 'sito']
 let avviata = false
 
 const carica = (nome: string) =>

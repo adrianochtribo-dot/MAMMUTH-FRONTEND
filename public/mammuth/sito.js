@@ -11,7 +11,7 @@ for (const v of ['verifica', 'locandina', 'atlante', 'sentinelle']) V[v] = V.sco
 const righe = l => l.filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`).join('\n');
 function testoInvio(d) {
   const giorno = d.date && fmt(d.date, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-  if (d.type === 'proposta') return `Ciao Mammuth! Propongo una festa.\n\n${righe([['Festa', d.title], ['Dove', `${d.spot}, ${country(d.cc).name}`], ['Data', giorno], ['Perché', d.note], ['Fonte', d.src]])}`;
+  if (d.type === 'proposta') return `Ciao Mammuth! Propongo una festa.\n\n${righe([['Festa', d.title], ['Chi propone', RUOLI[d.ruolo]], ['Dove', `${d.spot}, ${country(d.cc).name}`], ['Data', giorno], ['Perché', d.note], ['Fonte', d.src]])}`;
   if (d.type === 'scheda') return `Ciao Mammuth! Propongo una modifica a una scheda.\n\n${righe([['Scheda', findCard(d.id).x.name], ['Modifica', d.note], ['Fonte', d.src]])}\n${URL_APP}/scheda/${d.id}`;
   const e = findEd(d.id);
   if (COME[d.type]) return `Ciao Mammuth! ${d.type === 'domanda' ? 'Ho una domanda' : 'Ho un consiglio'} su ${e.title}, ${city(e)}.\n\n${d.note.trim()}\n\n${link(e)}`;

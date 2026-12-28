@@ -3,7 +3,7 @@ const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const $ = id => document.getElementById(id);
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('mammuth-' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('mammuth-' + k, JSON.stringify(v)); } catch { /* memoria non disponibile */ } } };
 
-const S = {
+const S = { more: {},
   countries: [], themes: [], rinvii: {}, world: null, photos: {}, terre: {}, terr: {}, scope: 'mondo',
   q: '', when: 'sempre', date: '', kind: 'tutte', free: false, sure: false, order: 'data',
   place: null, month: null, day: null, box: null, dim: null,
@@ -124,29 +124,55 @@ const syncLine = () => ({ attesa: 'Collego lo stato condiviso…', attivo: 'Ogni
 
 /* ---- mappe ---- */
 function mapView({ w, h, paths, labels = [], pins, r, wide }) {
-  S.dim = [w, h]; const b = S.box || [0, 0, w, h], k = b[2] / w, gap = r * 2.2 * k, pts = pins.map(p => ({ ...p, x: p.xy[0], y: p.xy[1] }));
+  S.dim = [w, h]; const b = S.box || [0, 0, w, h], k = b[2] / w, gap = r * 2.2 * k; let pts = pins.map(p => ({ ...p, x: p.xy[0], y: p.xy[1] }));
+  const unit = k * Math.max(w / innerWidth, h / (wide ? Math.min(innerHeight * .62, 560) : Math.min(innerHeight * .44, 430)));
+  // Sulla mappa del mondo i segnaposto troppo vicini diventano un gruppo: toccandolo la mappa si avvicina.
+  if (wide && b[2] > w * .16) {
+    const far = Math.max(r * 2.6 * k, 44 * unit);
+    for (let hit = true; hit;) {
+      hit = false;
+      for (let i = 0; i < pts.length && !hit; i++) for (let j = i + 1; j < pts.length; j++) if (Math.hypot(pts[i].x - pts[j].x, pts[i].y - pts[j].y) < far) {
+        const all = [...(pts[i].in || [pts[i]]), ...(pts[j].in || [pts[j]])], mean = f => all.reduce((n, p) => n + f(p), 0) / all.length;
+        pts.splice(j, 1); pts[i] = { in: all, x: mean(p => p.xy[0]), y: mean(p => p.xy[1]), n: all.reduce((n, p) => n + p.n, 0), label: `${all.length} Paesi vicini: ${all.map(p => p.label).join(', ')}. Avvicina la mappa` }; hit = true; break;
+      }
+    }
+    pts.filter(p => p.in).forEach(p => {
+      const X = p.in.map(q => q.xy[0]), Y = p.in.map(q => q.xy[1]), side = Math.max(w * .15, Math.min(b[2] * .6, Math.max(Math.max(...X) - Math.min(...X), (Math.max(...Y) - Math.min(...Y)) * w / h) * 1.5));
+      p.box = [Math.max(0, Math.min(w - side, p.x - side / 2)), Math.max(0, Math.min(h - side * h / w, p.y - side * h / w / 2)), side, side * h / w].map(n => Math.round(n * 10) / 10);
+    });
+  }
   // I segnaposto vicini si allontanano quanto basta per restare leggibili.
   for (let n = 0; n < 14; n++) pts.forEach((p, i) => pts.slice(i + 1).forEach(q => { const dx = q.x - p.x || 1, dy = q.y - p.y, len = Math.hypot(dx, dy), push = (gap - len) / 2; if (push > 0) { p.x -= dx / len * push; p.y -= dy / len * push; q.x += dx / len * push; q.y += dy / len * push; } }));
   const edge = r * 1.15 * k; pts.forEach(p => { p.x = Math.max(edge, Math.min(w - edge, p.x)); p.y = Math.max(edge, Math.min(h - edge, p.y)); });
   // Bersaglio di almeno 44 punti, senza coprire il segnaposto accanto.
-  const unit = k * Math.max(w / innerWidth, h / (wide ? Math.min(innerHeight * .62, 560) : Math.min(innerHeight * .44, 430))), near = p => Math.min(...pts.filter(q => q !== p).map(q => Math.hypot(q.x - p.x, q.y - p.y) / 2), Infinity), touch = p => Math.max(r * k, Math.min(23 * unit, near(p)));
+  const near = p => Math.min(...pts.filter(q => q !== p).map(q => Math.hypot(q.x - p.x, q.y - p.y) / 2), Infinity), touch = p => Math.max(r * k, Math.min(23 * unit, near(p)));
   // Un nome che finisce sopra un segnaposto o un altro nome si sposta; se non c'è spazio non si mostra.
   const fs = 30 * k, taken = pts.map(p => [p.x - r * k, p.y - r * k, p.x + r * k, p.y + r * k]), free = [];
   labels.slice().sort((x, y) => (y.main ? 1 : 0) - (x.main ? 1 : 0)).forEach(l => {
     const half = l.n.length * fs * .29, at = [0, 1.5, -1.5, 3, -3, 4.5].map(n => l.y + n * fs).find(y => !taken.some(q => l.x - half < q[2] && l.x + half > q[0] && y - fs < q[3] && y + fs * .3 > q[1]));
     if (at !== undefined) { free.push({ ...l, y: at }); taken.push([l.x - half, at - fs, l.x + half, at + fs * .3]); }
   });
-  // I comandi stanno nell’angolo basso con meno segnaposto.
-  const low = right => pts.filter(p => p.y > b[1] + b[3] * .4 && (right ? p.x > b[0] + b[2] * .8 : p.x < b[0] + b[2] * .2)).length;
+  // I comandi stanno dove coprono meno segnaposto, a partire dall'angolo in basso a destra.
+  const px = innerWidth * unit, x0 = b[0] + (b[2] - px) / 2, y0 = b[1] + b[3], over = (c, top) => pts.filter(p => (top ? p.y < b[1] + 60 * unit + r * 1.3 * k : p.y > y0 - 60 * unit - r * 1.3 * k) && Math.abs(p.x - c) < 60 * unit + r * 1.3 * k).length;
+  const spots = [['', x0 + px - 62 * unit], [' left', x0 + 62 * unit], [' mid', x0 + px / 2], [' top', x0 + px - 62 * unit, 1], [' top left', x0 + 62 * unit, 1], [' top mid', x0 + px / 2, 1]], free1 = spots.find(q => !over(q[1], q[2]));
+  const side = free1 ? free1[0] : ' below'; // nessun angolo libero: i comandi vanno sotto la mappa
   return `<div class="mapbox"><svg class="map${wide ? ' wide' : ''}" viewBox="${b.join(' ')}" preserveAspectRatio="xMidYMid meet">${paths.map(p => `<path class="shape${p.on ? ' main' : ''}" d="${p.d}"/>`).join('')}
     ${free.map(l => `<text class="mlab" x="${l.x}" y="${l.y}" font-size="${30 * k}">${esc(l.n)}</text>`).join('')}
-    ${pts.map(p => `<a href="${p.href}" class="pin" aria-label="${esc(p.label)}"><circle class="touch" cx="${p.x}" cy="${p.y}" r="${touch(p)}"/><circle cx="${p.x}" cy="${p.y}" r="${r * k}"/><text x="${p.x}" y="${p.y + r * .34 * k}" font-size="${r * k}">${p.n}</text></a>`).join('')}</svg>
-    <div class="zoom${low(1) > low(0) ? ' left' : ''}"><button data-zoom="0.6" id="zin" aria-label="Ingrandisci">+</button><button data-zoom="1.67" id="zout" aria-label="Riduci">−</button></div></div>`;
+    ${pts.map(p => `<a ${p.in ? `href="#mappa" role="button" data-vista="${p.box}" class="pin gruppo"` : `href="${p.href}" class="pin"`} aria-label="${esc(p.label)}"><circle class="touch" cx="${p.x}" cy="${p.y}" r="${touch(p)}"/>${p.in ? `<circle class="alone" cx="${p.x}" cy="${p.y}" r="${r * 1.28 * k}"/>` : ''}<circle cx="${p.x}" cy="${p.y}" r="${r * k}"/><text x="${p.x}" y="${p.y + r * k * (p.n > 99 ? .27 : .34)}" font-size="${r * k * (p.n > 99 ? .78 : 1)}">${p.n}</text></a>`).join('')}</svg>
+    <div class="zoom${side}"><button data-zoom="0.6" id="zin" aria-label="Ingrandisci">+</button><button data-zoom="1.67" id="zout" aria-label="Riduci">−</button></div></div>`;
 }
 const covered = () => S.countries.filter(c => destsOf(c.cc).length);
 const worldMap = () => mapView({ w: S.world.w, h: S.world.h, wide: true, r: innerWidth < 700 ? 30 : 17, paths: S.world.shapes.map(s => ({ d: s.d, on: destsOf(s.cc).length })), pins: covered().map(c => ({ xy: c.xy, href: `#paese-${c.cc}`, n: destsOf(c.cc).flatMap(t => t.traditions).length, label: c.name })) });
+// La mappa di dettaglio si scarica solo quando serve: l'elenco generale resta leggero.
+const MAPS = {};
+const mapWait = t => {
+  const m = MAPS[t.id];
+  if (!m) { MAPS[t.id] = 'attesa'; load(`/mammuth/data/mappe-${t.cc}.json`).then(x => { Object.assign(MAPS, x); }, () => { MAPS[t.id] = 'errore'; }).then(refresh); }
+  return `<div class="mapbox mapwait" role="status">${m === 'errore' ? `<p>La mappa non si carica.</p><button class="btn" data-mappa="${t.id}" id="mappa-riprova">Riprova</button>` : '<p>Carico la mappa…</p>'}</div>`;
+};
 const destMap = (t, stops) => {
-  const m = t.map, groups = {}; coming(all(t)).forEach(e => t.places[e.place].xy && (groups[e.place] ??= []).push(e));
+  const m = t.map.altrove ? MAPS[t.id] : t.map; if (!m?.shapes) return mapWait(t);
+  const groups = {}; coming(all(t)).forEach(e => t.places[e.place].xy && (groups[e.place] ??= []).push(e));
   if (stops) { for (const k in groups) delete groups[k]; stops.forEach(k => t.places[k].xy && (groups[k] = [])); }
   return mapView({ w: m.w, h: m.h, r: 40, paths: m.shapes.map(s => ({ d: s.d, on: s.main })), labels: m.shapes.filter(s => s.c[0] > 80 && s.c[0] < m.w - 80 && s.c[1] > 60 && s.c[1] < m.h - 60).map(s => ({ n: s.n, main: s.main, x: s.c[0], y: s.c[1] })), pins: Object.entries(groups).map(([p, l]) => ({ xy: t.places[p].xy, href: `#luogo-${t.id}-${p}`, n: new Set(l.map(e => e.trad)).size || '', label: t.places[p].name })) });
 };
@@ -157,14 +183,33 @@ const QUANDO = [['sempre', 'In qualsiasi data'], ['weekend', 'Questo weekend'], 
 const options = (list, value) => list.map(([k, l]) => `<option value="${k}"${k === value ? ' selected' : ''}>${esc(l)}</option>`).join('');
 const scopeOptions = () => `<option value="mondo"${S.scope === 'mondo' ? ' selected' : ''}>Tutto il mondo</option>` + covered().map(c => `<optgroup label="${esc(c.name)}">${options([[`paese-${c.cc}`, `Tutta: ${c.name}`], ...destsOf(c.cc).map(t => [`meta-${t.id}`, t.name])], S.scope)}</optgroup>`).join('');
 const pool = scope => scope === 'mondo' ? dests() : scope.startsWith('paese-') ? destsOf(scope.slice(6)) : [S.terr[scope.slice(5)]];
-const norm = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-const STOP = ['vicino', 'del', 'della', 'dei', 'delle', 'per', 'una', 'nel', 'con', 'sagra', 'sagre', 'festa', 'feste'];
+const norm = Ricerca.piega;
+// testo cercabile di un'edizione, composto una volta sola: con centinaia di feste rifarlo a ogni lettera rallenta
+const HAY = new Map(), VOCI = new Map();
+const hayOf = (e, x) => {
+  const k = [e.terr.id, e.id, e.title, e.spot].join('|'); let h = HAY.get(k);
+  if (!h) {
+    const nomi = [e.title, x.name, x.local || '', e.spot, e.terr.places[e.place].name, e.terr.name, e.terr.prov || '', e.terr.region, ...Object.values(x.names || {}), ...Object.values(e.terr.names || {}), ...Ricerca.nazione(e.terr.cc), country(e.terr.cc).name, ...upOf(nodeOf(e.terr)).map(n => n.nome)];
+    HAY.set(k, h = ` ${norm([...nomi, KIND[x.kind], ...(x.facets || []).map(f => FEDI[f.f]), x.church || '', x.why, e.stop || '', ...upOf(nodeOf(e.terr)).map(n => isle(n) ? 'isola' : '')].join(' '))} `);
+    new Set(norm(nomi.join(' ')).split(' ')).forEach(w => w.length > 3 && VOCI.set(w, (VOCI.get(w) || 0) + 1));
+  }
+  return h;
+};
+const monthsOf = (e, x) => { if (!e.start) return x.months; const a = +e.start.slice(5, 7), n = Math.min(11, (e.end.slice(0, 4) - e.start.slice(0, 4)) * 12 + +e.end.slice(5, 7) - a); return Array.from({ length: n + 1 }, (_, i) => (a + i - 1) % 12 + 1); };
+// parole cercate, con la correzione di una parola che non compare in nessuna festa
+function asked(q) {
+  const { voci, sagre } = Ricerca.parole(q), tutte = every().map(e => [hayOf(e, trad(e)), monthsOf(e, trad(e))]), hint = [];
+  const prove = voci.map(w => { const c = Ricerca.criterio(w); if (tutte.some(([h, m]) => c.prova(h, m))) return c; const v = c.nota ? null : Ricerca.simile(w, [...VOCI, ...Ricerca.termini.map(t => [t, 5])]); if (!v) return c; const d = Ricerca.criterio(v); if (!tutte.some(([h, m]) => d.prova(h, m))) return c; hint.push([w, v]); return d; });
+  return { prove, sagre, hint };
+}
+const hintLine = h => h.map(([w, v]) => `<p class="note" id="corretto">Nessuna festa per «${esc(w)}». Vedi i risultati per «${esc(v)}».</p>`).join('');
 function matches() {
-  const typed = norm(S.q).split(/\s+/).filter(w => w.length > 2 || /[^\x00-\x7f]/.test(w)), words = typed.filter(w => !STOP.includes(w)), onlySagre = typed.some(w => w.startsWith('sagr')), t0 = today(), wd = day(t0).getDay(), sat = addDays(t0, wd === 0 ? -1 : 6 - wd), sun = addDays(sat, 1);
+  const { prove, sagre, hint } = asked(S.q); S.hint = hint;
+  const t0 = today(), wd = day(t0).getDay(), sat = addDays(t0, wd === 0 ? -1 : 6 - wd), sun = addDays(sat, 1);
   const open = e => !e.days || e.days.length === 7;
   return pool(S.scope).flatMap(all).filter(e => {
-    const x = trad(e), hay = norm([e.title, x.name, x.local || '', KIND[x.kind], ...(x.facets || []).map(f => FEDI[f.f]), x.church || '', x.why, e.spot, e.terr.places[e.place].name, e.terr.name, e.terr.prov || '', e.terr.region, country(e.terr.cc).name, e.stop || '', ...Object.values(x.names || {}), ...Object.values(e.terr.names || {}), ...upOf(nodeOf(e.terr)).flatMap(n => [n.nome, isle(n) ? 'isola' : ''])].join(' '));
-    if (!words.every(w => hay.includes(w.length > 4 ? w.replace(/[aeio]$/, '') : w)) || onlySagre && x.kind !== 'sagra') return false;
+    const x = trad(e), hay = hayOf(e, x), mesi = monthsOf(e, x);
+    if (!prove.every(c => c.prova(hay, mesi)) || sagre && x.kind !== 'sagra') return false;
     if (S.kind !== 'tutte' && x.kind !== S.kind || S.free && e.price.mode !== 'libero' || S.sure && (!e.start || !['confermata', 'spostata'].includes(e.state)) || S.faith && !(x.facets || []).some(f => f.f === S.faith) || S.cal && x.cal !== S.cal) return false;
     if (!e.start) { const m = S.when === 'data' ? S.date.slice(5, 7) : S.when.startsWith('m-') ? S.when.slice(7) : ''; return listed(e) && (S.when === 'sempre' || S.when === 'data' && !S.date || x.months.includes(+m)); }
     if (S.when === 'data' && S.date) return e.start <= S.date && e.end >= S.date && Motore.hoursOn(e, S.date).state !== 'chiuso' && (open(e) || e.days.includes(day(S.date).getDay()));
@@ -174,16 +219,18 @@ function matches() {
     return S.when === 'weekend' ? e.start <= sun && e.end >= sat : S.when === 'mese' ? e.start <= addDays(t0, 30) : true;
   }).sort(S.order === 'nome' ? (a, b) => a.title.localeCompare(b.title, 'it') : S.when === 'passate' ? (a, b) => b.start.localeCompare(a.start) : byDate);
 }
-const results = () => {
-  shown.clear(); const l = once(matches());
-  if (l.length) return `<p class="count">${count(l.length, 'risultato', 'risultati')}</p>${dated(l).length ? `<div class="grid">${dated(l).map(card).join('')}</div>` : ''}${waiting(l).length ? `<h2 class="wait">In attesa del programma</h2><p class="note">Vedi il periodo abituale. La data compare quando la pubblica una fonte locale.</p><div class="grid">${waiting(l).map(card).join('')}</div>` : ''}`;
-  return `<div class="empty"><h2>Nessuna festa trovata</h2><p>Può mancare la festa, oppure la sua fonte non è ancora in archivio.</p><div class="row"><button class="btn" id="clear" data-clear="1">Togli i filtri</button><a class="btn alt" href="#proponi">Proponi una festa</a></div></div>`;
+const PAGE = 24; // schede disegnate per gruppo: le altre arrivano con «Mostra altre»
+const cards = (l, k) => { const n = S.more[k] || PAGE; return `<div class="grid" id="grid-${k}">${l.slice(0, n).map(card).join('')}</div>${l.length > n ? `<button class="btn alt next" data-next="${k}">Mostra altre ${Math.min(PAGE, l.length - n)} di ${l.length - n}</button>` : ''}`; };
+const results = (keep) => {
+  shown.clear(); if (!keep) S.more = {}; const l = once(matches());
+  if (l.length) return `${hintLine(S.hint)}<p class="count">${count(l.length, 'risultato', 'risultati')}</p>${dated(l).length ? cards(dated(l), 'date') : ''}${waiting(l).length ? `<h2 class="wait">In attesa del programma</h2><p class="note">Vedi il periodo abituale. La data compare quando la pubblica una fonte locale.</p>${cards(waiting(l), 'attesa')}` : ''}`;
+  return `<div class="empty"><h2>Nessuna festa trovata${S.q.trim() ? ` per «${esc(S.q.trim())}»` : ''}</h2><p>Può mancare la festa, oppure la sua fonte non è ancora in archivio.</p><div class="row"><button class="btn" id="clear" data-clear="1">Togli i filtri</button><a class="btn alt" href="#proponi">Proponi una festa</a></div></div>`;
 };
 function suggestions(q) {
   const w = norm(q.trim()); if (w.length < 2) return '';
-  const hit = s => norm(s).split(/[\s']/).some(p => p.startsWith(w)) || norm(s).startsWith(w);
-  const any = (n, o) => hit(n) || Object.values(o || {}).some(hit);
-  const l = [...dests().filter(t => any(t.name, t.names)).map(t => [`#meta-${t.id}`, t.name, country(t.cc).name]), ...Object.values(S.terre).filter(n => !n.dest && hit(n.nome)).map(n => [`#terra-${n.id}`, n.nome, kindOf(n)]), ...S.countries.filter(c => hit(c.name)).map(c => [`#paese-${c.cc}`, c.name, destsOf(c.cc).length ? count(destsOf(c.cc).length, 'destinazione', 'destinazioni') : 'Nessuna festa verificata']), ...dests().flatMap(t => t.traditions.filter(x => any(x.name, x.names) || hit(x.local || '')).map(x => ['#' + cardOf(t, x.id), x.name, t.name]))];
+  const hit = s => ` ${norm(s)}`.includes(` ${w}`);
+  const cr = Ricerca.criterio(w), any = (n, o) => hit(n) || cr.nota && cr.prova(` ${norm(n)} `, []) || Object.values(o || {}).some(hit);
+  const l = [...dests().filter(t => any(t.name, t.names)).map(t => [`#meta-${t.id}`, t.name, country(t.cc).name]), ...Object.values(S.terre).filter(n => !n.dest && hit(n.nome)).map(n => [`#terra-${n.id}`, n.nome, kindOf(n)]), ...S.countries.filter(c => hit(c.name) || w.length > 2 && Ricerca.nazione(c.cc).some(hit)).map(c => [`#paese-${c.cc}`, c.name, destsOf(c.cc).length ? count(destsOf(c.cc).length, 'destinazione', 'destinazioni') : 'Nessuna festa verificata']), ...dests().flatMap(t => t.traditions.filter(x => any(x.name, x.names) || hit(x.local || '')).map(x => ['#' + cardOf(t, x.id), x.name, t.name]))];
   return l.slice(0, 6).map(([h, a, b]) => `<a href="${h}"><strong>${esc(a)}</strong><span>${esc(b)}</span></a>`).join('');
 }
 const published = cc => Object.entries(S.changes).filter(([, c]) => c.proposal && (!cc || c.cc === cc));
@@ -211,7 +258,7 @@ const placeRow = p => `<div class="placerow"><div><h3><a href="#${p.id}">${esc(p
 const savedList = l => (l.events.length ? `<div class="grid">${l.events.map(card).join('')}</div>` : '') + (l.places.length ? `<h2 style="margin-top:28px">Luoghi</h2>${l.places.map(placeRow).join('')}` : '');
 
 /* ---- schermate ---- */
-const belongs = x => x.facets?.length ? `<section id="belongs"><h2>A quali comunità appartiene</h2><ul class="src">${x.facets.map(f => `<li><strong>${esc(FEDI[f.f] || f.f.replace(/^./, c => c.toUpperCase()))}</strong><br><a target="_blank" rel="noopener" href="${esc(f.url)}">${esc(f.name)}</a></li>`).join('')}</ul>${x.church ? `<p style="margin-top:8px">${esc(x.church)}</p>` : ''}<p class="note">${CALENDARI[x.cal]}.</p></section>` : '';
+const belongs = x => x.facets?.length ? `<section id="belongs"><h2>A quali comunità appartiene</h2><ul class="src">${x.facets.map(f => `<li><strong>${FEDI[f.f]}</strong><br><a target="_blank" rel="noopener" href="${esc(f.url)}">${esc(f.name)}</a></li>`).join('')}</ul>${x.church ? `<p style="margin-top:8px">${esc(x.church)}</p>` : ''}<p class="note">${CALENDARI[x.cal]}.</p></section>` : '';
 // Calendario della singola edizione: chiusure e orari speciali prevalgono sulla regola generale.
 // Programma per giornate: ogni appuntamento ha ora, sede, prenotazione, e si salva da solo.
 const appRow = (e, z) => { const ref = `${e.id}-${z.id}`; return `<li id="app-${z.id}"${S.pick === z.id ? ' class="on"' : ''}><p class="ora">${esc(z.time ? Motore.clock(z.time) : 'Orario non indicato')}</p><div><h3>${esc(z.title)}</h3><p>${z.place ? `<a target="_blank" rel="noopener" href="${esc(mapsLink(`${z.place} ${city(e)}`))}">${esc(z.place)}</a>` : 'Sede non indicata'}${z.book ? '. Su prenotazione' : ''}</p>${z.sunset ? '<p>La giornata comincia al tramonto del giorno prima</p>' : ''}${z.endDate && z.endDate !== z.date ? `<p>Finisce il ${esc(fmt(z.endDate, { day: 'numeric', month: 'long' }))}, dopo mezzanotte</p>` : ''}<a class="more" href="#raccogli-${ref}">Aggiungi a una raccolta</a></div>${heart(ref)}</li>`; };
@@ -253,20 +300,31 @@ function scelta(e, x, at) {
       <div id="sicura"><h3 class="year">Quanto è sicura questa data</h3><p>${esc(STATI[e.state][1])}.${e.start ? ' ' + esc(e.statusWhy) : ''}</p>${srcList(e.sources)}<p class="note" id="checked">Fonti controllate il ${fmt(e.checked || e.terr.checked, { day: 'numeric', month: 'long', year: 'numeric' })}. Edizione ${esc(e.id)}${e.version ? `, versione ${e.version}` : ''}.</p>${clash(e.conflicts)}</div>
       ${e.history?.length ? `<div id="history"><h3 class="year">Come è cambiata questa data</h3><ol class="log">${e.history.slice().reverse().map(h => `<li><small>${h.giorno ? `Registrata il ${fmt(h.giorno, { day: 'numeric', month: 'long', year: 'numeric' })}` : `${esc(stamp(h.at))}, versione ${h.v}`}</small><p>${esc(h.text)}. Fonte: ${source(h.src)}</p></li>`).join('')}</ol></div>` : ''}</section>`;
 }
+/* ---- scorciatoie, tre passi, organizzatori, lista d'attesa ---- */
+// Un tocco porta alle feste del luogo. Una località per nazione, e mai una di quelle già in «Destinazioni».
+const PRIME = 16;
+const shortcuts = () => { const viste = new Set(); return dests().slice(PRIME).filter(t => t.traditions.length > 1).sort((a, b) => b.traditions.length - a.traditions.length).filter(t => !viste.has(t.cc) && viste.add(t.cc)).slice(0, 10).sort((a, b) => a.name.localeCompare(b.name, 'it')); };
+const shortcutRow = () => { const l = shortcuts(); return l.length ? `<nav class="luoghi" aria-label="Scorciatoie per luogo"><div class="chips">${l.map(t => `<a href="#meta-${t.id}">${esc(t.name + (n => n ? ", " + n.nome : "")(upOf(nodeOf(t)).find(n => n.tipo === "arcipelago" && t.name === "Mainland")))}<small>${count(t.traditions.length, 'festa', 'feste')}</small></a>`).join('')}</div></nav>` : ''; };
+const PASSI = [['Scegli', 'Cerca un luogo, una festa o un periodo. Anche in un’altra lingua.'], ['Controlla', 'Ogni festa mostra la data, chi l’ha annunciata e quando l’abbiamo verificata.'], ['Vai', 'Salva la festa, mandala a chi viene con te e racconta cosa è cambiato.']];
+const stepsBox = () => `<section id="passi"><h2>Mammuth in tre passi</h2><ol class="passi">${PASSI.map(([a, b]) => `<li><h3>${a}</h3><p>${b}</p></li>`).join('')}</ol></section>`;
+const RUOLI = { visitatore: 'Una persona che ci va', proloco: 'Pro Loco', comitato: 'Comitato o associazione', parrocchia: 'Parrocchia o confraternita', comune: 'Comune' };
+const hostBox = () => `<section class="shoot" id="organizzi"><h2>Organizzi una festa?</h2><p style="margin-top:8px">Pro Loco, comitati, parrocchie e Comuni possono proporre la propria. Bastano nome, luogo e un link all’annuncio: la redazione controlla la fonte, poi la festa entra nel catalogo.</p><div class="row"><button class="btn" id="tohost" data-propose="it" data-ruolo="proloco">Proponi la tua festa</button></div></section>`;
 const V = {
   scopri() {
     const next = once(coming(every())), withPhoto = next.filter(e => photoOf(e.terr, e.trad) && !photoOf(e.terr, e.trad).place), lead = withPhoto.find(e => `${e.terr.id}/${e.trad}` === S.cover) || withPhoto[0];
     // Ogni evento sta in una sola fila: chi è già comparso non torna più in basso.
     const used = new Set(), take = (l, n) => l.filter(e => !used.has(e.id)).slice(0, n).map(e => (used.add(e.id), e)), sure = take(dated(next), 8), first = next.filter(e => photoOf(e.terr, e.trad)), wait = take([...waiting(first), ...waiting(next)].filter((e, i, l) => l.indexOf(e) === i), 12);
     const kinds = Object.entries({ religiosa: 'Feste religiose', sagra: 'Sagre', tradizione: 'Tradizioni', mercatino: 'Mercatini di tradizione' });
-    return `<div class="hero">${lead ? picture(lead.terr, lead.trad, { big: true }) : ''}<div class="wrap"><p class="claim" lang="en">GLOBAL FOLK &amp; TRADITIONS - Where Communities Come Alive</p><h1>Le feste vere, dove nascono</h1><p>Sagre, feste religiose e tradizioni, con data e fonte.</p></div></div>
-      <div class="wrap"><form class="find" id="find" autocomplete="off"><div class="ask"><input id="q0" type="search" placeholder="Nazione, città o festa" aria-label="Nazione, città o festa"><div id="sugg"></div></div><select id="when0" aria-label="Quando">${options(QUANDO.filter(([k]) => k !== 'data' && k !== 'passate'), 'sempre')}</select><button class="btn">Cerca</button></form>${lead ? credit(lead.terr, lead.trad) : ''}<section><h2>Le prossime nel mondo</h2>${rail(sure, card)}<p class="note">Solo edizioni con data pubblicata da una fonte locale.</p></section>
+    return `<div class="hero">${lead ? picture(lead.terr, lead.trad, { big: true }) : ''}<div class="wrap"><p class="claim">GLOBAL FOLK &amp; TRADITIONS - Where Communities Come Alive</p><h1>Le feste vere, dove nascono</h1><p>Sagre, feste religiose e tradizioni, con data e fonte.</p></div></div>
+      <div class="wrap"><form class="find" id="find" autocomplete="off"><div class="ask"><input id="q0" type="search" placeholder="Nazione, città o festa" aria-label="Nazione, città o festa"><div id="sugg"></div></div><select id="when0" aria-label="Quando">${options(QUANDO.filter(([k]) => k !== 'data' && k !== 'passate'), 'sempre')}</select><button class="btn">Cerca</button></form>${shortcutRow()}${lead ? credit(lead.terr, lead.trad) : ''}<section><h2>Le prossime nel mondo</h2>${rail(sure, card)}<p class="note">Solo edizioni con data pubblicata da una fonte locale.</p></section>
+      ${stepsBox()}
       <section><h2>In attesa del programma</h2>${rail(wait, card)}</section>
-      <section><h2>Destinazioni</h2><div class="nations">${dests().slice(0, 16).map(destTile).join('')}</div></section>
+      <section><h2>Destinazioni</h2><div class="nations">${dests().slice(0, PRIME).map(destTile).join('')}</div></section>
       ${kinds.map(([k, l]) => { const rest = take(next.filter(e => trad(e).kind === k), 8); return `<section><div class="head"><h2>${l}</h2><button class="more" data-kind="${k}" id="more-${k}">Vedi tutte</button></div>${rest.length ? rail(rest, card) : ''}</section>`; }).join('')}
       <section><h2>Collezioni</h2><div class="nations">${S.themes.map(themeTile).join('')}</div></section>
-      <section><h2>Per nazione</h2><div class="nations">${covered().map(c => `<a href="#paese-${c.cc}"><strong>${esc(c.name)}</strong><span>${count(destsOf(c.cc).flatMap(t => t.traditions).length, 'festa', 'feste')}</span></a>`).join('')}</div><p class="note">Mancano ancora ${states(S.countries).length - states(covered()).length} nazioni e ${S.countries.filter(c => c.dip).length - covered().filter(c => c.dip).length} territori con identità propria.</p><div class="row"><a class="btn alt" href="#mappa">Vedi la mappa</a><a class="btn alt" href="#proponi">Proponi una festa</a></div></section>
+      <section><h2>Per nazione</h2><div class="nations">${covered().map(c => `<a href="#paese-${c.cc}"><strong>${esc(c.name)}</strong><span>${count(destsOf(c.cc).flatMap(t => t.traditions).length, 'festa', 'feste')}</span></a>`).join('')}</div><p class="note">Mancano ancora ${states(S.countries).length - states(covered()).length} nazioni e ${S.countries.filter(c => c.dip).length - covered().filter(c => c.dip).length} territori con identità propria.</p><div class="row"><a class="btn alt" href="#mappa">Vedi la mappa</a></div></section>
       <section class="shoot"><h2>Hai visto una locandina?</h2><p style="margin-top:8px">Mandala su WhatsApp. La redazione controlla data e luogo prima di pubblicare.</p><div class="row"><a class="btn" id="toposter" target="_blank" rel="noopener" href="${Sito.locandina}">Manda la locandina</a><a class="btn alt" href="/presidia">Diventa Sentinella</a></div></section>
+      ${hostBox()}
       ${proposals()}</div>`;
   },
   cerca() {
@@ -279,7 +337,7 @@ const V = {
   },
   mappa() {
     const areas = ['Europa', 'Americhe', 'Asia', 'Africa', 'Oceania', 'Antartide'], on = covered();
-    return `${worldMap()}<div class="wrap pad"><h1>Mammuth nel mondo</h1><p class="lead">${states(on).length} nazioni su ${states(S.countries).length} hanno almeno una festa verificata. Mammuth conta a parte ${S.countries.filter(c => c.dip).length} territori d’oltremare e dipendenze.</p><div class="nations">${on.map(c => `<a href="#paese-${c.cc}"><strong>${esc(c.name)}</strong><span>${count(destsOf(c.cc).flatMap(t => t.traditions).length, 'festa', 'feste')}</span></a>`).join('')}</div>
+    return `${worldMap()}<div class="wrap pad"><h1>Mammuth nel mondo</h1><p class="lead">${states(on).length} nazioni su ${states(S.countries).length} hanno almeno una festa in catalogo. Mammuth conta a parte ${S.countries.filter(c => c.dip).length} territori d’oltremare e dipendenze.</p><div class="nations">${on.map(c => `<a href="#paese-${c.cc}"><strong>${esc(c.name)}</strong><span>${count(destsOf(c.cc).flatMap(t => t.traditions).length, 'festa', 'feste')}</span></a>`).join('')}</div>
       <section><h2>Ancora da coprire</h2>${areas.map(a => { const l = S.countries.filter(c => c.area === a && !destsOf(c.cc).length); return `<details><summary>${a}, ${count(l.length, 'nazione o territorio', 'nazioni e territori')}</summary><p class="names">${l.map(c => `<a href="#paese-${c.cc}">${esc(c.name)}${c.dip ? ' <small>territorio</small>' : ''}</a>`).join(' ')}</p></details>`; }).join('')}</section><p class="note">Confini Natural Earth, pubblico dominio.</p></div>`;
   },
   paese(c) {
@@ -297,7 +355,7 @@ const V = {
     const c = country(t.cc), ev = eventsOf(all(t));
     const shot = t.traditions.find(x => photoOf(t, x.id));
     return `${shot ? `<div class="shot">${picture(t, shot.id, { big: true })}</div><div class="wrap">${credit(t, shot.id)}</div>` : ''}<div class="wrap${shot ? '' : ' pad'}">${crumbs([['#mappa', 'Mondo'], [`#paese-${t.cc}`, c.name], ...upCrumbs(t), [null, t.name]])}<h1>${esc(t.name)}</h1><p class="lead">${esc(t.line)}</p><section><h2>Le feste</h2><div class="grid">${ev.map(card).join('')}</div></section></div>
-      ${t.incerta ? `<div class="wrap"><p class="alert" id="incerta">${esc(t.incerta)}</p></div>` : t.map.shapes.length ? `<section>${destMap(t)}<div class="wrap"><p class="note">${esc(t.mapSource)} ${Object.values(t.places).some(p => p.xy) ? 'I segnaposto sono approssimati.' : 'Posizione delle feste non ancora verificata: nessun segnaposto.'}</p></div></section>` : ''}`;
+      ${t.incerta ? `<div class="wrap"><p class="alert" id="incerta">${esc(t.incerta)}</p></div>` : t.map.altrove || t.map.shapes.length ? `<section>${destMap(t)}<div class="wrap"><p class="note">${esc(t.mapSource)} ${Object.values(t.places).some(p => p.xy) ? 'I segnaposto sono approssimati.' : 'Posizione delle feste non ancora verificata: nessun segnaposto.'}</p></div></section>` : ''}`;
   },
   luogo({ t, key }) {
     const id = `luogo-${t.id}-${key}`, place = t.places[key];
@@ -381,15 +439,15 @@ const V = {
       <label for="note">Cosa va aggiunto o corretto?</label><textarea id="note" required maxlength="240">${esc(d.note)}</textarea><label for="src">Da quale fonte?</label><input id="src" required maxlength="200" placeholder="Link, libro o persona del posto" value="${esc(d.src)}"><div class="row"><button class="btn" id="send">Invia modifica</button></div><p class="note">Si apre WhatsApp con il testo pronto: lo invii tu. Scrivi con parole tue. Non inserire dati personali.</p></form></div>`;
   },
   proponi() {
-    const d = S.draft?.id === 'proposta' ? S.draft : (S.draft = { id: 'proposta', type: 'proposta', cc: S.proposeCc || 'it', title: '', date: '', spot: '', note: '', src: '' });
+    const d = S.draft?.id === 'proposta' ? S.draft : (S.draft = { id: 'proposta', type: 'proposta', cc: S.proposeCc || 'it', title: '', date: '', spot: '', note: '', src: '', ruolo: S.proposeRole || 'visitatore' });
     return `<div class="wrap pad"><a class="back" href="#scopri">‹ Scopri</a><h1>Proponi una festa</h1><p class="lead">Solo sagre, feste religiose e tradizioni. Compare in Mammuth dopo la verifica della fonte.</p><form id="report">
-      <label for="cc">Nazione</label><select id="cc">${options(S.countries.map(c => [c.cc, c.name]), d.cc)}</select><label for="title">Come si chiama?</label><input id="title" required maxlength="80" value="${esc(d.title)}"><label for="spot">Dove si tiene?</label><input id="spot" required maxlength="80" value="${esc(d.spot)}">
+      <label for="ruolo">Chi la propone?</label><select id="ruolo">${options(Object.entries(RUOLI), d.ruolo || 'visitatore')}</select><label for="cc">Nazione</label><select id="cc">${options(S.countries.map(c => [c.cc, c.name]), d.cc)}</select><label for="title">Come si chiama?</label><input id="title" required maxlength="80" value="${esc(d.title)}"><label for="spot">Dove si tiene?</label><input id="spot" required maxlength="80" value="${esc(d.spot)}">
       <label for="date">Data, se la conosci</label><input id="date" type="date" value="${esc(d.date)}"><label for="note">Perché merita una visita?</label><textarea id="note" required maxlength="240">${esc(d.note)}</textarea>
       <label for="src">Da dove arriva l’informazione?</label><input id="src" required maxlength="200" placeholder="Link, manifesto o associazione" value="${esc(d.src)}"><div class="row"><button class="btn" id="send">Invia proposta</button></div><p class="note">Si apre WhatsApp con il testo pronto: lo invii tu. Non inserire dati personali.</p></form></div>`;
   },
   verifica() {
     const l = S.reports.slice().sort((a, b) => b.at - a.at), todo = r => ['da verificare', 'riesame chiesto'].includes(r.status), open = l.filter(todo), done = l.filter(r => !todo(r));
-    const card = (r, act) => { const prop = r.type === 'proposta', sch = r.type === 'scheda' && findCard(r.ed), e = sch ? null : findEd(r.ed), on = sch ? S.changes[r.ed]?.history?.some(h => h.report === r.id) : S.changes[r.ed]?.report === r.id; return e || prop || sch ? `<div class="rep"><h3>${esc(r.text)}</h3><p style="margin-top:6px">${prop ? `Proposta per ${esc(country(r.cc)?.name)}: ${esc(r.spot)}${r.value ? ', ' + esc(fmt(r.value, { day: 'numeric', month: 'long', year: 'numeric' })) : ''}` : sch ? `<a href="#${sch.key}">${esc(sch.x.name)}</a>` : `<a href="#${page(e)}">${esc(e.title)}</a>`}</p><p>Fonte: ${prop || sch ? source(r.src) : esc(r.src)}, ${stamp(r.at)}</p>${r.pos ? `<p>Posizione dichiarata: ${esc(r.pos)}</p>` : ''}${r.note ? `<p>«${esc(r.note)}»</p>` : ''}${/^[\w-]+$/.test(r.photo || '') ? `<img src="/_blob/${r.photo}" alt="Foto allegata">` : ''}${act ? (S.curator ? `${sentBox(r)}<label for="fs-${esc(r.id)}">Fonte controllata</label><input id="fs-${esc(r.id)}" maxlength="200" value="${esc(r.src)}"><div class="row"><button class="btn" data-ok="${esc(r.id)}">${prop ? 'Conferma e pubblica' : 'Conferma e aggiorna'}</button><button class="btn alt" data-no="${esc(r.id)}">Respingi</button></div>` : '<p class="note">Solo la redazione può confermare.</p>') : `<p><strong>${esc(r.status)}</strong></p>${appealBox(r)}${S.curator && r.status === 'confermata' && on ? `<div class="row"><button class="btn alt" data-undo="${esc(r.ed)}" data-rep="${esc(r.id)}">${prop ? 'Togli dalla home' : 'Ripristina i dati di partenza'}</button></div>` : ''}`}</div>` : ''; };
+    const card = (r, act) => { const prop = r.type === 'proposta', sch = r.type === 'scheda' && findCard(r.ed), e = sch ? null : findEd(r.ed), on = sch ? S.changes[r.ed]?.history?.some(h => h.report === r.id) : S.changes[r.ed]?.report === r.id; return e || prop || sch ? `<div class="rep"><h3>${esc(r.text)}</h3><p style="margin-top:6px">${prop ? `Proposta per ${esc(country(r.cc)?.name)}: ${esc(r.spot)}${r.value ? ', ' + esc(fmt(r.value, { day: 'numeric', month: 'long', year: 'numeric' })) : ''}` : sch ? `<a href="#${sch.key}">${esc(sch.x.name)}</a>` : `<a href="#${page(e)}">${esc(e.title)}</a>`}</p><p>Fonte: ${prop || sch ? source(r.src) : esc(r.src)}, ${stamp(r.at)}</p>${prop && RUOLI[r.ruolo] ? `<p>Proposta da: ${esc(RUOLI[r.ruolo])}${r.ruolo === 'visitatore' ? '' : ', dichiarato e da verificare'}</p>` : ''}${r.pos ? `<p>Posizione dichiarata: ${esc(r.pos)}</p>` : ''}${r.note ? `<p>«${esc(r.note)}»</p>` : ''}${/^[\w-]+$/.test(r.photo || '') ? `<img src="/_blob/${r.photo}" alt="Foto allegata">` : ''}${act ? (S.curator ? `${sentBox(r)}<label for="fs-${esc(r.id)}">Fonte controllata</label><input id="fs-${esc(r.id)}" maxlength="200" value="${esc(r.src)}"><div class="row"><button class="btn" data-ok="${esc(r.id)}">${prop ? 'Conferma e pubblica' : 'Conferma e aggiorna'}</button><button class="btn alt" data-no="${esc(r.id)}">Respingi</button></div>` : '<p class="note">Solo la redazione può confermare.</p>') : `<p><strong>${esc(r.status)}</strong></p>${appealBox(r)}${S.curator && r.status === 'confermata' && on ? `<div class="row"><button class="btn alt" data-undo="${esc(r.ed)}" data-rep="${esc(r.id)}">${prop ? 'Togli dalla home' : 'Ripristina i dati di partenza'}</button></div>` : ''}`}</div>` : ''; };
     return `<div class="wrap" style="padding-top:22px"><h1>Segnalazioni</h1><p style="margin-top:8px">${syncLine()}</p><section><h2>Da verificare</h2>${open.map(r => card(r, true)).join('') || '<p class="empty">Nessuna segnalazione in attesa. Aprine una dalla scheda di un evento.</p>'}</section>${done.length ? `<section><h2>Già valutate</h2>${done.map(r => card(r)).join('')}</section>` : ''}</div>`;
   }
 };
@@ -500,15 +558,20 @@ async function confirmReport(id, src) {
 }
 const act = async (b, f, ok) => { if (S.busy) return; S.busy = true; b.disabled = true; try { await f(); if (ok) toast(ok); } catch { toast('Operazione non riuscita. Controlla la connessione e riprova.'); } finally { S.busy = false; b.disabled = false; } };
 
+// Da tastiera, la scheda attiva di una fila entra tutta nello schermo.
+document.addEventListener('focusin', ev => { if (ev.target.matches?.(':focus-visible') && ev.target.closest('.rail')) ev.target.scrollIntoView({ block: 'nearest', inline: 'nearest' }); });
 document.addEventListener('click', ev => {
   const dt = ev.target.closest('a[data-date]'); if (dt && !ev.metaKey && !ev.ctrlKey) { ev.preventDefault(); lastCard = cardKey(); location.replace(dt.getAttribute('href')); return; }
-  const b = ev.target.closest('button'); if (!b) return; const d = b.dataset;
+  const b = ev.target.closest('button, [data-vista]'); if (!b) return; const d = b.dataset;
   if (d.kindchip) { S.kind = d.kindchip; document.querySelectorAll('[data-kindchip]').forEach(x => x.setAttribute('aria-pressed', x === b)); $('results').innerHTML = results(); }
+  else if (d.next) { const n = S.more[d.next] || PAGE; S.more[d.next] = n + PAGE; $('results').innerHTML = results(true); $('grid-' + d.next).children[n]?.querySelector('a')?.focus({ preventScroll: true }); }
   else if (d.flag) { S[d.flag] = !S[d.flag]; b.setAttribute('aria-pressed', S[d.flag]); $('results').innerHTML = results(); }
   else if (d.kind) { Object.assign(S, { kind: d.kind, q: '', when: 'sempre', scope: 'mondo', free: false, sure: false, faith: '', cal: '' }); location.hash = 'cerca'; }
-  else if (d.propose) { S.proposeCc = d.propose; S.draft = null; location.hash = 'proponi'; }
+  else if (d.propose) { S.proposeRole = d.ruolo; S.proposeCc = d.propose; S.draft = null; location.hash = 'proponi'; }
+  else if (d.mappa) { delete MAPS[d.mappa]; draw(); }
   else if (d.clear) { Object.assign(S, { q: '', when: 'sempre', kind: 'tutte', scope: 'mondo', free: false, sure: false, faith: '', cal: '' }); draw(); }
   else if (d.savelist) { S.saved = [...new Set([...S.saved, ...d.savelist.split('--')])]; store.set('saved', S.saved); location.hash = 'salvate'; toast('Lista aggiunta alle tue.'); }
+  else if (d.vista) { ev.preventDefault(); S.box = d.vista.split(',').map(Number); refresh(); $('zout')?.focus({ preventScroll: true }); }
   else if (d.zoom) { const [W, H] = S.dim, o = S.box || [0, 0, W, H], w = Math.max(W * .15, Math.min(W, o[2] * d.zoom)), h = w * H / W, c = [o[0] + o[2] / 2, o[1] + o[3] / 2], f = !S.box && route().v === 'mappa' ? [490, 190] : c; S.box = [Math.max(0, Math.min(W - w, f[0] - w / 2)), Math.max(0, Math.min(H - h, f[1] - h / 2)), w, h]; refresh(); }
   else if (d.month) { const x = day(S.month + '-01'); x.setMonth(x.getMonth() + +d.month); S.month = iso(x).slice(0, 7); S.day = null; draw(); }
   else if (d.day) { S.day = S.day === d.day ? null : d.day; refresh(); }
@@ -527,7 +590,7 @@ document.addEventListener('input', ev => {
   if (id === 'q0') $('sugg').innerHTML = suggestions(value);
   else if (id === 'q') { S.q = value; $('results').innerHTML = results(); }
   else if (id === 'onday') { S.date = value; $('results').innerHTML = results(); }
-  else if (S.draft && ['cc', 'title', 'pos', 'time', 'date', 'spot', 'note', 'src'].includes(id)) S.draft[id] = value;
+  else if (S.draft && ['cc', 'title', 'pos', 'time', 'date', 'spot', 'note', 'src', 'ruolo'].includes(id)) S.draft[id] = value;
 });
 document.addEventListener('change', ev => {
   const { id, value } = ev.target;
@@ -545,7 +608,7 @@ document.addEventListener('submit', ev => {
   if (mod.outcome === 'da correggere' || mod.reason === 'ripetuto') { modNote(ev.target, mod); return; }
   act($('send'), async () => {
     const photo = file ? (await S.assets.upload(toBlob(await shrink(file)))).id : null; // la copia non porta con sé posizione e altri dati della foto
-    await backend.addReport(edit ? { id, ed: d.id, type: 'scheda', value: '', text: 'Modifica alla scheda: ' + findCard(d.id).x.name, src: d.src.trim(), note: d.note.trim(), photo: null, ...heldAs(mod), at: Date.now() } : prop ? { id, ed: 'proposta-' + id, cc: d.cc, type: 'proposta', value: d.date, text: d.title.trim(), spot: d.spot.trim(), src: d.src.trim(), note: d.note.trim(), photo: null, ...heldAs(mod), at: Date.now() } : { id, ed: d.id, pos: d.pos, type: d.type, ...(d.type === 'programma' && { time: d.time, spot: d.spot.trim() }), value: { programma: d.date, orario: d.time, data: d.date, luogo: d.spot.trim(), annullata: '' }[d.type], text: reportText(d, e), src: d.src, note: d.note.trim(), photo, ...heldAs(mod), at: Date.now() });
+    await backend.addReport(edit ? { id, ed: d.id, type: 'scheda', value: '', text: 'Modifica alla scheda: ' + findCard(d.id).x.name, src: d.src.trim(), note: d.note.trim(), photo: null, ...heldAs(mod), at: Date.now() } : prop ? { id, ed: 'proposta-' + id, cc: d.cc, type: 'proposta', ruolo: d.ruolo || 'visitatore', value: d.date, text: d.title.trim(), spot: d.spot.trim(), src: d.src.trim(), note: d.note.trim(), photo: null, ...heldAs(mod), at: Date.now() } : { id, ed: d.id, pos: d.pos, type: d.type, ...(d.type === 'programma' && { time: d.time, spot: d.spot.trim() }), value: { programma: d.date, orario: d.time, data: d.date, luogo: d.spot.trim(), annullata: '' }[d.type], text: reportText(d, e), src: d.src, note: d.note.trim(), photo, ...heldAs(mod), at: Date.now() });
     S.draft = null; location.hash = 'verifica';
   }, prop ? 'Proposta inviata. Sarà visibile dopo la verifica.' : 'Segnalazione inviata. La scheda non cambia finché non viene verificata.');
 });
@@ -570,4 +633,6 @@ async function start(saved) {
   }
 }
 window.claude?.hot?.snapshot?.(() => ({ draft: S.draft }));
-if (window.claude?.hot?.ready) window.claude.hot.ready(start); else start(window.claude?.hot?.data);
+const avvio = () => { if (window.claude?.hot?.ready) window.claude.hot.ready(start); else start(window.claude?.hot?.data); };
+// Si parte quando sono arrivati anche i file che seguono: su rete lenta la community poteva mancare.
+if (document.readyState === 'loading') addEventListener('DOMContentLoaded', avvio, { once: true }); else avvio();

@@ -11,8 +11,15 @@ const read = f => readFileSync(join(src, f), 'utf8')
 const json = f => JSON.parse(read(f))
 const save = (f, text) => writeFileSync(join(out, f), text)
 
-function adatta(file, cambi) {
-  let text = read(file)
+// Toglie il testo da `da` (compreso) ad `a` (escluso).
+function togli(file, text, da, a) {
+  const i = text.indexOf(da), j = text.indexOf(a, i)
+  if (i < 0 || j < 0 || text.split(da).length !== 2) throw Error(`${file}: non trovo la parte da togliere «${da.slice(0, 60)}»`)
+  return text.slice(0, i) + text.slice(j)
+}
+
+function adatta(file, cambi, tagli = []) {
+  let text = tagli.reduce((t, [da, a]) => togli(file, t, da, a), read(file))
   for (const [da, a] of cambi) {
     if (text.split(da).length !== 2) throw Error(`${file}: atteso una volta sola «${da.slice(0, 70)}»`)
     text = text.replace(da, () => a)
@@ -27,18 +34,25 @@ const app = adatta('app.js', [
   // Un link mandato a un amico apre la pagina dell'evento, con titolo e foto propri, sulla data giusta.
   ['const link = e => `${URL_APP}#${page(e)}`;', 'const link = e => `${URL_APP}/scheda/${cardOf(e.terr, e.trad)}${e.start ? `#${page(e)}` : \'\'}`;'],
   ['load(`data/${f}.json`)', 'load(`/mammuth/data/${f}.json`)'],
-  // Il claim di Mammuth, scelto da Leonardo: testo esatto.
-  ['<div class="wrap"><h1>Le feste vere, dove nascono</h1>', '<div class="wrap"><p class="claim" lang="en">GLOBAL FOLK &amp; TRADITIONS - Where Communities Come Alive</p><h1>Le feste vere, dove nascono</h1>'],
-  // Una comunità fuori dall'elenco delle fedi (porte, rioni, minoranze) si mostra con il suo nome.
-  ['${FEDI[f.f]}', '${esc(FEDI[f.f] || f.f.replace(/^./, c => c.toUpperCase()))}'],
+  // Le sagome delle mappe si scaricano per Paese, quando servono.
+  ['load(`data/mappe-${t.cc}.json`)', 'load(`/mammuth/data/mappe-${t.cc}.json`)'],
   ['. Proposta inserita nel prototipo.</p>', '.</p>'],
   ['<p>Modifica inserita nel prototipo, non è una comunicazione dell’organizzatore.</p>', ''],
   ['La posizione si sceglie dall’elenco: quella automatica non è disponibile in questo prototipo. Non inserire dati personali.', 'Si apre WhatsApp con il testo pronto: lo invii tu. Non inserire dati personali.'],
   ['>Invia modifica</button></div><p class="note">', '>Invia modifica</button></div><p class="note">Si apre WhatsApp con il testo pronto: lo invii tu. '],
   ['>Invia proposta</button></div><p class="note">', '>Invia proposta</button></div><p class="note">Si apre WhatsApp con il testo pronto: lo invii tu. '],
   ['<p style="margin-top:8px">Fotografala. Mammuth legge data e luogo, tu controlli, la redazione verifica.</p><div class="row"><a class="btn" id="toposter" href="#locandina">Fotografa locandina</a></div>', '<p style="margin-top:8px">Mandala su WhatsApp. La redazione controlla data e luogo prima di pubblicare.</p><div class="row"><a class="btn" id="toposter" target="_blank" rel="noopener" href="${Sito.locandina}">Manda la locandina</a><a class="btn alt" href="/presidia">Diventa Sentinella</a></div>'],
-  ['<section><h2>Aggiornamenti dal territorio</h2><p style="margin-top:8px">${syncLine()}</p><div class="row"><a class="btn alt" id="toverify" href="#verifica">Segnalazioni da verificare (${S.reports.filter(r => r.status === \'da verificare\').length})</a></div></section>', ''],
+  ['<section><h2>Aggiornamenti dal territorio</h2><p style="margin-top:8px">${syncLine()}</p><div class="row"><a class="btn alt" id="toverify" href="#verifica">Segnalazioni da verificare (${S.reports.filter(r => r.status === \'da verificare\').length})</a></div></section>${waitBox()}', ''],
+], [
+  // La lista d'attesa è una dimostrazione: raccogliere indirizzi richiede un database, il consenso e l'approvazione di Leonardo.
+  ["// Dimostrazione: persone inventate", 'const V = {'],
+  ["  else if (d.attesa) {", '  else if (d.propose)'],
+  ["  else if (id === 'at-chi'", "  else if (id === 'q')"],
 ])
+if (/waitBox|at-chi|lista-attesa|\.invalid/.test(app)) throw Error("app.js: resta una parte della lista d'attesa")
+
+// Il claim scelto da Leonardo deve esserci una volta sola, scritto esattamente così.
+if (app.split('GLOBAL FOLK &amp; TRADITIONS - Where Communities Come Alive').length !== 2) throw Error('app.js: il claim manca o è ripetuto')
 
 const raccolte = adatta('raccolte.js', [
   [' Accedi a Claude per ricevere anche le modifiche in tempo reale.', ''],
@@ -67,9 +81,14 @@ if (/light-dark|scheme:dark\)/.test(chiaro)) throw Error('app.css: resta una reg
 
 const foto = o => Object.fromEntries(Object.entries(o).map(([k, p]) => [k, { ...p, src: '/mammuth/' + p.src, ...(p.sm && { sm: '/mammuth/' + p.sm }) }]))
 const oggi = new Date().toISOString().slice(0, 10)
-// Una data futura senza prova ufficiale resta interna: non deve uscire nemmeno nel file dei dati.
-const pubblica = e => e.status === 'annunciata' && e.end >= oggi ? { ...e, start: '', end: '', time: '', hours: null, sessions: null, status: 'attesa' } : e
-const tutte = json('data/tutte.json').map(t => ({ ...t, ...(t.photos && { photos: foto(t.photos) }), editions: t.editions.filter(e => !e.withdrawn).map(pubblica) }))
+// Una data futura senza prova ufficiale resta interna: non deve uscire nemmeno nel file dei dati, neppure tra le note.
+const GIORNO = /20(2[7-9]|3\d)-\d\d-\d\d|\d°? (gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre) 20(2[7-9]|3\d)/i
+const senzaDate = v => typeof v === 'string' ? v.split(/(?<=[.!?]) /).filter(x => !GIORNO.test(x)).join(' ') : Array.isArray(v) ? v.map(senzaDate) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, k === 'url' ? x : senzaDate(x)])) : v
+const attesa = e => e.status === 'attesa' || e.status === 'annunciata' && e.end >= oggi
+const pubblica = ({ lotto, da, ...e }) => attesa(e) ? { ...senzaDate({ ...e, toCheck: undefined, evidence: undefined, conflicts: undefined }), start: '', end: '', time: '', hours: null, sessions: null, status: 'attesa', sources: e.sources.map(({ says, ...f }) => f) } : e
+const tutte = json('data/tutte.json').map(t => ({ ...t, ...(t.photos && { photos: foto(t.photos) }), traditions: t.traditions.map(({ lotto, ...x }) => x), editions: t.editions.filter(e => !e.withdrawn).map(pubblica) }))
+
+for (const e of tutte.flatMap(t => t.editions)) if (e.status === 'attesa' && JSON.stringify(senzaDate(e)) !== JSON.stringify(e)) throw Error(`data/tutte.json: ${e.id} contiene una data non ufficiale`)
 
 rmSync(join(out, 'data'), { recursive: true, force: true })
 rmSync(join(out, 'img'), { recursive: true, force: true })
@@ -79,10 +98,11 @@ save('raccolte.js', raccolte)
 save('community.js', community)
 save('tema.js', tema)
 save('motore.js', read('motore.js'))
+save('ricerca.js', read('ricerca.js'))
 save('app.css', `${css}\n@supports not (color:light-dark(#fff,#000)){\n${chiaro}\n.aspetto{display:none}\n}\n`)
 save('data/tutte.json', JSON.stringify(tutte))
 save('data/foto.json', JSON.stringify(foto(json('data/foto.json'))))
-for (const f of ['indice', 'mondo', 'civili', 'territori']) save(`data/${f}.json`, JSON.stringify(json(`data/${f}.json`)))
+for (const f of ['indice', 'mondo', 'civili', 'territori', ...readdirSync(join(src, 'data')).filter(f => /^mappe-\w+\.json$/.test(f)).map(f => f.slice(0, -5))]) save(`data/${f}.json`, JSON.stringify(json(`data/${f}.json`)))
 cpSync(join(src, 'img/mammuth.png'), join(out, 'img/mammuth.png'))
 for (const dir of ['img/foto', 'img/foto/s']) {
   for (const f of readdirSync(join(src, dir)).filter(f => f.endsWith('.webp'))) cpSync(join(src, dir, f), join(out, dir, f))

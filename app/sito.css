@@ -1,50 +1,6 @@
 /* Aggiunte dell'app pubblica allo stile del prototipo (public/mammuth/app.css). */
 body { font-family: var(--figtree), system-ui, sans-serif; }
 main { padding-bottom: 24px; }
-/* Chi usa la tastiera non perde il comando attivo sotto la barra in basso. */
-html { scroll-padding-bottom: 100px; }
-.rail:has(:focus-visible) { scroll-snap-type: none; }
 .piede { border-top: 1px solid var(--line); margin-top: 24px; padding-block: 22px 120px; font-size: 13px; color: var(--soft); }
 .piede p + p { margin-top: 4px; }
-/* Accanto a un titolo lungo il cuore non si stringe sotto i 44 punti. */
-.heart { flex: none; }
 .piede a { color: inherit; display: inline-flex; align-items: center; min-height: 44px; }
-
-.claim { margin: 0 0 8px; font-size: 15px; font-weight: 700; line-height: 1.35; text-wrap: balance; }
-
-/* Testi lunghi: una riga che si segue con l'occhio anche sugli schermi larghi. */
-main p { max-width: 68ch; text-wrap: pretty; }
-
-/* Telefoni molto stretti: il nome e «Proponi una festa» non si toccano. */
-@media (max-width: 359px) {
-  .logo { font-size: 16px; gap: 5px; }
-  .logo img { height: 24px; width: auto; }
-  .tools-top { font-size: 13px; white-space: nowrap; gap: 2px; }
-}
-
-/* Telefono in orizzontale: la foto lascia vedere il titolo e la barra occupa una riga sola. */
-@media (max-height: 500px) and (orientation: landscape) {
-  .hero > .ph { height: 58vh; }
-  .shot .ph { max-height: 46vh; }
-  nav.tabs a { flex-direction: row; gap: 8px; min-height: 44px; }
-}
-
-/* Computer e tablet larghi: le sezioni stanno in alto, dove arriva il puntatore, e restano sempre visibili. */
-@media (min-width: 1000px) and (min-height: 501px) {
-  html { scroll-padding-top: 80px; }
-  header { position: sticky; top: 0; z-index: 7; background: var(--bg); }
-  header .wrap { min-height: 64px; }
-  nav.tabs { inset: 0 0 auto; border: 0; background: none; padding: env(safe-area-inset-top, 0px) 0 0; pointer-events: none; z-index: 7; }
-  body[data-view] nav.tabs { display: block; }
-  nav.tabs .wrap { max-width: 520px; }
-  nav.tabs a { flex-direction: row; gap: 6px; min-height: 64px; font-size: 15px; pointer-events: auto; }
-  nav.tabs svg { width: 20px; height: 20px; }
-}
-
-/* iMac e schermi grandi: il contenuto usa lo spazio, senza allungare le righe. */
-@media (min-width: 1600px) {
-  .wrap, .shot { max-width: 1360px; }
-  .hero > img.ph ~ .wrap > * { max-width: 1328px; }
-  .hero > .ph { height: 560px; }
-  .shot .ph { max-height: 560px; }
-}
