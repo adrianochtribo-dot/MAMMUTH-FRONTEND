@@ -126,8 +126,10 @@ save('motore.js', read('motore.js'))
 save('ricerca.js', read('ricerca.js'))
 save('app.css', `${css}\n@supports not (color:light-dark(#fff,#000)){\n${chiaro}\n.aspetto{display:none}\n}\n`)
 save('data/tutte.json', JSON.stringify(tutte))
-// Per Lens: nomi e date pubbliche delle feste, quanto basta a riconoscere un doppione.
-save('lens/catalogo.json', JSON.stringify(tutte.map(t => [t.id, t.name, t.traditions.map(f => [f.id, f.name, f.kind, t.editions.filter(e => e.trad === f.id && e.start).map(e => [e.start, e.end])])])))
+// Per Lens: nomi e date pubbliche delle feste. Le edizioni non ancora finite portano anche ciò che serve a confrontarle con la carta.
+const ieri = new Date(Date.now() - 864e5).toISOString().slice(0, 10)
+const perLens = e => [e.start, e.end, ...((e.end || e.start) >= ieri ? [{ id: e.id, stato: e.state === 'annullata' ? 'annullata' : e.status, luogo: e.spot || '', ora: e.time || '', tappa: e.stop || '', fonte: e.sources?.[0]?.name || '', visto: e.checked || '' }] : [])]
+save('lens/catalogo.json', JSON.stringify(tutte.map(t => [t.id, t.name, t.traditions.map(f => [f.id, f.name, f.kind, t.editions.filter(e => e.trad === f.id && e.start).map(perLens)])])))
 save('data/foto.json', JSON.stringify(foto(json('data/foto.json'))))
 save('data/territori.json', JSON.stringify(territori))
 for (const f of ['indice', 'mondo', 'civili', ...readdirSync(join(src, 'data')).filter(f => /^mappe-\w+\.json$/.test(f)).map(f => f.slice(0, -5))]) save(`data/${f}.json`, JSON.stringify(json(`data/${f}.json`)))

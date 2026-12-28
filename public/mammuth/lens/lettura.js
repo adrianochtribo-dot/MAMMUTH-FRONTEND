@@ -75,6 +75,8 @@ const Lettura = (() => {
 
   function struttura(blocks) {
     const R = blocks.map(b => b.text), H = blocks.map(b => b.box.h / Math.max(1, Math.ceil(b.text.length / 60))), P = R.map(plain), e = evento('evento'), usate = new Set(), usa = (...i) => i.forEach(x => usate.add(x)), D = [], prog = [];
+    // L'anno stampato da solo nella riga sotto appartiene alla data che lo precede.
+    P.forEach((t, i) => { if (/^\s*\d{4}\s*$/.test(P[i + 1] || '') && new RegExp(`(?:${M})\\s*$`).test(t)) { R[i] += ' ' + R[i + 1].trim(); P[i] = plain(R[i]); usa(i + 1); } });
     const anno = R.flatMap(date).find(d => d.y)?.y || null, ric = ricorrenze(R, anno); e.recurrences = ric.lista; usa(...ric.usa);
     R.forEach((t, i) => {
       if (/esempio di prova/.test(P[i])) { if (P[i].trim() === 'esempio di prova') return usa(i); }

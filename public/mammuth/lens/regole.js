@@ -102,6 +102,21 @@ const Regole = (() => {
     const resta = r.warnings.filter(x => x.code === 'VALUE_NOT_ON_POSTER'); r.warnings = [...resta, { code: 'RIGHTS_NOT_CLEARED', level: 'info', field: null, message: 'L’immagine della locandina resta fuori dalla pagina finché chi l’ha creata non la autorizza.' }]; if (r.events.length > 1) r.warnings.push({ code: 'MULTIPLE_EVENTS', level: 'info', field: null, message: `${r.events.length} appuntamenti nella stessa locandina: bozze collegate, una sola pagina.` });
     return r;
   }
+  /* Locandina viva: la carta è ferma al giorno della stampa. Qui si confronta con ciò che Mammuth sa oggi, senza decidere chi ha ragione.
+     passata: la carta è di un'edizione finita. anno: manca l'anno e in catalogo c'è quel giorno. uguale, diversa, annullata: stessa edizione. nuova: la carta sa una data che manca in catalogo. */
+  function viva(e, catalogo, oggi) {
+    const d = e.duplicates[0]; if (!d || d.decision === 'different') return null;
+    let f; for (const [t, , feste] of catalogo) if ((f = feste.find(x => `festa-${t}-${x[0]}` === d.eventId))) break; if (!f) return null;
+    const ed = f[3].filter(x => x[2]).map(([da, a, x]) => ({ da, a: a || da, ...x })).filter(x => x.a >= oggi).sort((a, b) => a.da < b.da ? -1 : 1), base = { pagina: d.eventId, titolo: f[1] };
+    const carta = e.startDate.value || e.recurrences[0]?.dates[0] || null, fine = ultimo(e) || carta, campo = e.startDate.raw ? 'startDate' : 'recurrences', buone = ed.filter(x => x.stato !== 'annullata');
+    if (!carta) { const g = L.date(e.startDate.raw || '')[0], x = g && ed.find(x => x.da.slice(5) === [g.m, g.d].map(n => String(n).padStart(2, '0')).join('-') && (!g.w || L.giorno(x.da) === g.w)); return x ? { ...base, caso: x.stato === 'annullata' ? 'annullata' : 'anno', campo, carta: null, ora: x } : null; }
+    if (fine < oggi) return { ...base, caso: 'passata', campo, carta, ora: buone[0] || null };
+    const stessa = ed.find(x => carta <= x.a && fine >= x.da); if (stessa) { const giorni = e.endDate.value && (carta !== stessa.da || fine !== stessa.a), ora = !giorni && stessa.ora && e.startTime.value && stessa.da === carta && stessa.ora !== e.startTime.value; return { ...base, caso: stessa.stato === 'annullata' ? 'annullata' : giorni || ora ? 'diversa' : 'uguale', campo: ora ? 'startTime' : campo, carta, ora: stessa }; }
+    // Una festa a tappe ha più date nello stesso anno: una data in più non smentisce le altre.
+    const anno = ed.filter(x => x.da.slice(0, 4) === carta.slice(0, 4)); if (anno.length === 1 && !anno[0].tappa) return { ...base, caso: anno[0].stato === 'annullata' ? 'annullata' : 'diversa', campo, carta, ora: anno[0] };
+    return { ...base, caso: 'nuova', campo, carta, ora: null };
+  }
+
   const aperti = r => r.events.flatMap(e => e.warnings.filter(w => w.level !== 'info').map(w => ({ ...w, evento: e.id })));
   // Flusso automatico: «pronta» solo se titolo, quando e dove sono letti bene e non resta nessuna scelta. La conferma è comunque di una persona.
   function esito(r) {
@@ -124,6 +139,6 @@ const Regole = (() => {
       for (const x of s.allOf || []) go(v, x, p, E); if (s.anyOf && !s.anyOf.some(x => ok(v, x))) no('nessuna forma valida'); if (s.not && ok(v, s.not)) no('forma vietata'); if (s.if) { const r = ok(v, s.if) ? s.then : s.else; if (r) go(v, r, p, E); } };
     const ok = (v, s) => { const E = []; go(v, s, '', E); return !E.length; }; go(dato, schema, '', err); return err;
   }
-  return { CAMPI, LISTE, FUORI, DENTRO, SOGLIA, scheda, valuta, serveVerifica, confronta, aperti, esito, impronta, pubblicabile, valida, giorni, anniPossibili, prezzo, vuoto, trovato: id => TIT.get(id), CATEGORIE };
+  return { CAMPI, LISTE, FUORI, DENTRO, SOGLIA, scheda, valuta, serveVerifica, confronta, aperti, esito, impronta, pubblicabile, viva, valida, giorni, anniPossibili, prezzo, vuoto, trovato: id => TIT.get(id), CATEGORIE };
 })();
 if (typeof module !== 'undefined') module.exports = Regole;
