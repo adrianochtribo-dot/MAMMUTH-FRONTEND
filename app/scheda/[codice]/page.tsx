@@ -33,6 +33,7 @@ export default function PaginaScheda({ params }: Props) {
           <p className="lead">{s.quando}</p>
           <p>{s.dove}</p>
           <section><h2>Perché vale la visita</h2><p className="why">{s.perche}</p></section>
+          {s.date.length > 0 && <section><h2>Tutte le date</h2><ul>{s.date.map(d => <li key={d.codice} id={d.codice}><b>{d.quando}</b>, {d.titolo}. {d.dove}</li>)}</ul></section>}
           <section><h2>Fonti</h2><ul className="src">{s.fonti.map(f => <li key={f.url}><a href={f.url}>{f.name}</a></li>)}</ul></section>
         </div>
       </main>

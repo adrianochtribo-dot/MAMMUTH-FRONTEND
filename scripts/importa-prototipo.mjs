@@ -81,6 +81,13 @@ const oggi = new Date().toISOString().slice(0, 10)
 const pubblica = e => e.status === 'annunciata' && e.end >= oggi ? { ...e, start: '', end: '', time: '', hours: null, sessions: null, status: 'attesa' } : e
 const tutte = json('data/tutte.json').map(t => ({ ...t, ...(t.photos && { photos: foto(t.photos) }), editions: t.editions.filter(e => !e.withdrawn).map(pubblica) }))
 
+// Una pagina per festa: ogni edizione e ogni appuntamento apre la pagina della sua festa.
+const unite = Object.fromEntries(tutte.flatMap(t => t.editions.flatMap(e => {
+  const festa = `festa-${t.id}-${e.trad}`
+  return [[`e-${e.id}`, festa], ...(e.sessions ?? []).map((z, i) => [`e-${e.id}-${z.id ?? `a${i + 1}`}`, festa])]
+})))
+writeFileSync(new URL('../lib/reindirizzi.json', import.meta.url), JSON.stringify(unite, null, 1) + '\n')
+
 rmSync(join(out, 'data'), { recursive: true, force: true })
 rmSync(join(out, 'img'), { recursive: true, force: true })
 mkdirSync(join(out, 'data'), { recursive: true })
