@@ -1,0 +1,129 @@
+/* Dalla lettura alla scheda (schema 1.0.0). Aggancia ogni valore alla sua zona, applica le regole, calcola gli avvisi.
+   Nessuna rete e nessuna pagina: le stesse funzioni girano nelle prove e, domani, sul server. */
+const Regole = (() => {
+  const L = typeof Lettura !== 'undefined' ? Lettura : require('./lettura.js'), SOGLIA = .88, plain = L.plain;
+  const CAMPI = ['title', 'subtitle', 'description', 'eventType', 'startDate', 'startTime', 'endDate', 'endTime', 'venue', 'addressRaw', 'city', 'province', 'postalCode'];
+  const LISTE = ['phones', 'emails', 'websites', 'socials'];
+  const CATEGORIE = { sagra: 'sagra', festa: 'festa', palio: 'rievocazione', rievocazione: 'rievocazione', carnevale: 'carnevale', processione: 'festa religiosa', mercatino: 'mercatino', fiera: 'fiera' };
+  const FUORI = 'fuori catalogo', DENTRO = 'tradizione';
+  const vuoto = () => ({ raw: null, value: null, confidence: null, boxes: [], origin: null, state: 'absent' });
+  const chiaro = s => plain(s).replace(/[^\p{L}\p{N}]+/gu, '');
+
+  // Cerca un valore nel testo letto. Se non c'è, il valore viene scartato: nessun motore può aggiungere parole alla locandina.
+  function indice(blocks) { let t = ''; const m = []; for (const b of blocks) for (const [w] of b.text.matchAll(/\S+/g)) { const c = chiaro(w); for (let i = 0; i < c.length; i++) m.push(b); t += c; } return { t, m, blocks }; }
+  const coppie = s => { const o = new Set(); for (let i = 0; i < s.length - 1; i++) o.add(s.slice(i, i + 2)); return o; };
+  const simile = (a, b) => { const x = coppie(a), y = coppie(b); if (!x.size || !y.size) return a === b ? 1 : 0; let n = 0; for (const k of x) if (y.has(k)) n++; return 2 * n / (x.size + y.size); };
+  function trova(raw, ix) {
+    const q = chiaro(raw); if (!q) return null; const at = ix.t.indexOf(q);
+    if (at >= 0) { const bs = [...new Set(ix.m.slice(at, at + q.length))]; return { confidence: Math.min(...bs.map(b => b.confidence ?? 0)), boxes: bs.map(b => zona(b, raw)) }; }
+    let top = null; for (const b of ix.blocks) { const v = simile(q, chiaro(b.text)); if (v >= .8 && v > (top?.v || 0)) top = { v, b }; }
+    return top && { confidence: Math.min(top.v, top.b.confidence ?? 0) * .9, boxes: [zona(top.b, raw)] };
+  }
+  // Dentro una riga lunga la zona si restringe in proporzione ai caratteri: indicazione visiva, non misura.
+  function zona(b, raw) { const i = plain(b.text).indexOf(plain(raw)), n = b.text.length, k = i < 0 || raw.length > n * .7 ? [0, 1] : [i / n, raw.length / n], u = x => Math.max(0, Math.min(1, x)), x = u(b.box.x + b.box.w * k[0]); return { page: b.box.page, x, y: u(b.box.y), w: Math.min(1 - x, u(b.box.w * k[1])), h: Math.min(1 - u(b.box.y), u(b.box.h)), blockId: b.id }; }
+
+  const prezzo = r => { const n = [...r.matchAll(/\d+(?:[.,]\d{1,2})?(?=\s*(?:€|euro))|(?<=€\s*)\d+(?:[.,]\d{1,2})?/gi)].map(m => +m[0].replace(',', '.')); return n.length ? { min: Math.min(...n), max: Math.max(...n), currency: 'EUR', note: r } : null; };
+  function giorni(r) { if (!r.from || !r.until || !r.byDay.length || r.from > r.until) return []; const o = []; for (let d = r.from; d <= r.until && o.length < 400; d = L.piu(d, 1)) if (r.byDay.includes(L.giorno(d)) && !r.exceptDates.includes(d)) o.push(d); return o; }
+
+  function scheda({ risultato, immagine, qr = [], posterId }) {
+    const blocks = risultato.rawOcr.blocks.map(b => ({ ...b, box: { ...b.box, x: Math.max(0, Math.min(1, b.box.x)), y: Math.max(0, Math.min(1, b.box.y)), w: Math.min(1, b.box.w), h: Math.min(1, b.box.h), blockId: b.id } })), ix = indice(blocks), scartati = [];
+    const campo = (c, nome, fn = x => x) => { if (!c || c.raw === null || c.raw === undefined) return vuoto(); const z = trova(c.raw, ix); if (!z) { scartati.push({ nome, raw: c.raw }); return vuoto(); } const v = fn(c.value); return { raw: c.raw, value: v ?? null, confidence: +z.confidence.toFixed(3), boxes: z.boxes, origin: 'poster', state: z.confidence >= SOGLIA ? 'read' : 'uncertain' }; };
+    const da = (raw, nome, fn) => campo(raw ? { raw, value: raw } : null, nome, fn), pieno = f => f.raw !== null;
+    const src = risultato.structuredEvent?.events?.length ? risultato.structuredEvent.events : [L.evento('evento')], id = k => 'e-' + k;
+    const events = src.map(e => {
+      const o = { id: id(e.key), parentId: e.parentKey ? id(e.parentKey) : null, relation: e.parentKey ? 'sub_event' : 'root', status: 'draft' };
+      for (const k of CAMPI) o[k] = campo(e[k], k);
+      const ruolo = (t, sost) => { const p = plain(t || ''); return !sost ? 'organizer' : /patrocinio/.test(p) ? 'patron' : /sponsor/.test(p) ? 'sponsor' : /contributo|sostegno/.test(p) ? 'contributor' : 'unknown'; };
+      const parti = (l, s) => l.map(p => ({ name: da(p.name, s ? 'supporters' : 'organizers'), role: ruolo(p.roleRaw, s), roleRaw: p.roleRaw || null })).filter(p => pieno(p.name));
+      Object.assign(o, { categories: CATEGORIE[o.eventType.value] ? [CATEGORIE[o.eventType.value]] : [], timezone: { value: null, source: null }, geocoding: null, duplicates: [], warnings: [],
+        recurrences: e.recurrences.map(r => { const z = trova(r.raw, ix), x = { raw: r.raw, freq: r.byDay.length === 7 ? 'DAILY' : r.byDay.length ? 'WEEKLY' : null, byDay: r.byDay, from: r.from, until: r.until, exceptDates: [], openings: r.openings, dates: [], confidence: z ? +z.confidence.toFixed(3) : null, boxes: z?.boxes || [], needsConfirmation: !!r.ambiguous || !z || z.confidence < .75, question: null }; x.dates = giorni(x); if (x.needsConfirmation) x.question = !x.from || !x.until ? 'Da quale giorno a quale giorno?' : !x.openings.length ? 'La locandina non indica gli orari. I giorni sono giusti?' : 'I giorni sono giusti?'; return x; }),
+        organizers: parti(e.organizers), supporters: parti(e.supporters, true), people: e.people.map(p => ({ name: da(p.name, 'people'), role: da(p.roleRaw, 'people') })).filter(p => pieno(p.name)),
+        price: da(e.priceRaw, 'price', prezzo), freeEntry: da(e.freeEntryRaw, 'freeEntry', () => true), booking: da(e.bookingRaw, 'booking'), capacity: da(e.capacityRaw, 'capacity', r => +(r.match(/\d+/)?.[0]) || null) });
+      for (const k of LISTE) o[k] = [...new Set(e[k])].map(x => da(x, k)).filter(pieno);
+      return o;
+    });
+    return { schemaVersion: '1.0.0', posterId, image: { sha256: immagine.sha256, width: immagine.width, height: immagine.height, kind: 'photo', rightsCleared: false, mainImageBox: null }, rawOcr: { text: risultato.rawOcr.text, blocks }, events, logos: [], qrCodes: qr.map(q => ({ ...q, box: q.box })), runs: [risultato.run], corrections: [], confirmation: null,
+      warnings: scartati.map(s => ({ code: 'VALUE_NOT_ON_POSTER', level: 'info', field: s.nome, message: `Valore scartato perché non è sulla locandina: «${s.raw}».` })) };
+  }
+
+  // Il secondo motore serve solo in questi casi.
+  function serveVerifica(r) {
+    const m = [], e = r.events, debole = f => f.state === 'uncertain';
+    if (e.some(x => debole(x.title) || debole(x.startDate) || debole(x.city) || debole(x.venue))) m.push('lettura incerta di titolo, data o luogo'); if (e.length > 1) m.push('più eventi nella stessa locandina');
+    if (e.some(x => x.recurrences.some(q => q.needsConfirmation))) m.push('ricorrenza da chiarire'); if (e.some(x => giornoSbagliato(x))) m.push('giorno e data in contraddizione'); return m;
+  }
+  function confronta(r, secondo) {
+    const per = Object.fromEntries((secondo.structuredEvent?.events || []).map(e => ['e-' + e.key, e])), diversi = [];
+    for (const e of r.events) { const o = per[e.id]; if (o) for (const k of ['title', 'startDate', 'startTime', 'venue', 'city']) { const a = e[k].value, b = o[k]?.value ?? null; if (a && b && chiaro(a) !== chiaro(b)) { e[k].state = 'conflict'; diversi.push({ evento: e.id, campo: k, valori: [a, b] }); } } }
+    r.runs.push(secondo.run); return diversi;
+  }
+  const giornoSbagliato = e => { const f = e.startDate, m = f.origin === 'poster' && f.value && f.state !== 'confirmed' && plain(f.raw).match(/lunedi|martedi|mercoledi|giovedi|venerdi|sabato|domenica/); return m ? { lunedi: 'MO', martedi: 'TU', mercoledi: 'WE', giovedi: 'TH', venerdi: 'FR', sabato: 'SA', domenica: 'SU' }[m[0]] !== L.giorno(f.value) : false; };
+  // Anni in cui il giorno della settimana stampato torna. Sono proposte: sceglie la persona.
+  function anniPossibili(raw, oggi) { const d = L.date(raw || '')[0]; if (!d) return []; const y0 = +oggi.slice(0, 4), o = []; for (let y = y0; y < y0 + 7 && o.length < 2; y++) { const v = L.iso(y, d.m, d.d); if (v && v >= oggi && (!d.w || L.giorno(v) === d.w)) o.push(v); } return o; }
+
+  const VUOTE = new Set('festa feste sagra della delle dello degli del dei di da in e il la lo le un al san santo santa edizione mostra storica'.split(' '));
+  const parole = s => new Set(plain(s).split(/[^\p{L}\p{N}]+/u).filter(w => w.length > 3 && !VUOTE.has(w)));
+  function duplicati(e, catalogo) {
+    if (!e.city.value || !e.title.value) return []; const c = plain(e.city.value), t = parole(e.title.value), inizio = e.startDate.value, out = [];
+    for (const [d, nome, feste] of catalogo) { const n = plain(nome); if (n !== c && !n.split(/[^\p{L}]+/u).includes(c)) continue; for (const [f, titolo, , date] of feste) { const u = parole(titolo), com = [...t].filter(x => u.has(x)).length, s = com / Math.max(1, Math.min(t.size, u.size)), stessa = !!inizio && date.some(([a, b]) => inizio >= a && inizio <= (b || a)), score = Math.min(1, s * .75 + (stessa ? .25 : 0)); if (com && score >= .5) out.push({ eventId: `festa-${d}-${f}`, score: +score.toFixed(2), decision: null, titolo, luogo: nome, stessa }); } }
+    return out.sort((a, b) => b.score - a.score).slice(0, 1);
+  }
+  const TIT = new Map();
+  // Geocodifica separata: legge la città già estratta e propone. Non scrive mai nei campi letti.
+  function geocodifica(e) {
+    if (!e.city.value) return e.geocoding = null; const prov = e.province.value, prima = e.geocoding, c = L.cercaComune(e.city.value).filter(x => !prov || x.prov === prov);
+    if (c.length !== 1) { e.geocoding = null; e.timezone = { value: null, source: null }; return c; }
+    e.geocoding = { lat: c[0].lat, lng: c[0].lon, precision: 'municipality', source: 'Elenco dei comuni, ISTAT e Openpolis', proposedProvince: prov ? null : c[0].prov, proposedPostalCode: null, confirmed: !!prima?.confirmed && prima.lat === c[0].lat }; e.timezone = { value: 'Europe/Rome', source: 'geocoding' }; return c;
+  }
+
+  const ultimo = e => [e.endDate.value, e.startDate.value, ...e.recurrences.map(r => r.dates.at(-1) || r.until)].filter(Boolean).sort().at(-1);
+  // Ricalcola tutti gli avvisi. Si richiama dopo ogni correzione: nessun avviso resta appeso.
+  function valuta(r, { oggi, catalogo = [] }) {
+    for (const e of r.events) {
+      const w = [], a = (code, level, field, message) => w.push({ code, level, field, message }), figli = r.events.filter(x => x.parentId === e.id), geo = geocodifica(e);
+      if (!e.title.value) a('MISSING_TITLE', 'block', 'title', 'Manca il titolo.');
+      const conData = e.startDate.value || e.recurrences.some(q => q.dates.length) || figli.some(x => x.startDate.value);
+      if (e.startDate.raw && !e.startDate.value) a('MISSING_YEAR', 'block', 'startDate', 'La locandina non indica un anno valido. Scegli tu la data.');
+      else if (!conData && !e.recurrences.length) a('MISSING_DATE', 'block', 'startDate', 'Manca la data.');
+      if (!e.city.value) a('MISSING_PLACE', 'block', 'city', 'Manca la città.');
+      const u = [ultimo(e), ...(e.startDate.value || e.recurrences.length ? [] : figli.map(ultimo))].filter(Boolean).sort().at(-1);
+      if (u && u < oggi) a('PAST_DATE', 'block', e.startDate.value ? 'startDate' : 'recurrences', 'Evento già passato: la bozza resta bloccata.');
+      if (e.startDate.value && e.endDate.value && (e.endDate.value < e.startDate.value || e.endDate.value === e.startDate.value && e.startTime.value && e.endTime.value && e.endTime.value < e.startTime.value)) a('END_BEFORE_START', 'block', 'endDate', 'La fine viene prima dell’inizio.');
+      if (giornoSbagliato(e)) a('WEEKDAY_MISMATCH', 'confirm', 'startDate', 'Il giorno della settimana stampato non corrisponde alla data.');
+      e.recurrences.forEach(q => q.needsConfirmation && a('AMBIGUOUS_RECURRENCE', 'confirm', 'recurrences', q.question || 'I giorni sono giusti?'));
+      if (geo && geo.length > 1) a('GEOCODE_AMBIGUOUS', 'confirm', 'city', 'Esistono più comuni con questo nome. Quale provincia?');
+      if (e.categories.includes(FUORI)) a('OUT_OF_SCOPE', 'block', 'eventType', 'Fuori dal catalogo: Mammuth raccoglie sagre, feste e tradizioni.');
+      else if (e.relation === 'root' && e.title.value && !e.categories.length) a('OUT_OF_SCOPE', 'confirm', 'eventType', e.eventType.value ? `Tipo letto: ${e.eventType.value}. Fa parte di una festa o di una tradizione locale?` : 'Il tipo di evento non è chiaro. È una festa o una tradizione locale?');
+      for (const k of CAMPI) { if (e[k].state === 'conflict') a('ENGINE_CONFLICT', 'confirm', k, 'Le due letture non coincidono. Quale valore è sulla locandina?'); else if (e[k].state === 'uncertain') a('LOW_CONFIDENCE', 'info', k, 'Lettura incerta.'); }
+      if (e.phones.some(p => /^(?:\+?39)?3\d{8,9}$/.test((p.value || '').replace(/\D/g, '')))) a('PERSONAL_CONTACT', 'info', 'phones', 'Numero di cellulare: resta nella bozza e non viene proposto per la pagina.');
+      if (e.relation === 'root') { const prima = e.duplicates; e.duplicates = duplicati(e, catalogo).map(d => { TIT.set(d.eventId, { titolo: d.titolo, luogo: d.luogo, stessa: d.stessa }); return { eventId: d.eventId, score: d.score, decision: prima.find(p => p.eventId === d.eventId)?.decision ?? null }; }); if (e.duplicates[0] && !e.duplicates[0].decision) a('POSSIBLE_DUPLICATE', 'confirm', 'title', `Nel catalogo c’è già «${TIT.get(e.duplicates[0].eventId).titolo}», ${TIT.get(e.duplicates[0].eventId).luogo}. È la stessa festa?`); }
+      e.warnings = w; e.status = w.some(x => x.level === 'block') ? 'blocked' : r.confirmation ? 'confirmed' : 'draft';
+    }
+    const resta = r.warnings.filter(x => x.code === 'VALUE_NOT_ON_POSTER'); r.warnings = [...resta, { code: 'RIGHTS_NOT_CLEARED', level: 'info', field: null, message: 'L’immagine della locandina resta fuori dalla pagina finché chi l’ha creata non la autorizza.' }]; if (r.events.length > 1) r.warnings.push({ code: 'MULTIPLE_EVENTS', level: 'info', field: null, message: `${r.events.length} appuntamenti nella stessa locandina: bozze collegate, una sola pagina.` });
+    return r;
+  }
+  const aperti = r => r.events.flatMap(e => e.warnings.filter(w => w.level !== 'info').map(w => ({ ...w, evento: e.id })));
+  // Flusso automatico: «pronta» solo se titolo, quando e dove sono letti bene e non resta nessuna scelta. La conferma è comunque di una persona.
+  function esito(r) {
+    if (r.events.some(e => e.status === 'blocked')) return 'bloccata'; if (r.confirmation) return 'confermata';
+    const incerto = f => f.state === 'uncertain' || f.state === 'conflict', e = r.events;
+    return aperti(r).length || e.some(x => [x.title, x.startDate, x.startTime, x.venue, x.city].some(incerto) || x.recurrences.some(q => q.confidence < SOGLIA)) ? 'controlla' : 'pronta';
+  }
+  // Due foto della stessa festa: stesso comune, stesso titolo, stesso giorno.
+  const impronta = r => { const e = r.events[0], q = e.startDate.value || e.recurrences[0]?.dates[0]; return e.title.value && e.city.value && q ? [e.title.value, e.city.value, q].map(chiaro).join('|') : null; };
+  const pubblicabile = r => !!r.confirmation && !aperti(r).length;
+
+  // Controllo di forma: la parte di JSON Schema 2020-12 usata dal nostro schema.
+  function valida(dato, schema) {
+    const err = [], ty = v => v === null ? 'null' : Array.isArray(v) ? 'array' : typeof v === 'number' ? (Number.isInteger(v) ? 'integer' : 'number') : typeof v, eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+    const go = (v, s, p, E) => { if (s === true) return; if (s.$ref) go(v, s.$ref.slice(2).split('/').reduce((o, k) => o[k], schema), p, E); const t = ty(v), no = m => E.push(`${p || 'scheda'}: ${m}`);
+      if (s.type && ![].concat(s.type).some(x => x === t || x === 'number' && t === 'integer')) return no('tipo ' + t); if ('const' in s && !eq(s.const, v)) no('valore fisso'); if (s.enum && !s.enum.some(x => eq(x, v))) no('valore non previsto');
+      if (typeof v === 'string' && s.pattern && !new RegExp(s.pattern, 'u').test(v)) no('formato'); if (typeof v === 'number') { if (v < s.minimum) no('minimo'); if (v > s.maximum) no('massimo'); }
+      if (t === 'array') { if (v.length < s.minItems) no('troppo corto'); if (v.length > s.maxItems) no('troppo lungo'); if (s.items) v.forEach((x, i) => go(x, s.items, `${p}[${i}]`, E)); if (s.contains && !v.some(x => ok(x, s.contains))) no('manca un elemento'); }
+      if (t === 'object') { for (const k of s.required || []) if (!(k in v)) no('manca ' + k); for (const [k, x] of Object.entries(v)) if (s.properties?.[k]) go(x, s.properties[k], `${p}.${k}`, E); else if (s.additionalProperties === false) no('campo in più ' + k); }
+      for (const x of s.allOf || []) go(v, x, p, E); if (s.anyOf && !s.anyOf.some(x => ok(v, x))) no('nessuna forma valida'); if (s.not && ok(v, s.not)) no('forma vietata'); if (s.if) { const r = ok(v, s.if) ? s.then : s.else; if (r) go(v, r, p, E); } };
+    const ok = (v, s) => { const E = []; go(v, s, '', E); return !E.length; }; go(dato, schema, '', err); return err;
+  }
+  return { CAMPI, LISTE, FUORI, DENTRO, SOGLIA, scheda, valuta, serveVerifica, confronta, aperti, esito, impronta, pubblicabile, valida, giorni, anniPossibili, prezzo, vuoto, trovato: id => TIT.get(id), CATEGORIE };
+})();
+if (typeof module !== 'undefined') module.exports = Regole;

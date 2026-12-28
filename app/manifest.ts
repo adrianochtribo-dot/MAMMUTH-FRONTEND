@@ -20,6 +20,7 @@ export default function manifest(): MetadataRoute.Manifest {
     ],
     shortcuts: [
       { name: 'Cerca una festa', url: '/#cerca' },
+      { name: 'Scansiona locandina', url: '/lens' },
       { name: 'Calendario', url: '/#calendario' },
       { name: 'Mappa', url: '/#mappa' },
     ],

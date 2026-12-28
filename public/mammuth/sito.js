@@ -1,11 +1,10 @@
 /* Regole dell'app pubblica, sopra il codice del prototipo.
    Senza un database attivo nessuno è redazione e nulla si finge salvato: proposte e segnalazioni partono da WhatsApp. */
 const apriWhatsApp = testo => `https://wa.me/${Sito.numero}?text=${encodeURIComponent(testo)}`;
-Sito.locandina = apriWhatsApp('Ciao Mammuth! Ti mando la locandina di una festa.\n\nComune e luogo:\nDa dove arriva la locandina:\n\n(allego la foto)');
 
 connect = async () => { S.sync = 'locale'; S.curator = false; S.uid = null; };
 
-// Le pagine della redazione e la lettura automatica delle locandine non fanno parte dell'app pubblica.
+// Le pagine della redazione non fanno parte dell'app pubblica. La lettura delle locandine ha una pagina sua, /lens.
 for (const v of ['verifica', 'locandina', 'atlante', 'sentinelle']) V[v] = V.scopri;
 
 const righe = l => l.filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`).join('\n');

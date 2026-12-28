@@ -49,8 +49,9 @@ const app = adatta('app.js', [
   ['<p>Modifica inserita nel prototipo, non è una comunicazione dell’organizzatore.</p>', ''],
   ['La posizione si sceglie dall’elenco: quella automatica non è disponibile in questo prototipo. Non inserire dati personali.', 'Si apre WhatsApp con il testo pronto: lo invii tu. Non inserire dati personali.'],
   ['>Invia modifica</button></div><p class="note">', '>Invia modifica</button></div><p class="note">Si apre WhatsApp con il testo pronto: lo invii tu. '],
+  ['Compare in Mammuth dopo la verifica della fonte.</p><form id="report">', 'Compare in Mammuth dopo la verifica della fonte.</p><div class="row"><a class="btn alt" href="/lens">Hai la locandina? Scansionala</a></div><form id="report">'],
   ['>Invia proposta</button></div><p class="note">', '>Invia proposta</button></div><p class="note">Si apre WhatsApp con il testo pronto: lo invii tu. '],
-  ['<p style="margin-top:8px">Fotografala. Mammuth legge data e luogo, tu controlli, la redazione verifica.</p><div class="row"><a class="btn" id="toposter" href="#locandina">Fotografa locandina</a></div>', '<p style="margin-top:8px">Mandala su WhatsApp. La redazione controlla data e luogo prima di pubblicare.</p><div class="row"><a class="btn" id="toposter" target="_blank" rel="noopener" href="${Sito.locandina}">Manda la locandina</a><a class="btn alt" href="/presidia">Diventa Sentinella</a></div>'],
+  ['<p style="margin-top:8px">Fotografala. Mammuth legge data e luogo, tu controlli, la redazione verifica.</p><div class="row"><a class="btn" id="toposter" href="#locandina">Fotografa locandina</a></div>', '<p style="margin-top:8px">Fotografala. Mammuth legge data e luogo, tu controlli e la mandi alla redazione.</p><div class="row"><a class="btn" id="toposter" href="/lens">Scansiona locandina</a><a class="btn alt" href="/presidia">Diventa Sentinella</a></div>'],
   ['<section><h2>Aggiornamenti dal territorio</h2><p style="margin-top:8px">${syncLine()}</p><div class="row"><a class="btn alt" id="toverify" href="#verifica">Segnalazioni da verificare (${S.reports.filter(r => r.status === \'da verificare\').length})</a></div></section>${waitBox()}', ''],
 ], [
   // La lista d'attesa è una dimostrazione: raccogliere indirizzi richiede un database, il consenso e l'approvazione di Leonardo.
@@ -125,6 +126,8 @@ save('motore.js', read('motore.js'))
 save('ricerca.js', read('ricerca.js'))
 save('app.css', `${css}\n@supports not (color:light-dark(#fff,#000)){\n${chiaro}\n.aspetto{display:none}\n}\n`)
 save('data/tutte.json', JSON.stringify(tutte))
+// Per Lens: nomi e date pubbliche delle feste, quanto basta a riconoscere un doppione.
+save('lens/catalogo.json', JSON.stringify(tutte.map(t => [t.id, t.name, t.traditions.map(f => [f.id, f.name, f.kind, t.editions.filter(e => e.trad === f.id && e.start).map(e => [e.start, e.end])])])))
 save('data/foto.json', JSON.stringify(foto(json('data/foto.json'))))
 save('data/territori.json', JSON.stringify(territori))
 for (const f of ['indice', 'mondo', 'civili', ...readdirSync(join(src, 'data')).filter(f => /^mappe-\w+\.json$/.test(f)).map(f => f.slice(0, -5))]) save(`data/${f}.json`, JSON.stringify(json(`data/${f}.json`)))

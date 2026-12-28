@@ -8,6 +8,7 @@ const Tasto = (() => {
     { id: 'mappa', nome: 'Mappa', href: '/#mappa', d: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.500c5 5 5 12 0 17-5-5-5-12 0-17z"/>' },
     { id: 'calendario', nome: 'Calendario', href: '/#calendario', d: '<path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/>' },
     { id: 'salvate', nome: 'Salvate', href: '/#salvate', d: '<path d="M12 20S4 15 4 9.200A4.2 4.2 0 0 1 12 7a4.2 4.2 0 0 1 8 2.200C20 15 12 20 12 20z"/>' },
+    { id: 'lens', nome: 'Scansiona locandina', href: '/lens', extra: true, fuori: true, d: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13.500" r="3.500"/>' },
     { id: 'proponi', nome: 'Proponi una festa', href: '/#proponi', extra: true, d: '<circle cx="12" cy="12" r="8.5"/><path d="M12 8.500v7M8.5 12h7"/>' },
     { id: 'presidia', nome: 'Diventa Sentinella', href: '/presidia', extra: true, fuori: true, d: '<path d="M12 3.5 5 6v5.500c0 4.3 2.9 7.3 7 9 4.1-1.7 7-4.7 7-9V6z"/><path d="m9 12 2.2 2.200L15.2 10"/>' },
   ];

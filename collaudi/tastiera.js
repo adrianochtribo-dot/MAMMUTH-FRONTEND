@@ -1,7 +1,7 @@
 // Uso: come percorso.js, poi node collaudi/tastiera.js.
 // Solo tastiera: ogni comando si raggiunge con Tab, il fuoco si vede e non resta coperto. Poi testo al 200% senza tagli.
 const { chromium } = require('playwright'); const B = 'http://localhost:3100/';
-const PAGINE = ['', '#cerca', '#cerca-intorno-it-059011', '#mappa', '#calendario', '#e-polenta-2027', '#meta-sermoneta', '#proponi', 'privacy'];
+const PAGINE = ['', '#cerca', '#cerca-intorno-it-059011', '#mappa', '#calendario', '#e-polenta-2027', '#meta-sermoneta', '#proponi', 'privacy', 'lens'];
 const FORME = [[390, 844], [768, 1024], [1440, 900]];
 (async () => {
   const b = await chromium.launch(); let ko = 0; const errore = t => { ko++; console.log('NO', t); };

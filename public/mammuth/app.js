@@ -323,7 +323,7 @@ const V = {
       ${kinds.map(([k, l]) => { const rest = take(next.filter(e => trad(e).kind === k), 8); return `<section><div class="head"><h2>${l}</h2><button class="more" data-kind="${k}" id="more-${k}">Vedi tutte</button></div>${rest.length ? rail(rest, card) : ''}</section>`; }).join('')}
       <section><h2>Collezioni</h2><div class="nations">${S.themes.map(themeTile).join('')}</div></section>
       <section><h2>Per nazione</h2><div class="nations">${covered().map(c => `<a href="#paese-${c.cc}"><strong>${esc(c.name)}</strong><span>${count(destsOf(c.cc).flatMap(t => t.traditions).length, 'festa', 'feste')}</span></a>`).join('')}</div><p class="note">Mancano ancora ${states(S.countries).length - states(covered()).length} nazioni e ${S.countries.filter(c => c.dip).length - covered().filter(c => c.dip).length} territori con identità propria.</p><div class="row"><a class="btn alt" href="#mappa">Vedi la mappa</a></div></section>
-      <section class="shoot"><h2>Hai visto una locandina?</h2><p style="margin-top:8px">Mandala su WhatsApp. La redazione controlla data e luogo prima di pubblicare.</p><div class="row"><a class="btn" id="toposter" target="_blank" rel="noopener" href="${Sito.locandina}">Manda la locandina</a><a class="btn alt" href="/presidia">Diventa Sentinella</a></div></section>
+      <section class="shoot"><h2>Hai visto una locandina?</h2><p style="margin-top:8px">Fotografala. Mammuth legge data e luogo, tu controlli e la mandi alla redazione.</p><div class="row"><a class="btn" id="toposter" href="/lens">Scansiona locandina</a><a class="btn alt" href="/presidia">Diventa Sentinella</a></div></section>
       ${hostBox()}
       ${proposals()}</div>`;
   },
@@ -440,7 +440,7 @@ const V = {
   },
   proponi() {
     const d = S.draft?.id === 'proposta' ? S.draft : (S.draft = { id: 'proposta', type: 'proposta', cc: S.proposeCc || 'it', title: '', date: '', spot: '', note: '', src: '', ruolo: S.proposeRole || 'visitatore' });
-    return `<div class="wrap pad"><a class="back" href="#scopri">‹ Scopri</a><h1>Proponi una festa</h1><p class="lead">Solo sagre, feste religiose e tradizioni. Compare in Mammuth dopo la verifica della fonte.</p><form id="report">
+    return `<div class="wrap pad"><a class="back" href="#scopri">‹ Scopri</a><h1>Proponi una festa</h1><p class="lead">Solo sagre, feste religiose e tradizioni. Compare in Mammuth dopo la verifica della fonte.</p><div class="row"><a class="btn alt" href="/lens">Hai la locandina? Scansionala</a></div><form id="report">
       <label for="ruolo">Chi la propone?</label><select id="ruolo">${options(Object.entries(RUOLI), d.ruolo || 'visitatore')}</select><label for="cc">Nazione</label><select id="cc">${options(S.countries.map(c => [c.cc, c.name]), d.cc)}</select><label for="title">Come si chiama?</label><input id="title" required maxlength="80" value="${esc(d.title)}"><label for="spot">Dove si tiene?</label><input id="spot" required maxlength="80" value="${esc(d.spot)}">
       <label for="date">Data, se la conosci</label><input id="date" type="date" value="${esc(d.date)}"><label for="note">Perché merita una visita?</label><textarea id="note" required maxlength="240">${esc(d.note)}</textarea>
       <label for="src">Da dove arriva l’informazione?</label><input id="src" required maxlength="200" placeholder="Link, manifesto o associazione" value="${esc(d.src)}"><div class="row"><button class="btn" id="send">Invia proposta</button></div><p class="note">Si apre WhatsApp con il testo pronto: lo invii tu. Non inserire dati personali.</p></form></div>`;
