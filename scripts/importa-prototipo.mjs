@@ -28,6 +28,10 @@ const app = adatta('app.js', [
   ['const link = e => `${URL_APP}#${page(e)}`;', 'const link = e => `${URL_APP}/scheda/${page(e)}`;'],
   ['load(`data/${f}.json`)', 'load(`/mammuth/data/${f}.json`)'],
   ["{ sagra: 'sagre', religiosa: 'feste religiose', tradizione: 'tradizioni' }[x.kind]", "{ sagra: 'sagre', religiosa: 'feste religiose', tradizione: 'tradizioni', mercatino: 'feste con mercatino' }[x.kind]"],
+  // Sul telefono i numeri dei segnaposto erano alti 8 punti: qui restano leggibili.
+  ['mapView({ w: S.world.w, h: S.world.h, wide: true, r: 21,', 'mapView({ w: S.world.w, h: S.world.h, wide: true, r: innerWidth < 700 ? 28 : 21,'],
+  // Un segnaposto vicino al bordo (Nuova Zelanda) resta intero dentro la mappa.
+  ['  return `<div class="mapbox">', '  pts.forEach(p => { const m = (r + 4) * k; p.x = Math.min(w - m, Math.max(m, p.x)); });\n  return `<div class="mapbox">'],
   ['. Proposta inserita nel prototipo.</p>', '.</p>'],
   ['<p>Modifica inserita nel prototipo, non è una comunicazione dell’organizzatore.</p>', ''],
   ['La posizione si sceglie dall’elenco: quella automatica non è disponibile in questo prototipo. Non inserire dati personali.', 'Si apre WhatsApp con il testo pronto: lo invii tu. Non inserire dati personali.'],
@@ -38,6 +42,8 @@ const app = adatta('app.js', [
 ])
 
 const raccolte = adatta('raccolte.js', [
+  // Il nome viaggia nel link: senza maiuscole l'amico leggerebbe «Weekend a sermoneta».
+  ["Motore.plain(s).replace(/[^a-z0-9]+/g, '-')", "s.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '-')"],
   [' Accedi a Claude per ricevere anche le modifiche in tempo reale.', ''],
   ['Link pronto. Qui manca il database: gli amici vedranno le tappe scritte nel link.', 'Link pronto. Gli amici vedono le tappe scritte nel link.'],
   ["own.shared ? 'Condivisa con chi ha il link.'", "own.shared ? 'Pronta da mandare con un link.'"],
@@ -51,6 +57,23 @@ const chiaro = css
   .replace('color-scheme:light dark', 'color-scheme:light')
   .replace(/:root\[data-theme=dark\] \.logo img\{[^}]*\}@media\(prefers-color-scheme:dark\)\{[^}]*\}\}/, '')
 if (/light-dark|scheme:dark\)/.test(chiaro)) throw Error('app.css: resta una regola solo per il tema scuro')
+
+// Russia e Figi attraversano il 180° meridiano: senza correzione il loro contorno taglia la mappa da un bordo all'altro.
+function apriMeridiano(d, w) {
+  return d.split('M').slice(1).map(giro => {
+    const punti = giro.match(/-?[\d.]+ -?[\d.]+/g).map(p => p.split(' ').map(Number))
+    let salto = 0
+    const continui = punti.map(([x, y], i) => {
+      if (i && Math.abs(x - punti[i - 1][0]) > w / 2) salto += x < punti[i - 1][0] ? w : -w
+      return [x + salto, y]
+    })
+    const disegna = dx => 'M' + continui.map(([x, y]) => `${+(x + dx).toFixed(1)} ${y}`).join('L') + 'Z'
+    const minimo = Math.min(...continui.map(p => p[0])), massimo = Math.max(...continui.map(p => p[0]))
+    return disegna(0) + (minimo < 0 ? disegna(w) : '') + (massimo > w ? disegna(-w) : '')
+  }).join('')
+}
+const mondo = json('data/mondo.json')
+mondo.shapes = mondo.shapes.map(s => ({ ...s, d: apriMeridiano(s.d, mondo.w) }))
 
 const foto = o => Object.fromEntries(Object.entries(o).map(([k, p]) => [k, { ...p, src: '/mammuth/' + p.src, ...(p.sm && { sm: '/mammuth/' + p.sm }) }]))
 const oggi = new Date().toISOString().slice(0, 10)
@@ -67,7 +90,8 @@ save('motore.js', read('motore.js'))
 save('app.css', `${css}\n@supports not (color:light-dark(#fff,#000)){\n${chiaro}\n}\n`)
 save('data/tutte.json', JSON.stringify(tutte))
 save('data/foto.json', JSON.stringify(foto(json('data/foto.json'))))
-for (const f of ['indice', 'mondo', 'civili', 'territori']) save(`data/${f}.json`, JSON.stringify(json(`data/${f}.json`)))
+save('data/mondo.json', JSON.stringify(mondo))
+for (const f of ['indice', 'civili', 'territori']) save(`data/${f}.json`, JSON.stringify(json(`data/${f}.json`)))
 cpSync(join(src, 'img/mammuth.png'), join(out, 'img/mammuth.png'))
 for (const dir of ['img/foto', 'img/foto/s']) {
   for (const f of readdirSync(join(src, dir)).filter(f => f.endsWith('.webp'))) cpSync(join(src, dir, f), join(out, dir, f))

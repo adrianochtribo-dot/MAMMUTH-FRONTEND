@@ -120,13 +120,14 @@ function mapView({ w, h, paths, labels = [], pins, r, wide }) {
   S.dim = [w, h]; const b = S.box || [0, 0, w, h], k = b[2] / w, gap = r * 2.2 * k, pts = pins.map(p => ({ ...p, x: p.xy[0], y: p.xy[1] }));
   // I segnaposto vicini si allontanano quanto basta per restare leggibili.
   for (let n = 0; n < 14; n++) pts.forEach((p, i) => pts.slice(i + 1).forEach(q => { const dx = q.x - p.x || 1, dy = q.y - p.y, len = Math.hypot(dx, dy), push = (gap - len) / 2; if (push > 0) { p.x -= dx / len * push; p.y -= dy / len * push; q.x += dx / len * push; q.y += dy / len * push; } }));
+  pts.forEach(p => { const m = (r + 4) * k; p.x = Math.min(w - m, Math.max(m, p.x)); });
   return `<div class="mapbox"><svg class="map${wide ? ' wide' : ''}" viewBox="${b.join(' ')}" preserveAspectRatio="xMidYMid slice">${paths.map(p => `<path class="shape${p.on ? ' main' : ''}" d="${p.d}"/>`).join('')}
     ${labels.map(l => `<text class="mlab" x="${l.x}" y="${l.y}" font-size="${30 * k}">${esc(l.n)}</text>`).join('')}
     ${pts.map(p => `<a href="${p.href}" class="pin" aria-label="${esc(p.label)}"><circle cx="${p.x}" cy="${p.y}" r="${r * k}"/><text x="${p.x}" y="${p.y + r * .34 * k}" font-size="${r * k}">${p.n}</text></a>`).join('')}</svg>
     <div class="zoom"><button data-zoom="0.6" id="zin" aria-label="Ingrandisci">+</button><button data-zoom="1.67" id="zout" aria-label="Riduci">−</button></div></div>`;
 }
 const covered = () => S.countries.filter(c => destsOf(c.cc).length);
-const worldMap = () => mapView({ w: S.world.w, h: S.world.h, wide: true, r: 21, paths: S.world.shapes.map(s => ({ d: s.d, on: destsOf(s.cc).length })), pins: covered().map(c => ({ xy: c.xy, href: `#paese-${c.cc}`, n: destsOf(c.cc).flatMap(t => t.traditions).length, label: c.name })) });
+const worldMap = () => mapView({ w: S.world.w, h: S.world.h, wide: true, r: innerWidth < 700 ? 28 : 21, paths: S.world.shapes.map(s => ({ d: s.d, on: destsOf(s.cc).length })), pins: covered().map(c => ({ xy: c.xy, href: `#paese-${c.cc}`, n: destsOf(c.cc).flatMap(t => t.traditions).length, label: c.name })) });
 const destMap = (t, stops) => {
   const m = t.map, groups = {}; coming(all(t)).forEach(e => t.places[e.place].xy && (groups[e.place] ??= []).push(e));
   if (stops) { for (const k in groups) delete groups[k]; stops.forEach(k => t.places[k].xy && (groups[k] = [])); }
