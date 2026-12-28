@@ -1,5 +1,6 @@
 // Wikimedia Commons: poche richieste, una alla volta, con la pausa che il servizio chiede.
-const API = 'https://commons.wikimedia.org/w/api.php', attesa = ms => new Promise(r => setTimeout(r, ms))
+// Commons chiede ai programmi un recapito. Si aggiunge solo con il consenso di chi lo possiede: CONTATTO_COMMONS=… node diritti/cerca.mjs
+const AGENTE = 'photo-rights-check/1.0' + (process.env.CONTATTO_COMMONS ? ` (${process.env.CONTATTO_COMMONS})` : ''), API = 'https://commons.wikimedia.org/w/api.php', attesa = ms => new Promise(r => setTimeout(r, ms))
 export const testo = h => String(h ?? '').replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/\s+/g, ' ').trim()
 export const pagina = titolo => 'https://commons.wikimedia.org/wiki/' + encodeURIComponent(titolo.replace(/ /g, '_')).replace(/%3A/g, ':').replace(/%2C/g, ',').replace(/%2F/g, '/')
 export const titolo = url => decodeURIComponent(url.split('/wiki/')[1]).replace(/_/g, ' ')
@@ -7,7 +8,7 @@ export const titolo = url => decodeURIComponent(url.split('/wiki/')[1]).replace(
 export async function chiedi(parametri, { tentativi = 6 } = {}) {
   const corpo = new URLSearchParams({ format: 'json', formatversion: '2', ...parametri })
   for (let n = 1; ; n++) {
-    let r; try { r = await fetch(API, { method: 'POST', body: corpo, headers: { 'user-agent': 'mammuth-photo-rights/1.0' }, signal: AbortSignal.timeout(30000) }) } catch (e) { if (n >= tentativi) throw e; await attesa(10000 * n); continue }
+    let r; try { r = await fetch(API, { method: 'POST', body: corpo, headers: { 'user-agent': AGENTE }, signal: AbortSignal.timeout(30000) }) } catch (e) { if (n >= tentativi) throw e; await attesa(10000 * n); continue }
     if (r.ok) { const j = await r.json(); if (!j.error) return j; if (!/ratelimit|maxlag|busy/i.test(j.error.code) || n >= tentativi) throw Error(`Commons: ${j.error.info}`); await attesa(15000 * n); continue }
     if (![429, 503].includes(r.status) || n >= tentativi) throw Error(`Commons risponde ${r.status}`)
     await attesa(Math.max(Number(r.headers.get('retry-after')) || 0, 15 * n) * 1000)
