@@ -16,11 +16,13 @@ export const metadata: Metadata = {
   openGraph: { siteName: 'Mammuth', locale: 'it_IT', type: 'website', title: 'Mammuth, sagre e tradizioni', description: descrizione },
 }
 
-export const viewport: Viewport = { width: 'device-width', initialScale: 1, viewportFit: 'cover' }
+export const viewport: Viewport = { width: 'device-width', initialScale: 1, viewportFit: 'cover', themeColor: '#ffffff' }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="it" className={figtree.variable}>
+    <html lang="it" className={figtree.variable} suppressHydrationWarning>
+      {/* Prima dello stile e senza attesa, così la pagina non lampeggia. */}
+      <head><script src="/mammuth/tema.js" /></head>
       <body>{children}</body>
     </html>
   )

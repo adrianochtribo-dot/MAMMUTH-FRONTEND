@@ -3,7 +3,7 @@
    Gli amici propongono tappe nel proprio documento: nella raccolta entra solo ciò che il proprietario accetta. */
 S.mine = store.get('raccolte', {}); S.rac = {}; S.tappe = {};
 const PER = { giorno: 'Giorno', borgo: 'Borgo', tappa: 'Tappa' };
-const slug = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48) || 'raccolta';
+const slug = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48) || 'raccolta';
 const newId = () => 'b' + Array.from(crypto.getRandomValues(new Uint8Array(12)), n => (n % 36).toString(36)).join('');
 const ownBoard = id => { const l = S.mine[id], d = S.uid && S.rac[S.uid]?.boards?.[id]; return d && (!l || d.at >= l.at) ? { ...d, id, shared: true } : l ? { ...l, id } : null; };
 const ownBoards = () => [...new Set([...Object.keys(S.mine), ...Object.keys(S.rac[S.uid]?.boards || {})])].map(ownBoard).filter(Boolean).sort((a, b) => b.at - a.at);

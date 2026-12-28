@@ -4,7 +4,7 @@ const $ = id => document.getElementById(id);
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('mammuth-' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('mammuth-' + k, JSON.stringify(v)); } catch { /* memoria non disponibile */ } } };
 
 const S = {
-  countries: [], themes: [], world: null, photos: {}, terre: {}, terr: {}, scope: 'mondo',
+  countries: [], themes: [], rinvii: {}, world: null, photos: {}, terre: {}, terr: {}, scope: 'mondo',
   q: '', when: 'sempre', date: '', kind: 'tutte', free: false, sure: false, order: 'data',
   place: null, month: null, day: null, box: null, dim: null,
   civil: [], civilAreas: 250, civili: {}, tipo: 'tutto', changes: {}, eds: {}, inbox: {}, reports: [], faith: '', cal: '', em: null, ed: null, uid: null, saved: store.get('saved', []), draft: null, busy: false,
@@ -75,6 +75,8 @@ const sortKey = e => !e.start ? '9' + e.year + String((trad(e).months[0] + 12 - 
 const byDate = (a, b) => sortKey(a).localeCompare(sortKey(b));
 // Le tappe senza data non affollano gli elenchi: si leggono nella scheda della tradizione.
 const listed = e => e.start || !e.sub;
+// Per ogni evento la data che serve: la prossima, poi quella in attesa, altrimenti l'ultima passata.
+const eventsOf = l => once([...coming(l), ...l.filter(e => e.state === 'conclusa').sort((a, b) => b.start.localeCompare(a.start)), ...l]);
 const coming = l => l.filter(e => e.state !== 'conclusa' && listed(e)).sort(byDate);
 const dated = l => l.filter(e => e.start), waiting = l => l.filter(e => !e.start);
 const cardOf = (t, id) => `festa-${t.id}-${id}`, page = e => e.start ? `e-${e.id}` : cardOf(e.terr, e.trad);
@@ -89,29 +91,34 @@ const rulesText = e => e.hours.rules.map(r => (r.d ? giorni(r.d) + ' ' : 'tutti 
 // «Aperto oggi» solo con orario di quel giorno verificato e senza divergenze.
 const dayText = (e, d) => { const h = Motore.hoursOn(e, d); return { aperto: `Aperto, ${Motore.clock(h.text)}`, chiuso: 'Chiuso', dubbio: 'Orario da confermare: le fonti divergono', ignoto: 'Orario non ancora pubblicato', fuori: 'Fuori dal periodo', annullata: 'Annullata' }[h.state]; };
 const nowLine = e => { const til = Motore.overnight(e, today(), nowTime()); if (til) return `<p class="open">In corso fino alle ${til}</p>`; const h = Motore.hoursOn(e, today()); return h.state === 'aperto' ? `<p class="open">Aperto oggi, ${esc(Motore.clock(h.text))}</p>` : h.state === 'chiuso' ? '<p class="shut">Chiuso oggi</p>' : ''; };
-const link = e => `${URL_APP}/scheda/${page(e)}`;
+const link = e => `${URL_APP}/scheda/${cardOf(e.terr, e.trad)}${e.start ? `#${page(e)}` : ''}`;
 const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
 /* ---- fotografie: una per tradizione, con autore e licenza. Senza foto resta un riquadro neutro. ---- */
-// Una tappa con foto propria usa quella; se non ce l'ha, non prende in prestito il centro: mostra la copertina.
-const photoOf = (t, id, e) => { const all = { ...S.photos, ...t.photos }; return all[`${t.id}/${id}/${e?.place}`] || (e?.sub ? null : all[`${t.id}/${id}`]); };
-// Copertina tipografica Mammuth: titolo, luogo e solo date verificate. Provvisoria finché manca una foto adatta.
-const cover = (t, x, e) => { const w = e?.whole || e, p = w?.stop || t.name; return `<span class="ph cover"><span>${esc(KIND[x.kind])}</span><strong>${esc(x.name)}</strong><span>${esc(p === t.name ? p : `${p}, ${t.name}`)}</span>${w?.start ? `<b>${esc(w.start === w.end ? fmt(w.start, { day: 'numeric', month: 'long', year: 'numeric' }) : span(w))}</b>` : ''}</span>`; };
+const photoOf = (t, id, e) => { const all = { ...S.photos, ...t.photos }; return all[`${t.id}/${id}`] || all[`${t.id}/${id}/${e?.place}`]; };
+// Una foto compare una volta sola per schermata: chi arriva dopo resta senza, non la ripete.
+const shown = new Set();
 const picture = (t, id, { e, big } = {}) => {
-  const p = photoOf(t, id, e), x = t.traditions.find(y => y.id === id);
-  return p ? `<img class="ph" src="${esc(big ? p.src : p.sm || p.src)}" alt="${esc(p.alt)}" ${big ? 'fetchpriority="high"' : 'loading="lazy" width="640" height="480"'}>${p.place ? '<span class="tag">Il luogo</span>' : ''}` : cover(t, x, e);
+  const p = photoOf(t, id, e); if (!p || shown.has(p.src)) return ''; shown.add(p.src);
+  return `<img class="ph" src="${esc(big ? p.src : p.sm || p.src)}" alt="${esc(p.alt)}" ${big ? 'fetchpriority="high"' : 'loading="lazy" width="640" height="480"'}>${p.place ? '<span class="tag">Il luogo</span>' : ''}`;
 };
 const credit = (t, id, e) => { const p = photoOf(t, id, e); return p ? `<p class="credit">${esc(p.caption)}. Foto: <a target="_blank" rel="noopener" href="${esc(p.page)}">${esc(p.author)}</a>, <a target="_blank" rel="noopener" href="${esc(p.licenseUrl)}">${esc(p.license)}</a></p>` : ''; };
 
 /* ---- pezzi condivisi ---- */
 const heart = id => `<button class="heart" data-save="${id}" id="h-${id}" aria-pressed="${S.saved.includes(id)}" aria-label="Salva"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20S4 15 4 9.200A4.200 4.200 0 0 1 12 7a4.200 4.200 0 0 1 8 2.200C20 15 12 20 12 20z"/></svg></button>`;
-const card = e => `<div class="card"><a href="#${page(e)}">${picture(e.terr, e.trad, { e })}<div class="body"><p class="over">${e.pick ? esc(e.whole.title) : KIND[trad(e).kind] + ' · ' + esc(city(e))}</p><h3>${esc(e.title)}</h3><p>${esc(e.start ? short(e) : trad(e).usual)}${e.time ? ' · ' + esc(e.time) : ''}</p>${badge(e.state)}${nowLine(e)}${e.state === 'conclusa' || !e.start || e.price.mode === 'nd' ? '' : `<p class="price">${esc(priceShort(e))}</p>`}</div></a>${heart(e.id)}</div>`;
+// Un evento, una scheda: le altre date stanno dentro. L'appuntamento salvato da solo conserva il proprio titolo.
+const sameEvent = (a, b) => a.terr.id === b.terr.id && a.trad === b.trad;
+const groups = l => l.reduce((o, e) => { const g = o.find(x => sameEvent(x[0], e)); g ? g.push(e) : o.push([e]); return o; }, []);
+const once = l => groups(l).map(g => g[0]);
+const others = e => all(e.terr).filter(y => y.trad === e.trad && y.id !== e.id && y.start).length;
+const card = e => { const pic = picture(e.terr, e.trad), n = e.pick ? 0 : others(e), one = e.pick || e.sub; return `<div class="card${pic ? '' : ' plain'}"><a href="#${page(e)}">${pic}<div class="body"><p class="over">${e.pick ? esc(e.whole.title) : KIND[trad(e).kind] + ' · ' + esc(city(e))}</p><h3>${esc(e.pick ? e.title : trad(e).name)}</h3><p>${esc(e.start ? short(e) + (e.start.slice(0, 4) !== today().slice(0, 4) && !/\d{4}/.test(short(e)) ? ' ' + e.start.slice(0, 4) : '') : trad(e).usual)}${e.time ? ' · ' + esc(e.time) : ''}${one && !e.pick && e.stop ? ' · ' + esc(e.stop) : ''}</p>${badge(e.state)}${nowLine(e)}${n ? `<p class="n">${count(n, 'altra data', 'altre date')}</p>` : ''}${e.state === 'conclusa' || !e.start || e.price.mode === 'nd' ? '' : `<p class="price">${esc(priceShort(e))}</p>`}</div></a>${heart(e.id)}</div>`; };
 const priceShort = e => e.price.mode === 'libero' ? 'Gratis' : e.price.mode === 'biglietto' ? 'Con biglietto' : 'Prezzo non pubblicato';
 const row = card;
 const rail = (l, f) => `<div class="rail">${l.map(f).join('')}</div>`;
 const tile = (href, pic, title, sub) => `<a class="tile" href="${href}">${pic}<h3>${esc(title)}</h3><p>${esc(sub)}</p></a>`;
-const destTile = t => tile(`#meta-${t.id}`, picture(t, (t.traditions.find(x => photoOf(t, x.id)) || t.traditions[0]).id), t.name, `${country(t.cc).name} · ${count(t.traditions.length, 'festa', 'feste')}`);
-const themeTile = c => { const [t, id] = c.trads[0].split('/'); return tile(`#tema-${c.id}`, picture(S.terr[t], id), c.title, count(c.trads.length, 'festa', 'feste')); };
+const textTile = (href, title, sub) => `<a href="${href}"><strong>${esc(title)}</strong><span>${esc(sub)}</span></a>`;
+const destTile = t => textTile(`#meta-${t.id}`, t.name, `${country(t.cc).name} · ${count(t.traditions.length, 'festa', 'feste')}`);
+const themeTile = c => textTile(`#tema-${c.id}`, c.title, count(c.trads.length, 'festa', 'feste'));
 const crumbs = l => `<nav class="crumbs" aria-label="Percorso">${l.map(([h, n]) => h ? `<a href="${h}">${esc(n)}</a>` : `<span>${esc(n)}</span>`).join('<i>›</i>')}</nav>`;
 const syncLine = () => ({ attesa: 'Collego lo stato condiviso…', attivo: 'Ogni modifica confermata arriva subito a chi ha la scheda aperta.', locale: 'Stato condiviso non disponibile qui: le modifiche restano su questo dispositivo.' })[S.sync];
 
@@ -120,18 +127,28 @@ function mapView({ w, h, paths, labels = [], pins, r, wide }) {
   S.dim = [w, h]; const b = S.box || [0, 0, w, h], k = b[2] / w, gap = r * 2.2 * k, pts = pins.map(p => ({ ...p, x: p.xy[0], y: p.xy[1] }));
   // I segnaposto vicini si allontanano quanto basta per restare leggibili.
   for (let n = 0; n < 14; n++) pts.forEach((p, i) => pts.slice(i + 1).forEach(q => { const dx = q.x - p.x || 1, dy = q.y - p.y, len = Math.hypot(dx, dy), push = (gap - len) / 2; if (push > 0) { p.x -= dx / len * push; p.y -= dy / len * push; q.x += dx / len * push; q.y += dy / len * push; } }));
-  pts.forEach(p => { const m = (r + 4) * k; p.x = Math.min(w - m, Math.max(m, p.x)); });
-  return `<div class="mapbox"><svg class="map${wide ? ' wide' : ''}" viewBox="${b.join(' ')}" preserveAspectRatio="xMidYMid slice">${paths.map(p => `<path class="shape${p.on ? ' main' : ''}" d="${p.d}"/>`).join('')}
-    ${labels.map(l => `<text class="mlab" x="${l.x}" y="${l.y}" font-size="${30 * k}">${esc(l.n)}</text>`).join('')}
-    ${pts.map(p => `<a href="${p.href}" class="pin" aria-label="${esc(p.label)}"><circle cx="${p.x}" cy="${p.y}" r="${r * k}"/><text x="${p.x}" y="${p.y + r * .34 * k}" font-size="${r * k}">${p.n}</text></a>`).join('')}</svg>
-    <div class="zoom"><button data-zoom="0.6" id="zin" aria-label="Ingrandisci">+</button><button data-zoom="1.67" id="zout" aria-label="Riduci">−</button></div></div>`;
+  const edge = r * 1.15 * k; pts.forEach(p => { p.x = Math.max(edge, Math.min(w - edge, p.x)); p.y = Math.max(edge, Math.min(h - edge, p.y)); });
+  // Bersaglio di almeno 44 punti, senza coprire il segnaposto accanto.
+  const unit = k * Math.max(w / innerWidth, h / (wide ? Math.min(innerHeight * .62, 560) : Math.min(innerHeight * .44, 430))), near = p => Math.min(...pts.filter(q => q !== p).map(q => Math.hypot(q.x - p.x, q.y - p.y) / 2), Infinity), touch = p => Math.max(r * k, Math.min(23 * unit, near(p)));
+  // Un nome che finisce sopra un segnaposto o un altro nome si sposta; se non c'è spazio non si mostra.
+  const fs = 30 * k, taken = pts.map(p => [p.x - r * k, p.y - r * k, p.x + r * k, p.y + r * k]), free = [];
+  labels.slice().sort((x, y) => (y.main ? 1 : 0) - (x.main ? 1 : 0)).forEach(l => {
+    const half = l.n.length * fs * .29, at = [0, 1.5, -1.5, 3, -3, 4.5].map(n => l.y + n * fs).find(y => !taken.some(q => l.x - half < q[2] && l.x + half > q[0] && y - fs < q[3] && y + fs * .3 > q[1]));
+    if (at !== undefined) { free.push({ ...l, y: at }); taken.push([l.x - half, at - fs, l.x + half, at + fs * .3]); }
+  });
+  // I comandi stanno nell’angolo basso con meno segnaposto.
+  const low = right => pts.filter(p => p.y > b[1] + b[3] * .4 && (right ? p.x > b[0] + b[2] * .8 : p.x < b[0] + b[2] * .2)).length;
+  return `<div class="mapbox"><svg class="map${wide ? ' wide' : ''}" viewBox="${b.join(' ')}" preserveAspectRatio="xMidYMid meet">${paths.map(p => `<path class="shape${p.on ? ' main' : ''}" d="${p.d}"/>`).join('')}
+    ${free.map(l => `<text class="mlab" x="${l.x}" y="${l.y}" font-size="${30 * k}">${esc(l.n)}</text>`).join('')}
+    ${pts.map(p => `<a href="${p.href}" class="pin" aria-label="${esc(p.label)}"><circle class="touch" cx="${p.x}" cy="${p.y}" r="${touch(p)}"/><circle cx="${p.x}" cy="${p.y}" r="${r * k}"/><text x="${p.x}" y="${p.y + r * .34 * k}" font-size="${r * k}">${p.n}</text></a>`).join('')}</svg>
+    <div class="zoom${low(1) > low(0) ? ' left' : ''}"><button data-zoom="0.6" id="zin" aria-label="Ingrandisci">+</button><button data-zoom="1.67" id="zout" aria-label="Riduci">−</button></div></div>`;
 }
 const covered = () => S.countries.filter(c => destsOf(c.cc).length);
-const worldMap = () => mapView({ w: S.world.w, h: S.world.h, wide: true, r: innerWidth < 700 ? 28 : 21, paths: S.world.shapes.map(s => ({ d: s.d, on: destsOf(s.cc).length })), pins: covered().map(c => ({ xy: c.xy, href: `#paese-${c.cc}`, n: destsOf(c.cc).flatMap(t => t.traditions).length, label: c.name })) });
+const worldMap = () => mapView({ w: S.world.w, h: S.world.h, wide: true, r: innerWidth < 700 ? 30 : 17, paths: S.world.shapes.map(s => ({ d: s.d, on: destsOf(s.cc).length })), pins: covered().map(c => ({ xy: c.xy, href: `#paese-${c.cc}`, n: destsOf(c.cc).flatMap(t => t.traditions).length, label: c.name })) });
 const destMap = (t, stops) => {
   const m = t.map, groups = {}; coming(all(t)).forEach(e => t.places[e.place].xy && (groups[e.place] ??= []).push(e));
   if (stops) { for (const k in groups) delete groups[k]; stops.forEach(k => t.places[k].xy && (groups[k] = [])); }
-  return mapView({ w: m.w, h: m.h, r: 40, paths: m.shapes.map(s => ({ d: s.d, on: s.main })), labels: m.shapes.filter(s => s.c[0] > 80 && s.c[0] < m.w - 80 && s.c[1] > 60 && s.c[1] < m.h - 60).map(s => ({ n: s.n, x: s.c[0], y: s.c[1] + (s.main && t.cc === 'it' ? 110 : 0) })), pins: Object.entries(groups).map(([p, l]) => ({ xy: t.places[p].xy, href: `#luogo-${t.id}-${p}`, n: l.length || '', label: t.places[p].name })) });
+  return mapView({ w: m.w, h: m.h, r: 40, paths: m.shapes.map(s => ({ d: s.d, on: s.main })), labels: m.shapes.filter(s => s.c[0] > 80 && s.c[0] < m.w - 80 && s.c[1] > 60 && s.c[1] < m.h - 60).map(s => ({ n: s.n, main: s.main, x: s.c[0], y: s.c[1] })), pins: Object.entries(groups).map(([p, l]) => ({ xy: t.places[p].xy, href: `#luogo-${t.id}-${p}`, n: new Set(l.map(e => e.trad)).size || '', label: t.places[p].name })) });
 };
 
 /* ---- ricerca ---- */
@@ -158,7 +175,7 @@ function matches() {
   }).sort(S.order === 'nome' ? (a, b) => a.title.localeCompare(b.title, 'it') : S.when === 'passate' ? (a, b) => b.start.localeCompare(a.start) : byDate);
 }
 const results = () => {
-  const l = matches();
+  shown.clear(); const l = once(matches());
   if (l.length) return `<p class="count">${count(l.length, 'risultato', 'risultati')}</p>${dated(l).length ? `<div class="grid">${dated(l).map(card).join('')}</div>` : ''}${waiting(l).length ? `<h2 class="wait">In attesa del programma</h2><p class="note">Vedi il periodo abituale. La data compare quando la pubblica una fonte locale.</p><div class="grid">${waiting(l).map(card).join('')}</div>` : ''}`;
   return `<div class="empty"><h2>Nessuna festa trovata</h2><p>Può mancare la festa, oppure la sua fonte non è ancora in archivio.</p><div class="row"><button class="btn" id="clear" data-clear="1">Togli i filtri</button><a class="btn alt" href="#proponi">Proponi una festa</a></div></div>`;
 };
@@ -190,11 +207,11 @@ const savedItems = ids => {
   ids.forEach(id => { const m = id.match(/^luogo-([a-z0-9]+)-([a-z0-9]+)$/), t = m && S.terr[m[1]], e = !m && findItem(id); if (t?.places[m[2]]) places.push({ id, t, key: m[2], name: t.places[m[2]].name }); else if (e) events.push(e); });
   return { events: events.sort(byDate), places };
 };
-const placeRow = p => `<div class="placerow"><div><h3><a href="#${p.id}">${esc(p.name)}</a></h3><p>${count(coming(all(p.t)).filter(e => e.place === p.key).length, 'evento', 'eventi')} in arrivo</p></div><a class="btn alt" target="_blank" rel="noopener" href="${esc(mapsLink(p.name + ' ' + p.t.name))}">Indicazioni</a></div>`;
+const placeRow = p => `<div class="placerow"><div><h3><a href="#${p.id}">${esc(p.name)}</a></h3><p>${count(once(coming(all(p.t)).filter(e => e.place === p.key)).length, 'evento', 'eventi')} in arrivo</p></div><a class="btn alt" target="_blank" rel="noopener" href="${esc(mapsLink(p.name + ' ' + p.t.name))}">Indicazioni</a></div>`;
 const savedList = l => (l.events.length ? `<div class="grid">${l.events.map(card).join('')}</div>` : '') + (l.places.length ? `<h2 style="margin-top:28px">Luoghi</h2>${l.places.map(placeRow).join('')}` : '');
 
 /* ---- schermate ---- */
-const belongs = x => x.facets?.length ? `<section id="belongs"><h2>A quali comunità appartiene</h2><ul class="src">${x.facets.map(f => `<li><strong>${FEDI[f.f]}</strong><br><a target="_blank" rel="noopener" href="${esc(f.url)}">${esc(f.name)}</a></li>`).join('')}</ul>${x.church ? `<p style="margin-top:8px">${esc(x.church)}</p>` : ''}<p class="note">${CALENDARI[x.cal]}.</p></section>` : '';
+const belongs = x => x.facets?.length ? `<section id="belongs"><h2>A quali comunità appartiene</h2><ul class="src">${x.facets.map(f => `<li><strong>${esc(FEDI[f.f] || f.f.replace(/^./, c => c.toUpperCase()))}</strong><br><a target="_blank" rel="noopener" href="${esc(f.url)}">${esc(f.name)}</a></li>`).join('')}</ul>${x.church ? `<p style="margin-top:8px">${esc(x.church)}</p>` : ''}<p class="note">${CALENDARI[x.cal]}.</p></section>` : '';
 // Calendario della singola edizione: chiusure e orari speciali prevalgono sulla regola generale.
 // Programma per giornate: ogni appuntamento ha ora, sede, prenotazione, e si salva da solo.
 const appRow = (e, z) => { const ref = `${e.id}-${z.id}`; return `<li id="app-${z.id}"${S.pick === z.id ? ' class="on"' : ''}><p class="ora">${esc(z.time ? Motore.clock(z.time) : 'Orario non indicato')}</p><div><h3>${esc(z.title)}</h3><p>${z.place ? `<a target="_blank" rel="noopener" href="${esc(mapsLink(`${z.place} ${city(e)}`))}">${esc(z.place)}</a>` : 'Sede non indicata'}${z.book ? '. Su prenotazione' : ''}</p>${z.sunset ? '<p>La giornata comincia al tramonto del giorno prima</p>' : ''}${z.endDate && z.endDate !== z.date ? `<p>Finisce il ${esc(fmt(z.endDate, { day: 'numeric', month: 'long' }))}, dopo mezzanotte</p>` : ''}<a class="more" href="#raccogli-${ref}">Aggiungi a una raccolta</a></div>${heart(ref)}</li>`; };
@@ -214,18 +231,40 @@ function localCal(e) {
 const posterSrc = a => /^data:image\//.test(a || '') ? a : '/_blob/' + encodeURIComponent(a || '');
 const posterBox = e => { const p = e.posterRef; if (!p) return ''; return `<section id="poster"><h2>Locandina</h2>${p.state === 'pubblica' ? `<button class="thumb" id="zoomposter" aria-label="Apri la locandina a schermo intero"><img src="${esc(posterSrc(p.asset))}" alt="Locandina di ${esc(e.title)}"></button><p class="credit">${esc(p.credit)}</p>` : p.state === 'ritirata' ? '<p>L’immagine è stata ritirata. La fonte resta registrata nella scheda.</p>' : '<p>Abbiamo letto la locandina. L’immagine comparirà quando chi l’ha fatta ne autorizza l’uso.</p>'}</section>`; };
 // Dalla festa al territorio: le altre tradizioni dello stesso posto, i suoi luoghi, la stessa tradizione altrove.
-const around = (t, x) => { const near = t.traditions.filter(y => y.id !== x.id), th = S.themes.filter(c => c.trads.includes(`${t.id}/${x.id}`)), ps = Object.entries(t.places); return near.length || th.length ? `<section id="around"><h2>Dalla festa al territorio</h2>${near.length ? `<h3 class="year">Altre tradizioni di ${esc(t.name)}</h3>${rail(near, y => tile('#' + cardOf(t, y.id), picture(t, y.id), y.name, y.usual))}` : ''}${ps.length > 1 ? `<h3 class="year">I luoghi</h3><div class="chips">${ps.map(([k, p]) => `<a href="#luogo-${t.id}-${k}">${esc(p.name.split(',')[0])}</a>`).join('')}</div>` : ''}${th.length ? `<h3 class="year">Feste vicine per spirito</h3>${rail(th, themeTile)}` : ''}</section>` : ''; };
+const around = (t, x) => { const near = t.traditions.filter(y => y.id !== x.id), th = S.themes.filter(c => c.trads.includes(`${t.id}/${x.id}`)), ps = Object.entries(t.places); return near.length || th.length ? `<section id="around"><h2>Dalla festa al territorio</h2>${near.length ? `<h3 class="year">Altre tradizioni di ${esc(t.name)}</h3><div class="nations">${near.map(y => textTile('#' + cardOf(t, y.id), y.name, y.usual)).join('')}</div>` : ''}${ps.length > 1 ? `<h3 class="year">I luoghi</h3><div class="chips">${ps.map(([k, p]) => `<a href="#luogo-${t.id}-${k}">${esc(p.name.split(',')[0])}</a>`).join('')}</div>` : ''}${th.length ? `<h3 class="year">Feste vicine per spirito</h3><div class="nations">${th.map(themeTile).join('')}</div>` : ''}</section>` : ''; };
 const calMonths = () => { const l = dated(every()).flatMap(e => [e.start.slice(0, 7), e.end.slice(0, 7)]).concat(today().slice(0, 7), S.month || []).sort(), o = []; for (let d = day(l[0] + '-01'); iso(d).slice(0, 7) <= l.at(-1); d.setMonth(d.getMonth() + 1)) { const m = iso(d).slice(0, 7); o.push([m, fmt(m + '-01', { month: 'long', year: 'numeric' })]); } return o; };
+const srcList = l => `<ul class="src">${l.map(s => `<li><a target="_blank" rel="noopener" href="${esc(s.url)}">${esc(s.name)}</a> <small>(${esc(s.type)})</small><br>${esc(s.says)}</li>`).join('')}</ul>`;
+const clash = l => (l || []).map(k => `<div class="alert"><p><strong>Le fonti non coincidono: ${esc(k.topic.toLowerCase())}</strong></p>${k.v.map(([a, s]) => `<p>${esc(a)}, secondo <a target="_blank" rel="noopener" href="${esc(s.url)}">${esc(s.name)}</a></p>`).join('')}<p>${esc(k.note)}</p></div>`).join('');
+// Il dettaglio della data scelta nella pagina dell'evento.
+function scelta(e, x, at) {
+  const c = e.change, b = e.base, over = ['conclusa', 'annullata'].includes(e.state), was = (k, now, old) => c?.set && k in c.set && old !== now ? `<del>${esc(old)}</del>` : '';
+  const info = [...e.info, ...(over || !e.start ? [] : ['Accessibilità, parcheggio e passeggini: non verificati'])];
+  return `<section id="scelta" tabindex="-1"><h2>${esc([at, e.start ? '' : e.year].filter(Boolean).join(', ') || 'La data scelta')}</h2><p style="margin-top:10px">${badge(e.state)}</p>
+      ${c ? `<div class="alert" id="changed"><p><strong>${esc(c.text)}</strong></p><p>Verificato il ${stamp(c.at)}. Fonte: ${esc(c.src)}.</p></div>` : ''}
+      ${e.start ? `${nowLine(e)}<dl class="facts"><div><dt>Quando</dt><dd>${b.start && was('start', e.start, b.start) ? `<del>${esc(span(b))}</del>` : ''}${esc(span(e))}</dd></div>
+      <div><dt>Orario</dt><dd><span id="orario">${b.start && was('time', e.time, b.time) ? `<del>${esc(b.time || 'non pubblicato')}</del>` : ''}${esc(timeText(e))}</span>${e.timeNote && !(c?.set && 'time' in c.set) ? `<small>${esc(e.timeNote)}</small>` : ''}</dd></div>
+      <div><dt>Dove</dt><dd>${b.start ? was('spot', e.spot, b.spot) : ''}${esc(where(e))}<small><a target="_blank" rel="noopener" href="${esc(eventMaps(e))}">Apri in Google Maps</a></small></dd></div>
+      <div><dt>Costo</dt><dd>${esc(e.price.text)}</dd></div></dl>` : `<p style="margin-top:8px">${esc(e.statusWhy)}</p>`}
+      <div class="row"><a class="btn alt" id="wa" target="_blank" rel="noopener" href="${waLink(invite(e))}">Invita su WhatsApp</a><a class="btn alt" id="collect" href="#raccogli-${e.id}">Aggiungi a una raccolta</a>${e.poster ? `<a class="btn alt" target="_blank" rel="noopener" href="${esc(e.poster)}">Locandina del Comune</a>` : ''}</div>
+      ${e.hours ? localCal(e) : ''}
+      ${e.start ? `<div id="program"><h3 class="year">Programma</h3>${e.sessions ? programma(e) : e.program?.length ? `<ul>${e.program.map(i => `<li>${esc(i)}</li>`).join('')}</ul>` : over ? '<p>Programma non trovato.</p>' : ''}${over ? '' : Motore.missing(e) ? `<p id="missing">${Motore.missing(e)}. Completiamo questa pagina quando una fonte ufficiale li pubblica.</p>` : ''}</div>` : ''}
+      ${info.length ? `<h3 class="year">Prima di partire</h3><ul>${info.map(i => `<li>${esc(i)}</li>`).join('')}</ul>` : ''}
+      ${e.toCheck?.length ? `<div id="tocheck"><h3 class="year">Ancora da verificare</h3><ul>${e.toCheck.map(i => `<li>${esc(i)}</li>`).join('')}</ul></div>` : ''}${posterBox(e)}
+      <div id="sicura"><h3 class="year">Quanto è sicura questa data</h3><p>${esc(STATI[e.state][1])}.${e.start ? ' ' + esc(e.statusWhy) : ''}</p>${srcList(e.sources)}<p class="note" id="checked">Fonti controllate il ${fmt(e.checked || e.terr.checked, { day: 'numeric', month: 'long', year: 'numeric' })}. Edizione ${esc(e.id)}${e.version ? `, versione ${e.version}` : ''}.</p>${clash(e.conflicts)}</div>
+      ${e.history?.length ? `<div id="history"><h3 class="year">Come è cambiata questa data</h3><ol class="log">${e.history.slice().reverse().map(h => `<li><small>${h.giorno ? `Registrata il ${fmt(h.giorno, { day: 'numeric', month: 'long', year: 'numeric' })}` : `${esc(stamp(h.at))}, versione ${h.v}`}</small><p>${esc(h.text)}. Fonte: ${source(h.src)}</p></li>`).join('')}</ol></div>` : ''}</section>`;
+}
 const V = {
   scopri() {
-    const next = coming(every()), sure = dated(next), wait = waiting(next), shown = next.filter(e => photoOf(e.terr, e.trad) && !photoOf(e.terr, e.trad).place), lead = shown.find(e => `${e.terr.id}/${e.trad}` === S.cover) || shown[0];
+    const next = once(coming(every())), withPhoto = next.filter(e => photoOf(e.terr, e.trad) && !photoOf(e.terr, e.trad).place), lead = withPhoto.find(e => `${e.terr.id}/${e.trad}` === S.cover) || withPhoto[0];
+    // Ogni evento sta in una sola fila: chi è già comparso non torna più in basso.
+    const used = new Set(), take = (l, n) => l.filter(e => !used.has(e.id)).slice(0, n).map(e => (used.add(e.id), e)), sure = take(dated(next), 8), first = next.filter(e => photoOf(e.terr, e.trad)), wait = take([...waiting(first), ...waiting(next)].filter((e, i, l) => l.indexOf(e) === i), 12);
     const kinds = Object.entries({ religiosa: 'Feste religiose', sagra: 'Sagre', tradizione: 'Tradizioni', mercatino: 'Mercatini di tradizione' });
     return `<div class="hero">${lead ? picture(lead.terr, lead.trad, { big: true }) : ''}<div class="wrap"><h1>Le feste vere, dove nascono</h1><p>Sagre, feste religiose e tradizioni, con data e fonte.</p></div></div>
-      <div class="wrap"><form class="find" id="find" autocomplete="off"><div class="ask"><input id="q0" type="search" placeholder="Nazione, città o festa" aria-label="Nazione, città o festa"><div id="sugg"></div></div><select id="when0" aria-label="Quando">${options(QUANDO.filter(([k]) => k !== 'data' && k !== 'passate'), 'sempre')}</select><button class="btn">Cerca</button></form>${lead ? credit(lead.terr, lead.trad) : ''}<section><h2>Le prossime nel mondo</h2>${rail(sure.slice(0, 8), card)}<p class="note">Solo edizioni con data pubblicata da una fonte locale.</p></section>
-      <section><h2>In attesa del programma</h2>${rail(wait.slice(0, 12), card)}</section>
-      <section><h2>Destinazioni</h2>${rail(dests().filter(t => t.traditions.some(x => photoOf(t, x.id))).slice(0, 16), destTile)}</section>
-      ${kinds.map(([k, l]) => `<section><div class="head"><h2>${l}</h2><button class="more" data-kind="${k}" id="more-${k}">Vedi tutte</button></div>${rail(next.filter(e => trad(e).kind === k).slice(0, 8), card)}</section>`).join('')}
-      <section><h2>Collezioni</h2>${rail(S.themes, themeTile)}</section>
+      <div class="wrap"><form class="find" id="find" autocomplete="off"><div class="ask"><input id="q0" type="search" placeholder="Nazione, città o festa" aria-label="Nazione, città o festa"><div id="sugg"></div></div><select id="when0" aria-label="Quando">${options(QUANDO.filter(([k]) => k !== 'data' && k !== 'passate'), 'sempre')}</select><button class="btn">Cerca</button></form>${lead ? credit(lead.terr, lead.trad) : ''}<section><h2>Le prossime nel mondo</h2>${rail(sure, card)}<p class="note">Solo edizioni con data pubblicata da una fonte locale.</p></section>
+      <section><h2>In attesa del programma</h2>${rail(wait, card)}</section>
+      <section><h2>Destinazioni</h2><div class="nations">${dests().slice(0, 16).map(destTile).join('')}</div></section>
+      ${kinds.map(([k, l]) => { const rest = take(next.filter(e => trad(e).kind === k), 8); return `<section><div class="head"><h2>${l}</h2><button class="more" data-kind="${k}" id="more-${k}">Vedi tutte</button></div>${rest.length ? rail(rest, card) : ''}</section>`; }).join('')}
+      <section><h2>Collezioni</h2><div class="nations">${S.themes.map(themeTile).join('')}</div></section>
       <section><h2>Per nazione</h2><div class="nations">${covered().map(c => `<a href="#paese-${c.cc}"><strong>${esc(c.name)}</strong><span>${count(destsOf(c.cc).flatMap(t => t.traditions).length, 'festa', 'feste')}</span></a>`).join('')}</div><p class="note">Mancano ancora ${states(S.countries).length - states(covered()).length} nazioni e ${S.countries.filter(c => c.dip).length - covered().filter(c => c.dip).length} territori con identità propria.</p><div class="row"><a class="btn alt" href="#mappa">Vedi la mappa</a><a class="btn alt" href="#proponi">Proponi una festa</a></div></section>
       <section class="shoot"><h2>Hai visto una locandina?</h2><p style="margin-top:8px">Mandala su WhatsApp. La redazione controlla data e luogo prima di pubblicare.</p><div class="row"><a class="btn" id="toposter" target="_blank" rel="noopener" href="${Sito.locandina}">Manda la locandina</a><a class="btn alt" href="/presidia">Diventa Sentinella</a></div></section>
       ${proposals()}</div>`;
@@ -244,28 +283,28 @@ const V = {
       <section><h2>Ancora da coprire</h2>${areas.map(a => { const l = S.countries.filter(c => c.area === a && !destsOf(c.cc).length); return `<details><summary>${a}, ${count(l.length, 'nazione o territorio', 'nazioni e territori')}</summary><p class="names">${l.map(c => `<a href="#paese-${c.cc}">${esc(c.name)}${c.dip ? ' <small>territorio</small>' : ''}</a>`).join(' ')}</p></details>`; }).join('')}</section><p class="note">Confini Natural Earth, pubblico dominio.</p></div>`;
   },
   paese(c) {
-    const l = destsOf(c.cc), ev = coming(l.flatMap(all)), own = c.dip && country(c.dip), dep = dipOf(c.cc), arc = Object.values(S.terre).filter(n => n.cc === c.cc && (n.tipo === 'arcipelago' || isle(n) && S.terre[n.padre]?.tipo !== 'arcipelago'));
+    const l = destsOf(c.cc), ev = once(coming(l.flatMap(all))), own = c.dip && country(c.dip), dep = dipOf(c.cc), arc = Object.values(S.terre).filter(n => n.cc === c.cc && (n.tipo === 'arcipelago' || isle(n) && S.terre[n.padre]?.tipo !== 'arcipelago'));
     const status = c.dip ? `<p class="note" id="dip">${c.cc === 'eh' ? 'Territorio non autonomo per le Nazioni Unite' : own ? `Territorio legato a: <a href="#paese-${c.dip}">${esc(own.name)}</a>` : 'Territorio senza uno Stato sovrano riconosciuto'}. Ha identità, calendario e fonti propri.${c.vuoto ? ' Non ha una popolazione stabile.' : ''}</p>` : '';
     const tree = `${kidsOf(c.cc).length ? `<section id="terre"><h2>Per territorio</h2><div class="nations">${kidsOf(c.cc).map(nodeTile).join('')}</div></section>` : ''}${arc.length ? `<section id="isole"><h2>Isole e arcipelaghi</h2><div class="nations">${arc.sort((a, b) => a.nome.localeCompare(b.nome, 'it')).map(nodeTile).join('')}</div></section>` : ''}${dep.length ? `<section id="dep"><h2>Territori con identità propria</h2><div class="nations">${dep.map(d => `<a href="#paese-${d.cc}"><strong>${esc(d.name)}</strong><span>${destsOf(d.cc).length ? count(destsOf(d.cc).flatMap(t => t.traditions).length, 'festa', 'feste') : 'da censire'}</span></a>`).join('')}</div></section>` : ''}`;
     if (!l.length) return `<div class="wrap pad">${crumbs([['#mappa', 'Mondo'], [null, c.name]])}<h1>${esc(c.name)}</h1><p class="lead">Nessuna festa verificata, per ora. Mammuth pubblica una festa solo quando ha una fonte controllabile.</p>${status}${tree}${proposals(c.cc)}${civilOf(c)}<div class="row"><button class="btn" data-propose="${c.cc}">Proponi una festa</button><a class="btn alt" href="#mappa">Torna alla mappa</a></div></div>`;
-    return `<div class="wrap pad">${crumbs([['#mappa', 'Mondo'], [null, c.name]])}<h1>${esc(c.name)}</h1><p class="lead">${count(l.flatMap(t => t.traditions).length, 'festa', 'feste')} in ${count(l.length, 'destinazione', 'destinazioni')}</p>${status}<section><h2>Destinazioni</h2>${rail(l, destTile)}</section><section><h2>In arrivo</h2><div class="grid">${ev.slice(0, 24).map(card).join('')}</div></section>${tree}${proposals(c.cc)}${civilOf(c)}<div class="row"><button class="btn alt" data-propose="${c.cc}">Proponi una festa che manca</button></div></div>`;
+    return `<div class="wrap pad">${crumbs([['#mappa', 'Mondo'], [null, c.name]])}<h1>${esc(c.name)}</h1><p class="lead">${count(l.flatMap(t => t.traditions).length, 'festa', 'feste')} in ${count(l.length, 'destinazione', 'destinazioni')}</p>${status}<section><h2>Destinazioni</h2><div class="nations">${l.map(destTile).join('')}</div></section><section><h2>In arrivo</h2><div class="grid">${ev.slice(0, 24).map(card).join('')}</div></section>${tree}${proposals(c.cc)}${civilOf(c)}<div class="row"><button class="btn alt" data-propose="${c.cc}">Proponi una festa che manca</button></div></div>`;
   },
   terra(n) {
-    const up = upOf(n.id).slice(1).reverse(), kids = kidsOf(n.id), u = underOf(n.id), ev = u.flatMap(all), next = coming(ev), past = ev.filter(e => e.state === 'conclusa').sort((a, b) => b.start.localeCompare(a.start));
-    return `<div class="wrap pad">${crumbs([['#mappa', 'Mondo'], [`#paese-${n.cc}`, country(n.cc).name], ...up.map(x => [`#terra-${x.id}`, x.nome]), [null, n.nome]])}<p class="over">${esc(kindOf(n))}</p><h1>${esc(n.nome)}</h1><p class="lead">${u.length ? `${count(u.flatMap(t => t.traditions).length, 'festa', 'feste')} in ${count(u.length, 'località', 'località')}` : 'Ancora da censire. Resta nell’elenco finché non troviamo una fonte.'}</p>${kids.length ? `<section id="terre"><h2>${n.tipo === 'arcipelago' ? 'Le isole' : 'I territori'}</h2><div class="nations">${kids.map(nodeTile).join('')}</div></section>` : ''}${next.length ? `<section><h2>In arrivo</h2><div class="grid">${next.slice(0, 24).map(card).join('')}</div></section>` : ''}${past.length ? `<section><h2>Edizioni passate</h2><div class="grid">${past.slice(0, 24).map(card).join('')}</div></section>` : ''}<div class="row"><button class="btn alt" data-propose="${n.cc}">Proponi una festa che manca</button></div></div>`;
+    const up = upOf(n.id).slice(1).reverse(), kids = kidsOf(n.id), u = underOf(n.id), ev = eventsOf(u.flatMap(all));
+    return `<div class="wrap pad">${crumbs([['#mappa', 'Mondo'], [`#paese-${n.cc}`, country(n.cc).name], ...up.map(x => [`#terra-${x.id}`, x.nome]), [null, n.nome]])}<p class="over">${esc(kindOf(n))}</p><h1>${esc(n.nome)}</h1><p class="lead">${u.length ? `${count(u.flatMap(t => t.traditions).length, 'festa', 'feste')} in ${count(u.length, 'località', 'località')}` : 'Ancora da censire. Resta nell’elenco finché non troviamo una fonte.'}</p>${kids.length ? `<section id="terre"><h2>${n.tipo === 'arcipelago' ? 'Le isole' : 'I territori'}</h2><div class="nations">${kids.map(nodeTile).join('')}</div></section>` : ''}${ev.length ? `<section><h2>Le feste</h2><div class="grid">${ev.slice(0, 40).map(card).join('')}</div></section>` : ''}<div class="row"><button class="btn alt" data-propose="${n.cc}">Proponi una festa che manca</button></div></div>`;
   },
   meta(t) {
-    const c = country(t.cc), ev = all(t), past = ev.filter(e => e.state === 'conclusa').sort((a, b) => b.start.localeCompare(a.start));
+    const c = country(t.cc), ev = eventsOf(all(t));
     const shot = t.traditions.find(x => photoOf(t, x.id));
-    return `${shot ? `<div class="shot">${picture(t, shot.id, { big: true })}</div><div class="wrap">${credit(t, shot.id)}</div>` : ''}<div class="wrap${shot ? '' : ' pad'}">${crumbs([['#mappa', 'Mondo'], [`#paese-${t.cc}`, c.name], ...upCrumbs(t), [null, t.name]])}<h1>${esc(t.name)}</h1><p class="lead">${esc(t.line)}</p><section><h2>In arrivo</h2><div class="grid">${coming(ev).map(card).join('')}</div></section></div>
-      ${t.incerta ? `<div class="wrap"><p class="alert" id="incerta">${esc(t.incerta)}</p></div>` : t.map.shapes.length ? `<section>${destMap(t)}<div class="wrap"><p class="note">${esc(t.mapSource)} ${Object.values(t.places).some(p => p.xy) ? 'I segnaposto sono approssimati.' : 'Posizione delle feste non ancora verificata: nessun segnaposto.'}</p></div></section>` : ''}${past.length ? `<div class="wrap"><section><h2>Edizioni passate</h2><div class="grid">${past.map(card).join('')}</div></section></div>` : ''}`;
+    return `${shot ? `<div class="shot">${picture(t, shot.id, { big: true })}</div><div class="wrap">${credit(t, shot.id)}</div>` : ''}<div class="wrap${shot ? '' : ' pad'}">${crumbs([['#mappa', 'Mondo'], [`#paese-${t.cc}`, c.name], ...upCrumbs(t), [null, t.name]])}<h1>${esc(t.name)}</h1><p class="lead">${esc(t.line)}</p><section><h2>Le feste</h2><div class="grid">${ev.map(card).join('')}</div></section></div>
+      ${t.incerta ? `<div class="wrap"><p class="alert" id="incerta">${esc(t.incerta)}</p></div>` : t.map.shapes.length ? `<section>${destMap(t)}<div class="wrap"><p class="note">${esc(t.mapSource)} ${Object.values(t.places).some(p => p.xy) ? 'I segnaposto sono approssimati.' : 'Posizione delle feste non ancora verificata: nessun segnaposto.'}</p></div></section>` : ''}`;
   },
   luogo({ t, key }) {
     const id = `luogo-${t.id}-${key}`, place = t.places[key];
-    return `<div class="wrap pad">${crumbs([[`#paese-${t.cc}`, country(t.cc).name], ...upCrumbs(t), [`#meta-${t.id}`, t.name], [null, t.places[key].name.split(',')[0]]])}<h1>${esc(t.places[key].name)}</h1><div class="row"><button class="btn alt" id="saveplace" data-save="${id}">${S.saved.includes(id) ? 'Luogo salvato' : 'Salva questo luogo'}</button><a class="btn alt" href="#raccogli-${id}">Aggiungi a una raccolta</a><a class="btn alt" target="_blank" rel="noopener" href="${esc(mapsLink(t.places[key].name + ' ' + t.name))}">Indicazioni</a></div>${place.ll ? `<p class="note">Posizione da Wikidata${place.wikidata ? `, <a target="_blank" rel="noopener" href="https://www.wikidata.org/wiki/${place.wikidata}">${place.wikidata}</a>` : ''}. <a target="_blank" rel="noopener" href="${esc(osmLink(place))}">Vedi su OpenStreetMap</a></p>` : ''}<section><h2>Feste in questo luogo</h2><div class="grid">${all(t).filter(e => e.place === key).sort((a, b) => b.year - a.year).map(card).join('')}</div></section></div>`;
+    return `<div class="wrap pad">${crumbs([[`#paese-${t.cc}`, country(t.cc).name], ...upCrumbs(t), [`#meta-${t.id}`, t.name], [null, t.places[key].name.split(',')[0]]])}<h1>${esc(t.places[key].name)}</h1><div class="row"><button class="btn alt" id="saveplace" data-save="${id}">${S.saved.includes(id) ? 'Luogo salvato' : 'Salva questo luogo'}</button><a class="btn alt" href="#raccogli-${id}">Aggiungi a una raccolta</a><a class="btn alt" target="_blank" rel="noopener" href="${esc(mapsLink(t.places[key].name + ' ' + t.name))}">Indicazioni</a></div>${place.ll ? `<p class="note">Posizione da Wikidata${place.wikidata ? `, <a target="_blank" rel="noopener" href="https://www.wikidata.org/wiki/${place.wikidata}">${place.wikidata}</a>` : ''}. <a target="_blank" rel="noopener" href="${esc(osmLink(place))}">Vedi su OpenStreetMap</a></p>` : ''}<section><h2>Feste in questo luogo</h2><div class="grid">${eventsOf(all(t).filter(e => e.place === key)).map(card).join('')}</div></section></div>`;
   },
   tema(c) {
-    return `<div class="wrap pad">${crumbs([['#scopri', 'Scopri'], [null, 'Collezione']])}<h1>${esc(c.title)}</h1><p class="lead">${esc(c.why)}</p>${c.trads.map(k => { const [tid, id] = k.split('/'), t = S.terr[tid], x = t.traditions.find(y => y.id === id), eds = all(t).filter(e => e.trad === id); return `<section><h2>${esc(x.name)}</h2><p class="lead">${esc(x.why)}</p><div class="grid">${(coming(eds).length ? coming(eds) : eds.filter(listed)).map(card).join('')}</div></section>`; }).join('')}</div>`;
+    return `<div class="wrap pad">${crumbs([['#scopri', 'Scopri'], [null, 'Collezione']])}<h1>${esc(c.title)}</h1><p class="lead">${esc(c.why)}</p>${c.trads.map(k => { const [tid, id] = k.split('/'), t = S.terr[tid], x = t.traditions.find(y => y.id === id), eds = all(t).filter(e => e.trad === id); return `<section>${eventsOf(eds).map(card).join('')}<p style="margin-top:8px">${esc(x.why)}</p></section>`; }).join('')}</div>`;
   },
   calendario(want) {
     if (want && S.want !== want) { S.want = S.day = want; S.month = want.slice(0, 7); }
@@ -273,8 +312,8 @@ const V = {
     const civ = S.tipo === 'feste' ? [] : civils(S.scope.startsWith('paese-') ? S.scope.slice(6) : S.scope.startsWith('meta-') ? S.terr[S.scope.slice(5)].cc : '').filter(v => v.d.startsWith(m)), evs = S.tipo === 'civili' ? [] : dated(pool(S.scope).flatMap(all)), on = d => evs.filter(e => e.start <= d && e.end >= d && e.state !== 'annullata' && (!e.days || e.days.includes(day(d).getDay())) && Motore.hoursOn(e, d).state !== 'chiuso'), shut = d => evs.filter(e => Motore.hoursOn(e, d).state === 'chiuso'), sel = S.day?.startsWith(m) ? S.day : null;
     const list = sel ? on(sel) : evs.filter(e => e.start.slice(0, 7) <= m && e.end.slice(0, 7) >= m).sort((a, b) => a.start.localeCompare(b.start));
     return `<div class="wrap pad"><h1>Calendario</h1><label for="calscope">Dove</label><select id="calscope">${scopeOptions()}</select><label for="caltipo">Tipo</label><select id="caltipo">${options([['tutto', 'Feste e festività civili'], ['feste', 'Solo sagre, feste e tradizioni'], ['civili', 'Solo festività civili']], S.tipo)}</select><div class="months"><button data-month="-1" id="mprev" aria-label="Mese precedente">‹</button><h2>${fmt(m + '-01', { month: 'long', year: 'numeric' })}</h2><button data-month="1" id="mnext" aria-label="Mese successivo">›</button></div><label for="calmese">Vai a un mese</label><select id="calmese">${options(calMonths(), m)}</select>
-      <div class="cal">${['lun', 'mar', 'mer', 'gio', 'ven', 'sab', 'dom'].map(x => `<b>${x}</b>`).join('')}${'<span></span>'.repeat(off)}${Array.from({ length: n }, (_, i) => { const d = `${m}-${String(i + 1).padStart(2, '0')}`, l = on(d); return `<button data-day="${d}" id="d-${d}" class="${d === today() ? 'today' : ''}" aria-pressed="${sel === d}" aria-label="${fmt(d, { day: 'numeric', month: 'long' })}, ${l.length} eventi${civ.some(v => v.d === d) ? ', festività civile' : ''}">${i + 1}<span class="dots">${l.slice(0, 4).map(e => `<i class="k-${trad(e).kind}"></i>`).join('')}${civ.some(v => v.d === d) ? '<i class="k-civile"></i>' : ''}</span></button>`; }).join('')}</div>
-      <p class="legend"><i class="k-sagra"></i>Sagre <i class="k-religiosa"></i>Feste religiose <i class="k-tradizione"></i>Tradizioni <i class="k-mercatino"></i>Mercatini <i class="k-civile"></i>Festività civili</p><section><h2>${sel ? fmt(sel, { weekday: 'long', day: 'numeric', month: 'long' }) : 'Nel mese'}</h2>${S.tipo === 'civili' ? '' : `<div class="grid">${list.map(e => { const z = sel && e.sessions ? inOrder(e.sessions.filter(y => y.date === sel)) : []; return z.length ? `<div>${card(e)}<ul class="mini" data-dayapps="${e.id}">${z.map(y => `<li><a href="#e-${e.id}-${y.id}"><b>${esc(y.time ? Motore.clock(y.time) : 'Orario non indicato')}</b> ${esc(y.title)}</a></li>`).join('')}</ul></div>` : sel && (e.hours || Motore.missing(e)) ? `<div>${card(e)}<p class="dayhour" data-dayhour="${e.id}">${esc(e.hours ? dayText(e, sel) : Motore.missing(e))}</p></div>` : card(e); }).join('') || '<p class="empty">Nessun evento in archivio per questo periodo. Le feste senza programma non compaiono nel calendario.</p>'}</div>`}${(l => l.length ? `<h3 style="margin-top:26px">Festività civili</h3>${civilList(l)}` : S.tipo === 'civili' ? '<p class="empty">Nessuna festività con fonte ufficiale letta in questo periodo.</p>' : '')(sel ? civ.filter(v => v.d === sel) : civ)}${S.tipo === 'feste' ? '' : `<p class="note" id="civcover">Festività civili 2027 lette su fonti ufficiali in ${new Set(civils().map(v => v.cc)).size} Paesi o aree su ${S.civilAreas}. Gli altri sono in verifica.</p>`}${sel && shut(sel).length ? `<h3 style="margin-top:22px">Chiusi questo giorno</h3><ul id="shut">${shut(sel).map(e => `<li><a href="#e-${e.id}">${esc(e.title)}</a></li>`).join('')}</ul>` : ''}</section></div>`;
+      <div class="cal">${['lun', 'mar', 'mer', 'gio', 'ven', 'sab', 'dom'].map(x => `<b>${x}</b>`).join('')}${'<span></span>'.repeat(off)}${Array.from({ length: n }, (_, i) => { const d = `${m}-${String(i + 1).padStart(2, '0')}`, l = on(d); return `<button data-day="${d}" id="d-${d}" class="${d === today() ? 'today' : ''}" aria-pressed="${sel === d}" aria-label="${fmt(d, { day: 'numeric', month: 'long' })}, ${groups(l).length} eventi${civ.some(v => v.d === d) ? ', festività civile' : ''}">${i + 1}<span class="dots">${once(l).slice(0, 4).map(e => `<i class="k-${trad(e).kind}"></i>`).join('')}${civ.some(v => v.d === d) ? '<i class="k-civile"></i>' : ''}</span></button>`; }).join('')}</div>
+      <p class="legend"><i class="k-sagra"></i>Sagre <i class="k-religiosa"></i>Feste religiose <i class="k-tradizione"></i>Tradizioni <i class="k-mercatino"></i>Mercatini <i class="k-civile"></i>Festività civili</p><section><h2>${sel ? fmt(sel, { weekday: 'long', day: 'numeric', month: 'long' }) : 'Nel mese'}</h2>${S.tipo === 'civili' ? '' : `<div class="grid">${groups(list).map(g => { const e = g[0]; if (g.length > 1) return `<div>${card(e)}<ul class="mini" data-dates="${e.trad}">${g.map(y => `<li><a href="#e-${y.id}"><b>${esc(short(y))}</b> ${esc([y.stop, y.time && Motore.clock(y.time)].filter(Boolean).join(', '))}</a></li>`).join('')}</ul></div>`; const z = sel && e.sessions ? inOrder(e.sessions.filter(y => y.date === sel)) : []; return z.length ? `<div>${card(e)}${e.change?.set && 'time' in e.change.set ? `<p class="dayhour">Nuovo orario: ${esc(timeText(e))}</p>` : ''}<ul class="mini" data-dayapps="${e.id}">${z.map(y => `<li><a href="#e-${e.id}-${y.id}"><b>${esc(y.time ? Motore.clock(y.time) : 'Orario non indicato')}</b> ${esc(y.title)}</a></li>`).join('')}</ul></div>` : sel && (e.hours || Motore.missing(e)) ? `<div>${card(e)}<p class="dayhour" data-dayhour="${e.id}">${esc(e.hours ? dayText(e, sel) : Motore.missing(e))}</p></div>` : card(e); }).join('') || '<p class="empty">Nessun evento in archivio per questo periodo. Le feste senza programma non compaiono nel calendario.</p>'}</div>`}${(l => l.length ? `<h3 style="margin-top:26px">Festività civili</h3>${civilList(l)}` : S.tipo === 'civili' ? '<p class="empty">Nessuna festività con fonte ufficiale letta in questo periodo.</p>' : '')(sel ? civ.filter(v => v.d === sel) : civ)}${S.tipo === 'feste' ? '' : `<p class="note" id="civcover">Festività civili 2027 lette su fonti ufficiali in ${new Set(civils().map(v => v.cc)).size} Paesi o aree su ${S.civilAreas}. Gli altri sono in verifica.</p>`}${sel && shut(sel).length ? `<h3 style="margin-top:22px">Chiusi questo giorno</h3><ul id="shut">${shut(sel).map(e => `<li><a href="#e-${e.id}">${esc(e.title)}</a></li>`).join('')}</ul>` : ''}</section></div>`;
   },
   salvate() {
     const l = savedItems(S.saved), url = `${URL_APP}/#lista-${[...l.events, ...l.places].map(x => x.id).join('--')}`;
@@ -295,36 +334,6 @@ const V = {
       <li><h2>Arriva sul posto</h2><p><strong>${esc(timeText(e))}</strong>${e.timeNote && !(e.change?.set && 'time' in e.change.set) ? '. ' + esc(e.timeNote) : ''}</p><p>${esc(where(e))}</p>${e.info.map(i => `<p>${esc(i)}</p>`).join('')}<a class="btn alt" target="_blank" rel="noopener" href="${esc(eventMaps(e))}">Indicazioni</a></li>
       <li><h2>Porta qualcuno</h2><p>Il messaggio contiene luogo, orario, stato e istruzioni.</p><div class="row"><a class="btn" target="_blank" rel="noopener" href="${waLink(invite(e))}">Invita su WhatsApp</a><button class="btn alt" id="copy" data-copy="${esc(invite(e))}">Copia invito</button><a class="btn alt" id="gcal" target="_blank" rel="noopener" href="${esc(calendarLink(e))}">Aggiungi a Google Calendar</a></div></li></ol></div>`;
   },
-  evento(e) {
-    const t = e.terr, x = trad(e), host = e.host || x.host, c = e.change, b = e.base, over = ['conclusa', 'annullata'].includes(e.state);
-    const dates = coming(all(t).filter(y => y.trad === x.id)), past = all(t).filter(y => y.trad === x.id && y.state === 'conclusa' && y.id !== e.id);
-    const similar = coming(every()).filter(y => y.terr.id !== t.id && trad(y).kind === x.kind).slice(0, 6);
-    const was = (k, now, old) => c?.set && k in c.set && old !== now ? `<del>${esc(old)}</del>` : '';
-    return `<div class="shot">${picture(t, x.id, { e, big: true })}${heart(e.id)}</div><div class="wrap">${credit(t, x.id, e)}${crumbs([['#mappa', 'Mondo'], [`#paese-${t.cc}`, country(t.cc).name], ...upCrumbs(t), [`#meta-${t.id}`, t.name]])}
-      <p class="over">${KIND[x.kind]}${x.local && x.local !== x.name ? ' · ' + esc(x.local) : ''}</p><h1>${esc(e.title)}</h1><p style="margin-top:10px">${badge(e.state)}</p>
-      ${c ? `<div class="alert" id="changed"><p><strong>${esc(c.text)}</strong></p><p>Verificato il ${stamp(c.at)}. Fonte: ${esc(c.src)}.</p></div>` : ''}
-      ${dates.length > 1 ? `<div class="chips" role="group" aria-label="Date disponibili">${dates.map(y => `<a class="pill" href="#e-${y.id}"${y.id === e.id ? ' aria-current="true"' : ''}>${esc(short(y))}</a>`).join('')}</div>` : ''}
-      ${nowLine(e)}<dl class="facts"><div><dt>Quando</dt><dd>${b.start && was('start', e.start, b.start) ? `<del>${esc(span(b))}</del>` : ''}${esc(span(e))}</dd></div>
-      <div><dt>Orario</dt><dd><span id="orario">${b.start && was('time', e.time, b.time) ? `<del>${esc(b.time || 'non pubblicato')}</del>` : ''}${esc(timeText(e))}</span>${e.timeNote && !(c?.set && 'time' in c.set) ? `<small>${esc(e.timeNote)}</small>` : ''}</dd></div>
-      <div><dt>Dove</dt><dd>${b.start ? was('spot', e.spot, b.spot) : ''}${esc(where(e))}<small><a target="_blank" rel="noopener" href="${esc(eventMaps(e))}">Apri in Google Maps</a></small></dd></div>
-      <div><dt>Costo</dt><dd>${esc(e.price.text)}</dd></div><div><dt>Chi ti accoglie</dt><dd>${esc(host.name)}</dd></div></dl>
-      <div class="row"><a class="btn alt" id="wa" target="_blank" rel="noopener" href="${waLink(invite(e))}">Invita su WhatsApp</a><a class="btn alt" id="collect" href="#raccogli-${e.id}">Aggiungi a una raccolta</a></div>
-      <section><h2>Perché vale la visita</h2><p class="why">${esc(x.why)}</p><p style="margin-top:10px">${esc(x.belongs)}</p></section>
-      ${e.hours ? localCal(e) : ''}
-      <section id="program"><h2>Programma</h2>${e.sessions ? programma(e) : e.program?.length ? `<ul>${e.program.map(i => `<li>${esc(i)}</li>`).join('')}</ul>` : ''}${over ? '' : Motore.missing(e) ? `<p id="missing">${Motore.missing(e)}. Completiamo questa scheda quando una fonte ufficiale li pubblica.</p>` : ''}</section>
-      ${e.toCheck?.length ? `<section id="tocheck"><h2>Ancora da verificare</h2><ul>${e.toCheck.map(i => `<li>${esc(i)}</li>`).join('')}</ul></section>` : ''}${posterBox(e)}
-      <section><h2>Cosa farai</h2><ul>${x.do.map(d => `<li>${esc(d)}</li>`).join('')}</ul></section>
-      <section><h2>Chi ti accoglie</h2><h3 style="margin-top:10px">${esc(host.name)}</h3><p>${esc(host.who)}</p>${host.contact ? `<p>Telefono: ${esc(host.contact)}</p>` : ''}<p class="note">Da ${esc(host.src)}</p></section>
-      <section><h2>Prima di partire</h2><ul>${e.info.map(i => `<li>${esc(i)}</li>`).join('')}<li>Accessibilità, parcheggio e passeggini: non verificati</li></ul></section>
-      <section><h2>La tradizione dietro la festa</h2><p style="margin-top:8px">Storia, custodi, ${e.stop ? 'borgate, ' : ''}edizioni e fonti stanno nella scheda permanente.</p><div class="row"><a class="btn alt" id="tocard" href="#${cardOf(t, x.id)}">Apri la scheda</a></div></section>
-      <section><h2>Quanto è sicura questa data</h2><p style="margin-top:10px">${badge(e.state)}</p><p style="margin-top:6px">${esc(STATI[e.state][1])}. ${esc(e.statusWhy)}</p><ul class="src">${e.sources.map(s => `<li><a target="_blank" rel="noopener" href="${esc(s.url)}">${esc(s.name)}</a> <small>(${esc(s.type)})</small><br>${esc(s.says)}</li>`).join('')}</ul><p class="note" id="checked">Fonti controllate il ${fmt(e.checked || t.checked, { day: 'numeric', month: 'long', year: 'numeric' })}. Edizione ${esc(e.id)}${e.version ? `, versione ${e.version}` : ''}.</p>
-      ${[...(e.conflicts || []), ...(x.conflicts || [])].map(k => `<div class="alert"><p><strong>Le fonti non coincidono: ${esc(k.topic.toLowerCase())}</strong></p>${k.v.map(([a, s]) => `<p>${esc(a)}, secondo <a target="_blank" rel="noopener" href="${esc(s.url)}">${esc(s.name)}</a></p>`).join('')}<p>${esc(k.note)}</p></div>`).join('')}</section>
-      ${belongs(x)}${e.history?.length ? `<section id="history"><h2>Come è cambiata questa edizione</h2><ol class="log">${e.history.slice().reverse().map(h => `<li><small>${esc(stamp(h.at))}, versione ${h.v}</small><p>${esc(h.text)}. Fonte: ${source(h.src)}</p></li>`).join('')}</ol></section>` : ''}
-      ${over ? '' : `<section><h2>Sei sul posto?</h2><p style="margin-top:8px">Se è cambiato qualcosa, segnalalo. La scheda si aggiorna solo dopo la verifica.</p><div class="row"><a class="btn alt" href="#segnala-${e.id}">Segnala un cambiamento</a></div></section>`}
-      ${past.length ? `<section><h2>Edizioni passate</h2><div class="grid">${past.map(card).join('')}</div></section>` : ''}
-      ${similar.length ? `<section><h2>Altre ${{ sagra: 'sagre', religiosa: 'feste religiose', tradizione: 'tradizioni', mercatino: 'feste con mercatino' }[x.kind]} nel mondo</h2>${rail(similar, card)}</section>` : ''}</div>
-      <div class="cta"><div class="wrap"><div><strong>${esc(priceShort(e))}</strong><span>${esc(short(e))}</span></div>${over ? '<a class="btn" href="#cerca">Altre feste</a>' : `<a class="btn" id="go" href="#partecipa-${e.id}">Come partecipare</a>`}</div></div>`;
-  },
   segnala(e) {
     const d = S.draft?.id === e.id ? S.draft : (S.draft = { id: e.id, type: e.start ? 'orario' : 'programma', pos: '', time: '', date: '', spot: e.start ? '' : e.spot, note: '', src: '' });
     const types = !e.start ? [['programma', `Programma ${e.year}`]] : [['orario', 'Nuovo orario'], ['data', 'Rinviata'], ['luogo', 'Spostata di luogo'], ['annullata', 'Annullata']];
@@ -337,30 +346,34 @@ const V = {
       ${S.canUpload ? '<label for="photo">Foto del cartello, facoltativa</label><input id="photo" type="file" accept="image/*">' : ''}
       <div class="row"><button class="btn" id="send"${S.busy ? ' disabled' : ''}>Invia segnalazione</button></div><p class="note">Si apre WhatsApp con il testo pronto: lo invii tu. Non inserire dati personali.</p></form></div>`;
   },
-  /* ---- scheda permanente della tradizione: non cambia indirizzo da un anno all'altro ---- */
-  festa({ t, x, key }) {
-    const eds = all(t).filter(e => e.trad === x.id), c = S.changes[key], next = coming(eds)[0], years = [...new Set(eds.map(e => e.year))].sort((a, b) => b - a);
-    const host = x.host, srcs = Object.values(Object.fromEntries([...(x.story || []).map(p => ({ ...p.src, says: 'Storia della tradizione' })), ...eds.flatMap(e => e.sources)].map(s => [s.url, s])));
-    const names = [...new Set(Object.values(x.names || {}))].filter(n => n !== x.name);
-    const log = [...(c?.history || []).map(h => ({ when: stamp(h.at), text: h.text, src: h.src })).reverse(), ...eds.flatMap(e => e.change ? [{ when: stamp(e.change.at), text: `${e.stop || e.title}: ${e.change.text}`, src: e.change.src }] : []), ...x.log.map(l => ({ when: fmt(l.date, { day: 'numeric', month: 'long', year: 'numeric' }), text: l.text, link: l.src })).reverse()];
-    const stopsAt = [...new Set(eds.filter(e => e.stop && t.places[e.place].wikidata || e.sub).map(e => e.place))];
-    const line = e => `<details class="ed"><summary><span><strong>${esc(e.stop || e.title)}</strong><small>${esc(e.start ? short(e) + (e.time ? ', ' + e.time : '') : 'Data da annunciare')}</small></span>${e.start ? badge(e.state) : ''}<i aria-hidden="true"></i></summary>
-      <p>${esc(e.start ? where(e) : t.places[e.place].name)}</p>${e.sessions ? `<p>${count(e.sessions.length, 'appuntamento', 'appuntamenti')} in ${count(progDays(e).length, 'giornata', 'giornate')}</p>` : e.program?.length ? `<ul>${e.program.map(p => `<li>${esc(p)}</li>`).join('')}</ul>` : e.start ? `<p>${e.state === 'conclusa' ? 'Programma non trovato' : 'Programma in aggiornamento'}.</p>` : ''}${e.host ? `<p>Organizza: ${esc(e.host.name)}</p>` : ''}
-      ${e.start ? `<p class="note">Fonte: ${e.sources.map(s => `<a target="_blank" rel="noopener" href="${esc(s.url)}">${esc(s.name)}</a>`).join(', ')}</p>` : ''}<div class="row">${e.start ? `<a class="btn alt" href="#e-${e.id}">Apri l’edizione</a>` : `<a class="btn alt" href="#segnala-${e.id}">Segnala il programma</a>`}${e.poster ? `<a class="btn alt" target="_blank" rel="noopener" href="${esc(e.poster)}">Locandina del Comune</a>` : ''}</div></details>`;
-    return `<div class="shot">${picture(t, x.id, { big: true })}${next ? heart(next.id) : ''}</div><div class="wrap">${credit(t, x.id)}${crumbs([['#mappa', 'Mondo'], [`#paese-${t.cc}`, country(t.cc).name], ...upCrumbs(t), [`#meta-${t.id}`, t.name]])}
-      <p class="over">${KIND[x.kind]}</p><h1>${esc(x.name)}</h1><p class="lead">${esc(x.usual)}</p>${next ? `<p style="margin-top:10px">${badge(next.state)}</p>${next.start ? `<p id="nextdate"><strong>${esc(span(next))}, <span id="orario">${esc(timeText(next))}</span></strong></p>` : ''}` : ''}
+  /* ---- la pagina unica dell'evento: tutte le date dentro, una sola immagine. L'indirizzo di ogni edizione apre qui la sua data. ---- */
+  festa({ t, x, key, e: asked }) {
+    const eds = all(t).filter(e => e.trad === x.id), soon = coming(eds), e = asked || eventsOf(eds)[0], host = e?.host || x.host, tc = S.changes[key];
+    const datesUp = eds.filter(y => y.start && y.state !== 'conclusa').sort(byDate), waits = eds.filter(y => !y.start && y.state !== 'conclusa'), gone = eds.filter(y => y.state === 'conclusa').sort((a, b) => b.start.localeCompare(a.start));
+    const at = y => y.stop || (eds.some(z => z.stop) ? t.places[y.place].name.split(',')[0] : ''), when = y => y.start === y.end ? fmt(y.start, { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' }) : span(y);
+    const dateRow = y => `<li><a href="#e-${y.id}" data-date="${y.id}"${y.id === e.id ? ' aria-current="true"' : ''}><strong>${esc(when(y))}</strong><span>${esc([at(y), y.time && Motore.clock(y.time), ['annullata', 'spostata'].includes(y.state) && STATI[y.state][0]].filter(Boolean).join(', '))}</span></a></li>`;
+    const waitRow = Object.entries(waits.reduce((o, y) => ((o[y.year] ??= []).push(y), o), {})).map(([y, l]) => `<li class="wait-date"><strong>${y}, data da annunciare</strong><span>${l.map(z => `<a href="#e-${z.id}" data-date="${z.id}"${z.id === e.id ? ' aria-current="true"' : ''}>${esc(at(z) || x.usual)}</a>`).join('')}</span></li>`).join('');
+    const names = [...new Set(Object.values(x.names || {}))].filter(n => n !== x.name), stopsAt = [...new Set(eds.filter(y => y.stop && t.places[y.place].wikidata || y.sub).map(y => y.place))];
+    const own = new Set((e?.sources || []).map(z => z.url)), srcs = Object.values(Object.fromEntries([...(x.story || []).map(p => ({ ...p.src, says: 'Storia della tradizione' })), ...eds.flatMap(y => y.sources)].map(z => [z.url, z]))).filter(z => !own.has(z.url));
+    const log = [...(tc?.history || []).map(h => ({ when: stamp(h.at), text: h.text, src: h.src })).reverse(), ...x.log.map(l => ({ when: fmt(l.date, { day: 'numeric', month: 'long', year: 'numeric' }), text: l.text, link: l.src })).reverse()];
+    const similar = once(coming(every()).filter(y => y.terr.id !== t.id && trad(y).kind === x.kind)).slice(0, 6), pic = picture(t, x.id, { e, big: true }), over = !e || ['conclusa', 'annullata'].includes(e.state);
+    return `${pic ? `<div class="shot">${pic}${e ? heart(e.id) : ''}</div>` : ''}<div class="wrap${pic ? '' : ' pad nophoto'}">${pic ? credit(t, x.id, e) : ''}${crumbs([['#mappa', 'Mondo'], [`#paese-${t.cc}`, country(t.cc).name], ...upCrumbs(t), [`#meta-${t.id}`, t.name]])}
+      <div class="head"><div><p class="over">${KIND[x.kind]}${x.local && x.local !== x.name ? ' · ' + esc(x.local) : ''}</p><h1>${esc(x.name)}</h1></div>${!pic && e ? heart(e.id) : ''}</div><p class="lead">${esc(x.usual)}</p>
+      ${eds.length ? `<section id="ledate"><h2>Date</h2><ul class="dates">${datesUp.map(dateRow).join('')}${waitRow}</ul>${gone.length ? `<details id="passate"${gone.some(y => y.id === e.id) ? ' open' : ''}><summary>Date passate, ${gone.length}</summary><ul class="dates">${gone.map(dateRow).join('')}</ul></details>` : ''}</section>` : ''}
+      ${e ? scelta(e, x, at(e)) : ''}
       <section><h2>Perché vale la visita</h2><p class="why">${esc(x.why)}</p><p style="margin-top:10px">${esc(x.belongs)}</p></section>
-      <section id="cal"><h2>Il calendario</h2>${years.map(y => { const l = eds.filter(e => e.year === y).sort((a, b) => (a.start || '9').localeCompare(b.start || '9')); return `<h3 class="year">${y}</h3>${l.some(e => e.start) ? '' : `<p>Nessun programma pubblicato per il ${y}. ${esc(l[0].statusWhy)}</p>`}${l.map(line).join('')}`; }).join('')}</section>
+      ${x.do.length ? `<section><h2>Cosa farai</h2><ul>${x.do.map(d => `<li>${esc(d)}</li>`).join('')}</ul></section>` : ''}
+      ${x.join ? `<section id="join"><h2>Come si partecipa</h2><ul>${x.join.map(i => `<li>${esc(i)}</li>`).join('')}</ul></section>` : ''}
       ${stopsAt.length > 1 ? `<section><h2>Dove si festeggia</h2></section></div>${destMap(t, stopsAt)}<div class="wrap"><div class="chips">${stopsAt.map(k => `<a href="#luogo-${t.id}-${k}">${esc(t.places[k].name.split(',')[0])}</a>`).join('')}</div><p class="note">Posizioni approssimate, in gran parte da Wikidata (CC0).${stopsAt.some(k => !t.places[k].xy) ? ' ' + esc(stopsAt.filter(k => !t.places[k].xy).map(k => t.places[k].name).join(', ')) + ' non ha ancora una posizione verificata.' : ''} ${esc(t.mapSource)}</p>` : ''}
       ${x.story ? `<section><h2>La storia</h2>${x.story.map(p => `<p style="margin-top:10px">${esc(p.text)} <a class="ref" target="_blank" rel="noopener" href="${esc(p.src.url)}">${esc(p.src.name)}</a></p>`).join('')}</section>` : ''}
-      <section><h2>Chi la custodisce</h2><dl class="facts">${(x.keep ? [['Chi', x.keep.who], ['Dove', x.keep.where], ['Come si tramanda', x.keep.how]] : [['Chi', `${host.name}. ${host.who}`]]).map(([a, b]) => `<div><dt>${a}</dt><dd class="txt">${esc(b)}</dd></div>`).join('')}${host.contact ? `<div><dt>Contatto</dt><dd class="txt">${esc(host.contact)}</dd></div>` : ''}</dl></section>
-      ${x.join ? `<section id="join"><h2>Come si partecipa</h2><ul>${x.join.map(i => `<li>${esc(i)}</li>`).join('')}</ul></section>` : ''}
+      <section><h2>${x.keep ? 'Chi la custodisce' : 'Chi ti accoglie'}</h2><dl class="facts">${(x.keep ? [['Chi', x.keep.who], ['Dove', x.keep.where], ['Come si tramanda', x.keep.how], ['Organizza', host.name]] : [['Chi', [host.name, host.who].filter(Boolean).join('. ')]]).map(([a, b]) => `<div><dt>${a}</dt><dd class="txt">${esc(b)}</dd></div>`).join('')}${host.contact ? `<div><dt>Contatto</dt><dd class="txt">${esc(host.contact)}</dd></div>` : ''}</dl><p class="note">Da ${esc(host.src)}</p></section>
       ${x.videos ? `<section id="video"><h2>Guarda la tradizione</h2>${x.videos.map(v => `<a class="video" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=${v.id}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11"/><path d="m10 8 6 4-6 4z"/></svg><span><strong>${esc(v.title)}</strong><small>${esc(v.channel)} su YouTube</small><small>${esc(v.note)}</small></span></a>`).join('')}</section>` : ''}
-      ${around(t, x)}${x.toFind ? `<section id="tofind"><h2>Cosa stiamo ancora cercando</h2><ul>${x.toFind.map(i => `<li>${esc(i)}</li>`).join('')}</ul><div class="row"><a class="btn alt" href="#modifica-${key.slice(6)}">Racconta quello che sai</a></div></section>` : ''}
-      ${belongs(x)}<section><h2>Fonti</h2><ul class="src">${srcs.map(s => `<li><a target="_blank" rel="noopener" href="${esc(s.url)}">${esc(s.name)}</a> <small>(${esc(s.type)})</small><br>${esc(s.says)}</li>`).join('')}</ul>${(x.conflicts || []).map(k => `<div class="alert"><p><strong>Le fonti non coincidono: ${esc(k.topic.toLowerCase())}</strong></p>${k.v.map(([a, s]) => `<p>${esc(a)}, secondo <a target="_blank" rel="noopener" href="${esc(s.url)}">${esc(s.name)}</a></p>`).join('')}<p>${esc(k.note)}</p></div>`).join('')}</section>
-      <section id="log"><h2>Come è cambiata questa scheda</h2><ol class="log">${log.map(l => `<li><small>${esc(l.when)}</small><p>${esc(l.text)}${l.src ? `. Fonte: ${source(l.src)}` : l.link ? `. Fonte: <a target="_blank" rel="noopener" href="${esc(l.link.url)}">${esc(l.link.name)}</a>` : ''}</p></li>`).join('')}</ol><div class="row"><a class="btn alt" id="edit" href="#modifica-${key.slice(6)}">Proponi una modifica</a></div></section>
-      <section><h2>Identità</h2><p style="margin-top:8px">${names.length ? `Conosciuta anche come ${esc(names.slice(0, 6).join(', '))}. ` : ''}${x.wikidata ? `<a target="_blank" rel="noopener" href="https://www.wikidata.org/wiki/${x.wikidata}">Tradizione su Wikidata</a>. ` : 'La tradizione non è ancora collegata a Wikidata. '}${t.wikidata ? `<a target="_blank" rel="noopener" href="https://www.wikidata.org/wiki/${t.wikidata}">${esc(t.name)} su Wikidata</a>.` : ''}</p><p class="note">Testo originale di Mammuth. Nomi da Wikidata, CC0.</p></section></div>
-      ${next ? `<div class="cta"><div class="wrap"><div><strong>${next.start ? esc(priceShort(next)) : next.year}</strong><span>${next.start ? esc(short(next)) : 'Data da annunciare'}</span></div><a class="btn" id="wa" target="_blank" rel="noopener" href="${waLink(invite(next))}">Invita</a>${next.start ? `<a class="btn" id="go" href="#partecipa-${next.id}">Partecipa</a>` : ''}</div></div>` : ''}`;
+      ${e ? community(e, eds) : ''}${around(t, x)}${x.toFind ? `<section id="tofind"><h2>Cosa stiamo ancora cercando</h2><ul>${x.toFind.map(i => `<li>${esc(i)}</li>`).join('')}</ul><div class="row"><a class="btn alt" href="#modifica-${key.slice(6)}">Racconta quello che sai</a></div></section>` : ''}
+      ${belongs(x)}${srcs.length || x.conflicts ? `<section><h2>Fonti della tradizione e delle altre date</h2>${srcs.length ? `<details><summary>${count(srcs.length, 'fonte', 'fonti')}</summary>${srcList(srcs)}</details>` : ''}${clash(x.conflicts)}</section>` : ''}
+      <section id="log"><h2>Come è cambiata questa pagina</h2><ol class="log">${log.map(l => `<li><small>${esc(l.when)}</small><p>${esc(l.text)}${l.src ? `. Fonte: ${source(l.src)}` : l.link ? `. Fonte: <a target="_blank" rel="noopener" href="${esc(l.link.url)}">${esc(l.link.name)}</a>` : ''}</p></li>`).join('')}</ol><div class="row"><a class="btn alt" id="edit" href="#modifica-${key.slice(6)}">Proponi una modifica</a></div></section>
+      <section><h2>Identità</h2><p style="margin-top:8px">${names.length ? `Conosciuta anche come ${esc(names.slice(0, 6).join(', '))}. ` : ''}${x.wikidata ? `<a target="_blank" rel="noopener" href="https://www.wikidata.org/wiki/${x.wikidata}">Tradizione su Wikidata</a>. ` : 'La tradizione non è ancora collegata a Wikidata. '}${t.wikidata ? `<a target="_blank" rel="noopener" href="https://www.wikidata.org/wiki/${t.wikidata}">${esc(t.name)} su Wikidata</a>.` : ''}</p><p class="note">Testo originale di Mammuth. Nomi da Wikidata, CC0.</p></section>
+      ${similar.length ? `<section><h2>${x.kind === 'mercatino' ? 'Altri' : 'Altre'} ${{ sagra: 'sagre', religiosa: 'feste religiose', tradizione: 'tradizioni', mercatino: 'mercatini di tradizione' }[x.kind]} nel mondo</h2>${rail(similar, card)}</section>` : ''}</div>
+      ${e ? `<div class="cta"><div class="wrap"><div><strong>${e.start ? esc(priceShort(e)) : e.year}</strong><span>${e.start ? esc(short(e)) : 'Data da annunciare'}</span></div>${over ? (soon[0]?.start ? `<a class="btn" id="next" data-date="${soon[0].id}" href="#e-${soon[0].id}">Vai alla prossima</a>` : '<a class="btn" href="#cerca">Altre feste</a>') : e.start ? `<a class="btn" id="go" href="#partecipa-${e.id}">Come partecipare</a>` : `<a class="btn" id="go" href="#segnala-${e.id}">Hai il programma?</a>`}</div></div>` : ''}`;
   },
   modifica({ x, key }) {
     const d = S.draft?.id === key ? S.draft : (S.draft = { id: key, type: 'scheda', note: '', src: '' });
@@ -375,15 +388,15 @@ const V = {
       <label for="src">Da dove arriva l’informazione?</label><input id="src" required maxlength="200" placeholder="Link, manifesto o associazione" value="${esc(d.src)}"><div class="row"><button class="btn" id="send">Invia proposta</button></div><p class="note">Si apre WhatsApp con il testo pronto: lo invii tu. Non inserire dati personali.</p></form></div>`;
   },
   verifica() {
-    const l = S.reports.slice().sort((a, b) => b.at - a.at), open = l.filter(r => r.status === 'da verificare'), done = l.filter(r => r.status !== 'da verificare');
-    const card = (r, act) => { const prop = r.type === 'proposta', sch = r.type === 'scheda' && findCard(r.ed), e = sch ? null : findEd(r.ed), on = sch ? S.changes[r.ed]?.history?.some(h => h.report === r.id) : S.changes[r.ed]?.report === r.id; return e || prop || sch ? `<div class="rep"><h3>${esc(r.text)}</h3><p style="margin-top:6px">${prop ? `Proposta per ${esc(country(r.cc)?.name)}: ${esc(r.spot)}${r.value ? ', ' + esc(fmt(r.value, { day: 'numeric', month: 'long', year: 'numeric' })) : ''}` : sch ? `<a href="#${sch.key}">${esc(sch.x.name)}</a>` : `<a href="#${page(e)}">${esc(e.title)}</a>`}</p><p>Fonte: ${prop || sch ? source(r.src) : esc(r.src)}, ${stamp(r.at)}</p>${r.pos ? `<p>Posizione dichiarata: ${esc(r.pos)}</p>` : ''}${r.note ? `<p>«${esc(r.note)}»</p>` : ''}${/^[\w-]+$/.test(r.photo || '') ? `<img src="/_blob/${r.photo}" alt="Foto allegata">` : ''}${act ? (S.curator ? `<div class="row"><button class="btn" data-ok="${esc(r.id)}">${prop ? 'Conferma e pubblica' : 'Conferma e aggiorna'}</button><button class="btn alt" data-no="${esc(r.id)}">Respingi</button></div>` : '<p class="note">Solo la redazione può confermare.</p>') : `<p><strong>${esc(r.status)}</strong></p>${S.curator && r.status === 'confermata' && on ? `<div class="row"><button class="btn alt" data-undo="${esc(r.ed)}" data-rep="${esc(r.id)}">${prop ? 'Togli dalla home' : 'Ripristina i dati di partenza'}</button></div>` : ''}`}</div>` : ''; };
+    const l = S.reports.slice().sort((a, b) => b.at - a.at), todo = r => ['da verificare', 'riesame chiesto'].includes(r.status), open = l.filter(todo), done = l.filter(r => !todo(r));
+    const card = (r, act) => { const prop = r.type === 'proposta', sch = r.type === 'scheda' && findCard(r.ed), e = sch ? null : findEd(r.ed), on = sch ? S.changes[r.ed]?.history?.some(h => h.report === r.id) : S.changes[r.ed]?.report === r.id; return e || prop || sch ? `<div class="rep"><h3>${esc(r.text)}</h3><p style="margin-top:6px">${prop ? `Proposta per ${esc(country(r.cc)?.name)}: ${esc(r.spot)}${r.value ? ', ' + esc(fmt(r.value, { day: 'numeric', month: 'long', year: 'numeric' })) : ''}` : sch ? `<a href="#${sch.key}">${esc(sch.x.name)}</a>` : `<a href="#${page(e)}">${esc(e.title)}</a>`}</p><p>Fonte: ${prop || sch ? source(r.src) : esc(r.src)}, ${stamp(r.at)}</p>${r.pos ? `<p>Posizione dichiarata: ${esc(r.pos)}</p>` : ''}${r.note ? `<p>«${esc(r.note)}»</p>` : ''}${/^[\w-]+$/.test(r.photo || '') ? `<img src="/_blob/${r.photo}" alt="Foto allegata">` : ''}${act ? (S.curator ? `${sentBox(r)}<label for="fs-${esc(r.id)}">Fonte controllata</label><input id="fs-${esc(r.id)}" maxlength="200" value="${esc(r.src)}"><div class="row"><button class="btn" data-ok="${esc(r.id)}">${prop ? 'Conferma e pubblica' : 'Conferma e aggiorna'}</button><button class="btn alt" data-no="${esc(r.id)}">Respingi</button></div>` : '<p class="note">Solo la redazione può confermare.</p>') : `<p><strong>${esc(r.status)}</strong></p>${appealBox(r)}${S.curator && r.status === 'confermata' && on ? `<div class="row"><button class="btn alt" data-undo="${esc(r.ed)}" data-rep="${esc(r.id)}">${prop ? 'Togli dalla home' : 'Ripristina i dati di partenza'}</button></div>` : ''}`}</div>` : ''; };
     return `<div class="wrap" style="padding-top:22px"><h1>Segnalazioni</h1><p style="margin-top:8px">${syncLine()}</p><section><h2>Da verificare</h2>${open.map(r => card(r, true)).join('') || '<p class="empty">Nessuna segnalazione in attesa. Aprine una dalla scheda di un evento.</p>'}</section>${done.length ? `<section><h2>Già valutate</h2>${done.map(r => card(r)).join('')}</section>` : ''}</div>`;
   }
 };
 
 /* ---- disegno e percorso ---- */
 const route = () => {
-  const h = decodeURIComponent(location.hash.slice(1)) || 'scopri', rv = h.match(/^revisiona-(.+)~(r[a-z0-9]+)$/), m = h.match(/^(e|segnala|partecipa|paese|meta|tema|terra)-(.+)$/), pl = h.match(/^luogo-([a-z0-9]+)-([a-z0-9]+)$/);
+  const raw = decodeURIComponent(location.hash.slice(1)) || 'scopri', h = S.rinvii[raw] || raw, rv = h.match(/^revisiona-(.+)~(r[a-z0-9]+)$/), m = h.match(/^(e|segnala|chiedi|consiglio|partecipa|paese|meta|tema|terra)-(.+)$/), pl = h.match(/^luogo-([a-z0-9]+)-([a-z0-9]+)$/);
   if (rv) return { v: 'revisiona', arg: { uid: rv[1], id: rv[2] } };
   if (/^calendario-\d{4}-\d{2}-\d{2}$/.test(h)) return { v: 'calendario', arg: h.slice(11) };
   if (/^atlante-[A-Z]{2}$/.test(h)) return { v: 'area', arg: h.slice(8) };
@@ -394,23 +407,23 @@ const route = () => {
   if (mod) return { v: 'modifica', arg: mod };
   if (pl && S.terr[pl[1]]?.places[pl[2]]) return { v: 'luogo', arg: { t: S.terr[pl[1]], key: pl[2] } };
   if (m) {
-    const [, k, id] = m, pk = ['e', 'segnala', 'partecipa'].includes(k) && splitRef(id), arg = pk ? (k === 'e' && !S.pick && (S.pick = pk.z.id), pk.e) : k === 'paese' ? country(id) : k === 'terra' ? S.terre[id] : k === 'meta' ? S.terr[id] : k === 'tema' ? S.themes.find(x => x.id === id) : findEd(id);
-    if (arg && ['e', 'partecipa'].includes(k) && !arg.start) return { v: 'festa', arg: findCard(cardOf(arg.terr, arg.trad)), ed: arg };
-    if (arg) return { v: k === 'e' ? 'evento' : k, arg, ed: ['e', 'segnala', 'partecipa'].includes(k) ? arg : null };
+    const [, k, id] = m, pk = ['e', 'segnala', 'chiedi', 'consiglio', 'partecipa'].includes(k) && splitRef(id), arg = pk ? (k === 'e' && !S.pick && (S.pick = pk.z.id), pk.e) : k === 'paese' ? country(id) : k === 'terra' ? S.terre[id] : k === 'meta' ? S.terr[id] : k === 'tema' ? S.themes.find(x => x.id === id) : findEd(id);
+    if (arg && (k === 'e' || k === 'partecipa' && !arg.start)) return { v: 'festa', arg: { ...findCard(cardOf(arg.terr, arg.trad)), e: arg }, ed: arg };
+    if (arg) return { v: k, arg, ed: ['segnala', 'partecipa'].includes(k) ? arg : null };
   }
-  return { v: ['scopri', 'cerca', 'mappa', 'calendario', 'salvate', 'proponi', 'verifica', 'locandina', 'atlante'].includes(h) ? h : h === 'weekend' ? 'salvate' : 'scopri' };
+  return { v: ['scopri', 'cerca', 'mappa', 'calendario', 'salvate', 'sentinelle', 'proponi', 'verifica', 'locandina', 'atlante'].includes(h) ? h : h === 'weekend' ? 'salvate' : 'scopri' };
 };
 const ICON = { scopri: '<path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/>', cerca: '<circle cx="11" cy="11" r="6"/><path d="m16 16 4 4"/>', mappa: '<circle cx="12" cy="12" r="8.500"/><path d="M3.500 12h17M12 3.500c5 5 5 12 0 17-5-5-5-12 0-17z"/>', calendario: '<path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/>', salvate: '<path d="M12 20S4 15 4 9.200A4.200 4.200 0 0 1 12 7a4.200 4.200 0 0 1 8 2.200C20 15 12 20 12 20z"/>' };
-const PARENT = { atlante: 'scopri', area: 'scopri', locandina: 'scopri', revisiona: 'scopri', festa: 'cerca', modifica: 'cerca', paese: 'mappa', meta: 'mappa', terra: 'mappa', luogo: 'mappa', tema: 'scopri', lista: 'salvate', raccolta: 'salvate', raccogli: 'salvate', partecipa: 'cerca' };
+const PARENT = { atlante: 'scopri', area: 'scopri', locandina: 'scopri', revisiona: 'scopri', festa: 'cerca', modifica: 'cerca', paese: 'mappa', meta: 'mappa', terra: 'mappa', luogo: 'mappa', tema: 'scopri', lista: 'salvate', raccolta: 'salvate', raccogli: 'salvate', chiedi: 'cerca', consiglio: 'cerca', sentinelle: 'scopri', partecipa: 'cerca' };
 let draw = function (top) {
   const { v, arg } = route(), at = PARENT[v] || v;
   $('tabs').innerHTML = Object.keys(ICON).map(k => `<a href="#${k}"${at === k ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>${k[0].toUpperCase() + k.slice(1)}</a>`).join('');
   document.body.dataset.view = v;
-  $('view').innerHTML = V[v](arg);
+  shown.clear(); $('view').innerHTML = V[v](arg);
   if (top) { scrollTo(0, 0); $('view').classList.remove('enter'); void $('view').offsetWidth; $('view').classList.add('enter'); }
 };
 let tt; const toast = m => { $('toast').textContent = m; clearTimeout(tt); tt = setTimeout(() => $('toast').textContent = '', 4500); };
-const refresh = () => { const v = route().v; if (!['segnala', 'cerca', 'proponi', 'modifica', 'locandina', 'raccogli'].includes(v) && document.activeElement?.id !== 'pref' && !(['atlante', 'area'].includes(v) && document.querySelector('#areas, [data-voce]')) && !(v === 'revisiona' && document.querySelector('#view form')) && document.activeElement?.id !== 'q0') { const y = scrollY; draw(); scrollTo(0, y); } };
+const refresh = () => { const v = route().v; if (!['segnala', 'chiedi', 'consiglio', 'cerca', 'proponi', 'modifica', 'locandina', 'raccogli'].includes(v) && document.activeElement?.id !== 'pref' && !(['atlante', 'area'].includes(v) && document.querySelector('#areas, [data-voce]')) && !(v === 'revisiona' && document.querySelector('#view form')) && !(['verifica', 'sentinelle'].includes(v) && document.activeElement?.closest?.('#view') && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) && document.activeElement?.id !== 'q0') { const y = scrollY; draw(); scrollTo(0, y); } };
 
 /* ---- stato condiviso ---- */
 // Ogni invio sta nella casella privata di chi lo manda: la leggono solo il mittente e la redazione. Solo la redazione scrive ciò che è pubblico.
@@ -455,7 +468,7 @@ async function connect() {
   // I lotti importati: la copia nel database prevale su quella dei file, a parità di codice.
   db.collection('lotti').onSnapshot(s => { s.docs.forEach(d => { const x = d.data(); Object.assign(S.terre, x.luoghi || {}); (x.schede || []).forEach(t => { S.terr[t.id] = t; }); }); refresh(); }, () => {});
   db.collection('civili').onSnapshot(s => { S.civili = Object.fromEntries(s.docs.map(d => [d.id, d.data()])); refresh(); }, () => {});
-  boardsLive(db);
+  boardsLive(db); communityLive(db);
   const box = s => { S.inbox = Object.fromEntries((s.docs || (s.exists ? [s] : [])).map(d => [d.id, d.data()])); spread(); refresh(); };
   if (S.curator) db.collection('invii').onSnapshot(box, () => {}); else if (S.uid) db.doc('invii/' + S.uid).onSnapshot(box, () => {});
 }
@@ -464,8 +477,8 @@ async function connect() {
 const heldAs = m => m.outcome === 'passa' ? { status: 'da verificare' } : { status: m.outcome, held: { outcome: m.outcome, reason: m.reason, language: m.language } };
 const modNote = (form, m) => { form.querySelector('.mod')?.remove(); form.insertAdjacentHTML('beforeend', `<div class="alert mod" role="alert" tabindex="-1"><p><strong>Non ancora inviato</strong></p><p>${esc(m.message)}</p></div>`); form.querySelector('.mod').focus(); };
 const reportText = (d, e) => d.type === 'programma' ? `Programma ${e.year}: ${fmt(d.date, { weekday: 'long', day: 'numeric', month: 'long' })}, ore ${d.time}` : d.type === 'orario' ? `Nuovo orario ${d.time}, era ${e.time || 'non pubblicato'}` : d.type === 'data' ? `Rinviata a ${fmt(d.date, { weekday: 'long', day: 'numeric', month: 'long' })}` : d.type === 'luogo' ? `Spostata: ${d.spot}` : 'Annullata';
-async function confirmReport(id) {
-  const r = S.reports.find(x => x.id === id);
+async function confirmReport(id, src) {
+  const r0 = S.reports.find(x => x.id === id), r = { ...r0, src: src || r0.src };
   if (r.type === 'proposta') {
     await backend.setChange(r.ed, { proposal: true, cc: r.cc, title: r.text, date: r.value, spot: r.spot, why: r.note, src: r.src, at: Date.now(), report: id });
     return backend.setReport(id, 'confermata');
@@ -483,11 +496,12 @@ async function confirmReport(id) {
   if (r.type === 'annullata') state = 'annullata';
   const at = Date.now();
   await backend.setChange(r.ed, { set, state, text: r.text, src: r.src, at, report: id, history: [...(prev?.history || []), { at, text: r.text, src: r.src, report: id }].slice(-20) });
-  await backend.setReport(id, 'confermata');
+  await backend.setReport(id, 'confermata'); if (S.db && S.coda[id]) await S.db.doc('coda/' + id).delete();
 }
 const act = async (b, f, ok) => { if (S.busy) return; S.busy = true; b.disabled = true; try { await f(); if (ok) toast(ok); } catch { toast('Operazione non riuscita. Controlla la connessione e riprova.'); } finally { S.busy = false; b.disabled = false; } };
 
 document.addEventListener('click', ev => {
+  const dt = ev.target.closest('a[data-date]'); if (dt && !ev.metaKey && !ev.ctrlKey) { ev.preventDefault(); lastCard = cardKey(); location.replace(dt.getAttribute('href')); return; }
   const b = ev.target.closest('button'); if (!b) return; const d = b.dataset;
   if (d.kindchip) { S.kind = d.kindchip; document.querySelectorAll('[data-kindchip]').forEach(x => x.setAttribute('aria-pressed', x === b)); $('results').innerHTML = results(); }
   else if (d.flag) { S[d.flag] = !S[d.flag]; b.setAttribute('aria-pressed', S[d.flag]); $('results').innerHTML = results(); }
@@ -504,8 +518,8 @@ document.addEventListener('click', ev => {
   else if (d.save) { const on = !S.saved.includes(d.save); S.saved = on ? [...S.saved, d.save] : S.saved.filter(x => x !== d.save); store.set('saved', S.saved); if (b.classList.contains('heart') && route().v !== 'salvate') document.querySelectorAll(`[data-save="${d.save}"]`).forEach(x => x.setAttribute('aria-pressed', on)); else draw(); toast(on ? 'Salvata su questo dispositivo.' : 'Tolta dalle salvate.'); }
   else if (d.copy) navigator.clipboard.writeText(d.copy).then(() => toast('Copiato.'), () => toast('Copia non riuscita: usa WhatsApp.'));
   else if (d.type) { S.draft.type = d.type; draw(); }
-  else if (d.ok) act(b, () => confirmReport(d.ok), 'Confermato e aggiornato per tutti.');
-  else if (d.no) act(b, () => backend.setReport(d.no, 'respinta'), 'Segnalazione respinta. La scheda non cambia.');
+  else if (d.ok) { const f = $('fs-' + d.ok), src = f?.value.trim(); if (f && !src) { toast('Indica la fonte che hai controllato.'); return f.focus(); } act(b, () => confirmReport(d.ok, src), 'Confermato e aggiornato per tutti.'); }
+  else if (d.no) act(b, async () => { await backend.setReport(d.no, 'respinta'); if (S.db && S.coda[d.no]) await S.db.doc('coda/' + d.no).delete(); }, 'Segnalazione respinta. La scheda non cambia.');
   else if (d.undo) act(b, async () => { const c = S.changes[d.undo], rep = c?.card ? d.rep : c?.report, left = c?.card ? c.history.filter(h => h.report !== rep) : []; await (left.length ? backend.setChange(d.undo, { ...c, history: left }) : backend.clearChange(d.undo)); if (rep) await backend.setReport(rep, 'annullata dalla redazione'); }, 'Dati di partenza ripristinati.');
 });
 document.addEventListener('input', ev => {
@@ -530,13 +544,16 @@ document.addEventListener('submit', ev => {
   const mod = Motore.moderate([d.title, d.spot, d.note, d.src].filter(Boolean).join('\n'), { recent: recent(S.uid) });
   if (mod.outcome === 'da correggere' || mod.reason === 'ripetuto') { modNote(ev.target, mod); return; }
   act($('send'), async () => {
-    const photo = file ? (await S.assets.upload(file)).id : null;
+    const photo = file ? (await S.assets.upload(toBlob(await shrink(file)))).id : null; // la copia non porta con sé posizione e altri dati della foto
     await backend.addReport(edit ? { id, ed: d.id, type: 'scheda', value: '', text: 'Modifica alla scheda: ' + findCard(d.id).x.name, src: d.src.trim(), note: d.note.trim(), photo: null, ...heldAs(mod), at: Date.now() } : prop ? { id, ed: 'proposta-' + id, cc: d.cc, type: 'proposta', value: d.date, text: d.title.trim(), spot: d.spot.trim(), src: d.src.trim(), note: d.note.trim(), photo: null, ...heldAs(mod), at: Date.now() } : { id, ed: d.id, pos: d.pos, type: d.type, ...(d.type === 'programma' && { time: d.time, spot: d.spot.trim() }), value: { programma: d.date, orario: d.time, data: d.date, luogo: d.spot.trim(), annullata: '' }[d.type], text: reportText(d, e), src: d.src, note: d.note.trim(), photo, ...heldAs(mod), at: Date.now() });
     S.draft = null; location.hash = 'verifica';
   }, prop ? 'Proposta inviata. Sarà visibile dopo la verifica.' : 'Segnalazione inviata. La scheda non cambia finché non viene verificata.');
 });
-const toPick = () => { if (S.pick && route().v === 'evento') { const el = $('app-' + S.pick); if (el) { el.scrollIntoView({ block: 'center' }); } } };
-addEventListener('hashchange', () => { S.box = null; S.ed = S.em = S.pd = S.pick = S.want = null; draw(true); toPick(); });
+const toPick = () => { if (S.pick && route().v === 'festa') { const el = $('app-' + S.pick); if (el) { el.scrollIntoView({ block: 'center' }); } } };
+// Cambiare data non apre un'altra pagina: resta il punto di lettura e il tasto Indietro esce dall'evento.
+let lastCard = '';
+const cardKey = () => { const r = route(); return r.v === 'festa' ? r.arg.key : ''; };
+addEventListener('hashchange', () => { const k = cardKey(), same = k && k === lastCard; lastCard = k; S.box = null; S.ed = S.em = S.pd = S.pick = S.want = null; draw(!same); if (same && !S.pick) $('scelta')?.scrollIntoView({ block: 'start' }); toPick(); });
 
 const load = async path => { const r = await fetch(path, { signal: AbortSignal.timeout(15000) }); if (!r.ok) throw Error(path); return r.json(); };
 const WAIT = $('view').innerHTML;
@@ -544,7 +561,7 @@ async function start(saved) {
   if (saved?.draft) S.draft = saved.draft;
   try {
     const [idx, world, photos, civ, terre, list] = await Promise.all(['indice', 'mondo', 'foto', 'civili', 'territori', 'tutte'].map(f => load(`/mammuth/data/${f}.json`)));
-    Object.assign(S, { countries: idx.countries, themes: idx.themes, world, photos, civil: civ.voci, civilAreas: civ.aree, cover: idx.cover });
+    Object.assign(S, { countries: idx.countries, themes: idx.themes, rinvii: idx.rinvii || {}, world, photos, civil: civ.voci, civilAreas: civ.aree, cover: idx.cover });
     list.forEach(t => { S.terr[t.id] = t; }); S.terre = terre;
     draw(); toPick(); connect();
   } catch {

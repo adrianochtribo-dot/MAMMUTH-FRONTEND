@@ -3,11 +3,5 @@ body { font-family: var(--figtree), system-ui, sans-serif; }
 main { padding-bottom: 24px; }
 .piede { border-top: 1px solid var(--line); margin-top: 24px; padding-block: 22px 120px; font-size: 13px; color: var(--soft); }
 .piede p + p { margin-top: 4px; }
-/* La mappa del mondo si vede intera e i comandi stanno sull'oceano, mai sopra un segnaposto. */
-.mapbox svg.wide { height: auto; aspect-ratio: 1000 / 500; max-height: none; }
-.zoom { right: auto; left: 12px; }
-.zoom button { border: 1px solid var(--soft); }
-/* Titolo leggibile anche su una foto tutta bianca: il velo è già scuro dove comincia il testo. */
-.hero > img.ph ~ .wrap { background: linear-gradient(#0000, #0009 60px, #000c); }
-/* Nelle copertine strette il cuore non tocca la scritta del tipo di festa. */
-@media (max-width: 620px) { .grid:not(.boards) .cover span:first-child { padding-right: 32px; } }
+/* Accanto a un titolo lungo il cuore non si stringe sotto i 44 punti. */
+.heart { flex: none; }

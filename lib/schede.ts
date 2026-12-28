@@ -16,7 +16,7 @@ const periodo = (a: string, b: string) => (a === b ? data(a) : `${data(a)} – $
 
 let tutte: Map<string, Scheda> | null = null
 
-// Una sola scheda per festa, con dentro tutte le date. Gli indirizzi delle singole edizioni portano qui (lib/reindirizzi.json).
+// Una sola scheda per festa, con dentro tutte le date. Il link di una data è la pagina della festa seguita da #e-<edizione>.
 export function schede() {
   if (tutte) return tutte
   tutte = new Map()
@@ -38,7 +38,7 @@ export function schede() {
           dove: e.spot && e.spot !== t.name ? `${e.spot}, ${luogo}` : luogo,
         }))
       const codice = `festa-${t.id}-${x.id}`
-      tutte.set(codice, { codice, titolo: x.name, quando: date[0]?.quando ?? `${x.usual}. Data da annunciare`, dove: date[0]?.dove ?? luogo, perche: x.why, foto: foto[`${t.id}/${x.id}`], fonti, date })
+      tutte.set(codice, { codice, titolo: x.name, quando: date[0]?.quando ?? `${x.usual}. Data da annunciare`, dove: date[0]?.dove ?? luogo, perche: x.why, foto: foto[`${t.id}/${x.id}`] ?? foto[Object.keys(foto).find(k => k.startsWith(`${t.id}/${x.id}/`)) ?? ''], fonti, date })
     }
   }
   return tutte
