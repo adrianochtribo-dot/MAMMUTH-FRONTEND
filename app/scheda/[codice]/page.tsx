@@ -1,0 +1,44 @@
+import type { Metadata } from 'next'
+import { notFound } from 'next/navigation'
+import Cornice from '@/components/Cornice'
+import Mammuth from '@/components/Mammuth'
+import { schede } from '@/lib/schede'
+
+type Props = { params: { codice: string } }
+
+export const dynamicParams = false
+export const generateStaticParams = () => [...schede().keys()].map(codice => ({ codice }))
+
+export function generateMetadata({ params }: Props): Metadata {
+  const s = schede().get(params.codice)
+  if (!s) return {}
+  const description = `${s.quando}. ${s.dove}. ${s.perche}`
+  return {
+    title: s.titolo,
+    description,
+    alternates: { canonical: `/scheda/${s.codice}` },
+    openGraph: { siteName: 'Mammuth', locale: 'it_IT', type: 'article', title: s.titolo, description, images: s.foto ? [{ url: s.foto.src, alt: s.foto.alt }] : [] },
+  }
+}
+
+// Il testo è già nella pagina: si legge anche prima che parta l'app, e lo leggono WhatsApp e i motori di ricerca.
+export default function PaginaScheda({ params }: Props) {
+  const s = schede().get(params.codice)
+  if (!s) notFound()
+  return (
+    <Cornice>
+      <main id="view">
+        <div className="wrap pad">
+          <h1>{s.titolo}</h1>
+          <p className="lead">{s.quando}</p>
+          <p>{s.dove}</p>
+          <section><h2>Perché vale la visita</h2><p className="why">{s.perche}</p></section>
+          <section><h2>Fonti</h2><ul className="src">{s.fonti.map(f => <li key={f.url}><a href={f.url}>{f.name}</a></li>)}</ul></section>
+        </div>
+      </main>
+      <Mammuth scheda={s.codice} />
+      <nav className="tabs" aria-label="Sezioni"><div className="wrap" id="tabs" /></nav>
+      <div id="toast" role="status" />
+    </Cornice>
+  )
+}

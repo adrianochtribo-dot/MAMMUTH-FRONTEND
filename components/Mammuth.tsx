@@ -1,0 +1,39 @@
+'use client'
+
+import { useEffect, useState } from 'react'
+import { WHATSAPP } from '@/lib/contatti'
+
+// L'ordine conta: sito.js corregge ciò che gli altri definiscono e deve arrivare prima dell'avvio.
+const FILE = ['motore', 'app', 'raccolte', 'sito']
+let avviata = false
+
+const carica = (nome: string) =>
+  new Promise<void>((ok, ko) => {
+    const s = document.createElement('script')
+    s.src = `/mammuth/${nome}.js`
+    s.async = false
+    s.onload = () => ok()
+    s.onerror = () => ko(new Error(nome))
+    document.body.append(s)
+  })
+
+// Disegna l'app dentro #view. `scheda` apre direttamente la festa di un link condiviso.
+export default function Mammuth({ scheda }: { scheda?: string }) {
+  const [guasto, setGuasto] = useState(false)
+
+  useEffect(() => {
+    if (avviata) return
+    avviata = true
+    // Dentro l'app i passaggi usano il frammento: l'indirizzo della scheda diventa /#e-… senza ricaricare.
+    if (scheda) history.replaceState(null, '', `/${location.hash || `#${scheda}`}`)
+    ;(window as unknown as { Sito: { numero: string } }).Sito = { numero: WHATSAPP }
+    Promise.all(FILE.map(carica)).catch(() => setGuasto(true))
+  }, [scheda])
+
+  return guasto ? (
+    <div className="wrap empty" role="alert">
+      <h2>Mammuth non si carica</h2>
+      <p>Controlla la connessione e riapri la pagina.</p>
+    </div>
+  ) : null
+}

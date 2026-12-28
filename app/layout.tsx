@@ -1,22 +1,27 @@
-import type { Metadata } from 'next'
-import './globals.css'
-import 'leaflet/dist/leaflet.css'
+import type { Metadata, Viewport } from 'next'
+import { Figtree } from 'next/font/google'
+import '../public/mammuth/app.css'
+import './sito.css'
+
+const figtree = Figtree({ subsets: ['latin', 'latin-ext'], variable: '--figtree', display: 'swap' })
+
+const dominio = process.env.VERCEL_PROJECT_PRODUCTION_URL ?? 'mammuth-frontend.vercel.app'
+const descrizione = 'Sagre, feste religiose e tradizioni nel mondo, con data, luogo e fonte controllabile.'
 
 export const metadata: Metadata = {
-  title: 'MAMMUTH•EVENTS™ — Where Communities Come Alive',
-  description: 'Scopri eventi culturali autentici nei borghi italiani. Sermoneta e il territorio della Provincia di Latina.',
+  metadataBase: new URL(`https://${dominio}`),
+  title: { default: 'Mammuth, sagre e tradizioni', template: '%s | Mammuth' },
+  description: descrizione,
+  icons: { icon: '/mammuth/img/mammuth.png' },
+  openGraph: { siteName: 'Mammuth', locale: 'it_IT', type: 'website', title: 'Mammuth, sagre e tradizioni', description: descrizione },
 }
 
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode
-}) {
+export const viewport: Viewport = { width: 'device-width', initialScale: 1, viewportFit: 'cover' }
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="it">
-      <body className="bg-mammuth-black text-mammuth-cream min-h-screen">
-        {children}
-      </body>
+    <html lang="it" className={figtree.variable}>
+      <body>{children}</body>
     </html>
   )
 }
