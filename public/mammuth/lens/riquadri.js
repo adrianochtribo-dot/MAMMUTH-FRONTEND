@@ -64,7 +64,9 @@ const Riquadri = (() => {
     return o.filter(x => x.segni > .035).sort((a, b) => a.b[1] - b.b[1] > (a.b[3] - a.b[1]) * .5 ? 1 : b.b[1] - a.b[1] > (b.b[3] - b.b[1]) * .5 ? -1 : a.b[0] - b.b[0]);
   }
   // Quando vale la pena chiedere: più manifesti, oppure uno solo che occupa una parte della foto.
-  const daChiedere = l => l.length > 1 && l.reduce((s, q) => s + area(q), 0) > .08 || l.length === 1 && area(l[0]) > .12 && area(l[0]) < .6;
+  const daChiedere = l => l.length > 1 && l.reduce((s, q) => s + area(q), 0) > .08 || l.length === 1 && area(l[0]) > .12 && area(l[0]) < .3;
+  // Un manifesto solo e ben visibile non ha bisogno di domande: si raddrizza e si legge da sé.
+  const daRaddrizzare = l => l.length === 1 && area(l[0]) >= .3 && area(l[0]) < .9;
 
   /* Qualità dell'inquadratura, su una copia piccola del fotogramma. */
   // Nitidezza: in una foto a fuoco un bordo cambia in uno o due punti, in una mossa si allarga. Non dipende dal contrasto. null se non ci sono bordi.
@@ -106,6 +108,6 @@ const Riquadri = (() => {
     t.putImageData(I, 0, 0); return o;
   }
   const inFile = (c, nome) => new Promise((ok, ko) => c.toBlob(b => b ? ok(new File([b], nome, { type: 'image/jpeg' })) : ko(Error('immagine')), 'image/jpeg', .92));
-  return { cerca, ordina, area, lato, centro, dentro, daChiedere, nitidezza, luce, consiglio, MOSSA, matrice, pixel, apri, analizza, raddrizza, inFile };
+  return { cerca, ordina, area, lato, centro, dentro, daChiedere, daRaddrizzare, nitidezza, luce, consiglio, MOSSA, matrice, pixel, apri, analizza, raddrizza, inFile };
 })();
 if (typeof module !== 'undefined') module.exports = Riquadri;

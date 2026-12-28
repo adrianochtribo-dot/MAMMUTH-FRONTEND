@@ -83,7 +83,7 @@ const cardOf = (t, id) => `festa-${t.id}-${id}`, page = e => e.start ? `e-${e.id
 const findCard = k => { const [, tid, id] = k.match(/^festa-([a-z0-9]+)-([a-z0-9]+)$/) || [], t = S.terr[tid], x = t?.traditions.find(y => y.id === id); return x && { t, x, key: k }; };
 const where = e => { const p = e.terr.places[e.place].name.split(',')[0]; return e.terr.cc !== 'it' || p === 'Centro' || p.startsWith(e.spot) ? e.spot : `${e.spot}, ${p}`; };
 const city = e => [e.terr.name, ...upOf(nodeOf(e.terr)).slice(1).filter(n => n.tipo === 'arcipelago').map(n => n.nome), country(e.terr.cc).name].join(', ');
-const timeText = e => e.pick && !e.time ? 'Orario non indicato' : e.time ? Motore.clock(e.time) + (e.terr.cc !== 'it' && /\d/.test(e.time) ? ' (ora locale)' : '') : e.hours ? rulesText(e) : 'Orari in aggiornamento';
+const timeText = e => e.pick && !e.time ? 'Orario non indicato' : e.time ? Motore.clock(e.time) + (e.terr.cc !== 'it' && /\d/.test(e.time) ? ' (ora locale)' : '') : e.hours ? rulesText(e) : (e.sessions || []).some(z => z.time) ? 'Orari nel programma' : 'Orari in aggiornamento';
 const GG = ['domenica', 'lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato'];
 // Giorni di fila si leggono «da lunedì a giovedì»; gli altri restano nominati.
 const giorni = l => { const o = l.map(d => (d + 6) % 7).sort((a, b) => a - b), g = []; o.forEach(d => { const u = g.at(-1); if (u && u.at(-1) === d - 1) u.push(d); else g.push([d]); }); return g.map(u => u.length > 2 ? `da ${GG[(u[0] + 1) % 7]} a ${GG[(u.at(-1) + 1) % 7]}` : u.map(d => GG[(d + 1) % 7]).join(' e ')).join(' e '); };

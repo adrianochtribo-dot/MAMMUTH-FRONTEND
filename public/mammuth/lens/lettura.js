@@ -8,21 +8,34 @@ const Lettura = (() => {
   const iso = (y, m, d) => { if (!y) return null; const x = new Date(Date.UTC(y, m - 1, d)); return x.getUTCMonth() === m - 1 && x.getUTCDate() === d ? `${y}-${pad(m)}-${pad(d)}` : null; };
   const giorno = s => GD[new Date(s + 'T12:00Z').getUTCDay()], piu = (s, n) => new Date(Date.parse(s + 'T12:00Z') + n * 864e5).toISOString().slice(0, 10);
 
+  // Dall'alto in basso; i pezzi della stessa riga da sinistra a destra, anche se la foto è un po' storta.
+  const inRiga = l => { const cy = b => b.box.y + b.box.h / 2, file = []; for (const b of [...l].sort((p, q) => cy(p) - cy(q))) { const u = file.at(-1), a = u?.at(-1); if (a && cy(b) - cy(a) < Math.min(a.box.h, b.box.h) * .5 && u.every(o => o.box.x + o.box.w <= b.box.x + .01 || b.box.x + b.box.w <= o.box.x + .01)) u.push(b); else file.push([b]); } return file.flatMap(f => f.sort((p, q) => p.box.x - q.box.x)); };
   // Unisce due letture della stessa foto, scarta i segni che non sono parole, ordina dall'alto in basso.
   function pulisci(a, b) {
     const buona = l => l.confidence >= .5 && (l.text.match(/\p{L}{3,}|\d{1,2}[:.]\d{2}|\d{4}/gu) || []).join('').length >= 4 && (l.text.match(/[^\p{L}\p{N}\s]/gu) || []).length <= l.text.length * .35;
     const sopra = (p, q) => { const x = Math.min(p.x + p.w, q.x + q.w) - Math.max(p.x, q.x), y = Math.min(p.y + p.h, q.y + q.h) - Math.max(p.y, q.y); return x > 0 && y > Math.min(p.h, q.h) * .4; };
     const out = a.filter(buona);
     for (const l of b.filter(l => buona(l) && l.confidence >= .75 && l.text.length > 5)) if (!out.some(o => sopra(o.box, l.box))) out.push(l);
-    return out.sort((p, q) => p.box.y - q.box.y || p.box.x - q.box.x).map(l => ({ ...l, text: l.text.replace(/^[\s|\]\[{}()~_*«»"'.,;:-]+(?=\S)/, '').replace(/[\s|\]\[{}~_*]+$/, '').replace(/\s+/g, ' ').replace(/^ll (?=\p{Lu})/u, 'Il ') }));
+    return inRiga(out).map(l => ({ ...l, text: l.text.replace(/^[\s|\]\[{}()~_*«»"'.,;:-]+(?=\S)/, '').replace(/[\s|\]\[{}~_*]+$/, '').replace(/\s+/g, ' ').replace(/^ll (?=\p{Lu})/u, 'Il ') }));
   }
 
   function date(t) {
-    const p = plain(t), out = [], re = new RegExp(`(?:(${G}),?\\s+)?(\\d{1,2})[°º]?(?:\\s*(?:-|al|e)\\s*(?:(?:${G}),?\\s+)?(\\d{1,2}))?\\s+(${M})(?:\\s+(\\d{4}))?`, 'g'); let m;
-    while ((m = re.exec(p))) { const mm = MESI.indexOf(m[4]) + 1, y = m[5] ? +m[5] : null; if (+m[2] <= 31) out.push({ raw: t.slice(m.index, m.index + m[0].length), at: m.index, w: m[1] ? GG[m[1]] : null, d: +m[2], d2: m[3] ? +m[3] : null, m: mm, y, value: iso(y, mm, +m[2]), fine: m[3] ? iso(y, mm, +m[3]) : null }); }
+    const p = plain(t), out = [], re = new RegExp(`(?:(${G}),?\\s+)?\\b(\\d{1,2})[°º]?((?:\\s*(?:-|,|\\bal\\b|\\be\\b)\\s*(?:(?:${G}),?\\s+)?\\d{1,2}[°º]?)*)\\s+(${M})(?:\\s+(\\d{4}))?`, 'g'); let m;
+    while ((m = re.exec(p))) {
+      const mm = MESI.indexOf(m[4]) + 1, y = m[5] ? +m[5] : null; let at = m.index, gg = [+m[2], ...(m[3].match(/\d{1,2}/g) || []).map(Number)];
+      // «Ore 17, 5 maggio» e «Via Roma 12, 14 agosto»: il primo numero non è un giorno. Vale solo l'ultimo.
+      if (gg.length > 1 && (/(\b(ore|ora|h|alle|dalle)|\d[.:])\s*$/.test(p.slice(0, at)) || gg.some((d, i) => i && d <= gg[i - 1]) || !/-|\bal\b|\be\b/.test(m[3]) && gg.some((d, i) => i && d !== gg[i - 1] + 1))) { gg = gg.slice(-1); at += m[0].search(new RegExp(`\\d{1,2}[°º]?\\s+(?:${M})`)); }
+      const raw = t.slice(at, m.index + m[0].length), solo = at !== m.index; if (gg.some(d => d < 1 || d > 31)) continue;
+      const uno = (d, d2 = null) => out.push({ raw, at, w: d === gg[0] && m[1] && !solo ? GG[m[1]] : null, d, d2, m: mm, y, value: iso(y, mm, d), fine: d2 ? iso(y, mm, d2) : null });
+      // «28-29-30» e «12-14» sono un periodo. «12, 19 e 26» sono date staccate: unirle inventerebbe i giorni in mezzo.
+      const fila = gg.every((d, i) => !i || d === gg[i - 1] + 1), tratto = gg.length === 2 && /-|\bal\b/.test(m[3]) && gg[1] > gg[0];
+      if (gg.length === 1) uno(gg[0]); else if (fila || tratto) uno(gg[0], gg.at(-1)); else gg.forEach(d => uno(d));
+    }
     for (const x of p.matchAll(/\b(\d{1,2})[./](\d{1,2})[./](\d{4})\b/g)) out.push({ raw: t.slice(x.index, x.index + x[0].length), at: x.index, w: null, d: +x[1], d2: null, m: +x[2], y: +x[3], value: iso(+x[3], +x[2], +x[1]), fine: null });
     // «dal 3 aprile al 2 maggio 2027»: l'anno stampato alla fine vale per tutto l'intervallo.
-    const u = out.at(-1); if (out.length === 2 && /\bal\b|-/.test(p.slice(out[0].at + out[0].raw.length, u.at)) && u.y) { const a = out[0]; if (!a.y) { a.y = a.m > u.m ? u.y - 1 : u.y; a.value = iso(a.y, a.m, a.d); a.raw = t.slice(a.at, u.at + u.raw.length); } a.fine = u.value; a.fineRaw = u.raw; out.length = 1; }
+    // Lo stesso per «30-31 ottobre 1 novembre 2027», quando i giorni si toccano a cavallo del mese.
+    const u = out.at(-1), tocca = () => { const a = out[0], f = a.d2 || a.d, y = u.m < a.m ? u.y - 1 : u.y; return u.d === 1 && u.m === a.m % 12 + 1 && /^[\s,e-]*$/.test(p.slice(a.at + a.raw.length, u.at)) && f === new Date(Date.UTC(y, a.m, 0)).getUTCDate(); };
+    if (out.length === 2 && u.at > out[0].at && u.y && (/\bal\b|-/.test(p.slice(out[0].at + out[0].raw.length, u.at)) || tocca())) { const a = out[0]; if (!a.y) { a.y = a.m > u.m ? u.y - 1 : u.y; a.value = iso(a.y, a.m, a.d); a.raw = t.slice(a.at, u.at + u.raw.length); } a.fine = u.fine || u.value; a.fineRaw = u.raw; out.length = 1; }
     return out;
   }
   const ora = (h, n) => +h < 24 && +(n || 0) < 60 ? `${pad(+h)}:${pad(+(n || 0))}` : null;
@@ -75,8 +88,10 @@ const Lettura = (() => {
 
   function struttura(blocks) {
     const R = blocks.map(b => b.text), H = blocks.map(b => b.box.h / Math.max(1, Math.ceil(b.text.length / 60))), P = R.map(plain), e = evento('evento'), usate = new Set(), usa = (...i) => i.forEach(x => usate.add(x)), D = [], prog = [];
-    // L'anno stampato da solo nella riga sotto appartiene alla data che lo precede.
-    P.forEach((t, i) => { if (/^\s*\d{4}\s*$/.test(P[i + 1] || '') && new RegExp(`(?:${M})\\s*$`).test(t)) { R[i] += ' ' + R[i + 1].trim(); P[i] = plain(R[i]); usa(i + 1); } });
+    // L'anno stampato da solo nella riga sotto, o seguito dall'ora, appartiene alla data che lo precede.
+    P.forEach((t, i) => { if (/^\s*20\d{2}(?:\s*$|\s+(?:dalle |alle )?ore\b)/.test(P[i + 1] || '') && new RegExp(`(?:${M})\\s*$`).test(t)) { R[i] += ' ' + R[i + 1].trim(); P[i] = plain(R[i]); usa(i + 1); R[i + 1] = P[i + 1] = ''; } });
+    // «Dal 29 gennaio» e sotto «al 30 aprile 2027»: un periodo solo, su due righe.
+    P.forEach((t, i) => { if (!usate.has(i) && new RegExp(`\\d[°º]?\\s+(?:${M})\\s*$`).test(t) && new RegExp(`^\\s*(?:al|-)\\s*(?:(?:${G}),?\\s+)?\\d{1,2}[°º]?\\s+(?:${M})`).test(P[i + 1] || '')) { R[i] += ' ' + R[i + 1].trim(); P[i] = plain(R[i]); usa(i + 1); R[i + 1] = P[i + 1] = ''; } });
     const anno = R.flatMap(date).find(d => d.y)?.y || null, ric = ricorrenze(R, anno); e.recurrences = ric.lista; usa(...ric.usa);
     R.forEach((t, i) => {
       if (/esempio di prova/.test(P[i])) { if (P[i].trim() === 'esempio di prova') return usa(i); }
@@ -101,7 +116,7 @@ const Lettura = (() => {
       if (o.length) { D.ore ??= { o, i }; return usa(i); }
       if (usate.has(i)) return;
       if (VIA.test(p) && !FESTA.test(p.split(/\s-\s/)[0].replace(VIA, ''))) { const parti = t.split(/\s+[-–—]+\s+/), c = parti.at(-1).replace(/\(.*$/, '').trim(); if (!e.addressRaw.raw) e.addressRaw = campo(t, riga(parti.length > 1 && cercaComune(c).length ? parti.slice(0, -1).join(' - ') : t)); return usa(i); }
-      if (SEDE.test(p) && !FESTA.test(p) && H[i] < Math.max(...H) * .7) { const parti = t.split(/\s+[-–—]+\s+/); if (!e.venue.raw) e.venue = campo(parti[0]); return usa(i); }
+      if (SEDE.test(p) && !FESTA.test(p) && (H[i] < Math.max(...H) * .7 || /\s[-–—]+\s/.test(t) && cercaComune(t.split(/\s+[-–—]+\s+/).at(-1).replace(/\(.*$/, '').trim()).length)) { const parti = t.split(/\s+[-–—]+\s+/); if (!e.venue.raw) e.venue = campo(parti[0]); return usa(i); }
     }); var p;
     const c = citta(R); if (c) { e.city = campo(c.raw, cercaComune(c.raw)[0].nome); if (c.prov) e.province = campo(`(${c.prov})`, c.prov); if (R[c.i].trim() === c.raw) usa(c.i); }
     const cap = R.map(t => t.match(/\b(\d{5})\s+\p{Lu}/u)?.[1]).find(Boolean); if (cap) e.postalCode = campo(cap);
@@ -117,10 +132,10 @@ const Lettura = (() => {
     if (D.ore && !eventi.at(-1).startTime.raw) { const [a, b] = D.ore.o, x = eventi.at(-1); x.startTime = campo(a.raw, a.value); if (b) x.endTime = campo(b.raw, b.value); }
     else if (!eventi.at(-1).startTime.raw && prog[0]) eventi.at(-1).startTime = campo(prog[0].raw, prog[0].value);
     // Altre date con un nome proprio diventano appuntamenti collegati, nella stessa pagina.
-    D.slice(1).filter(d => d.i !== primo.i && !(d.d === primo.d && d.m === primo.m)).forEach((d, n) => { const nome = d.resto.length > 4 ? d.resto : R[d.i + 1] && !usate.has(d.i + 1) ? R[d.i + 1] : null; if (nome && usate.has(d.i + 1) === false && nome === R[d.i + 1]) usa(d.i + 1); const s = evento('data' + (n + 2), 'evento'); if (nome) s.title = campo(nome, frase(nome)); if (!d.y && primo.y) { d.annoDaAltraRiga = true; } metti(s, d); for (const k of ['venue', 'addressRaw', 'city', 'province', 'postalCode']) s[k] = structuredClone(e[k]); eventi.push(s); });
+    D.slice(1).filter(d => (d.i !== primo.i || d.raw === primo.raw) && !(d.d === primo.d && d.m === primo.m)).forEach((d, n) => { const nome = d.resto.length > 4 ? d.resto : R[d.i + 1] && !usate.has(d.i + 1) ? R[d.i + 1] : null; if (nome && usate.has(d.i + 1) === false && nome === R[d.i + 1]) usa(d.i + 1); const s = evento('data' + (n + 2), 'evento'); if (nome) s.title = campo(nome, frase(nome)); if (!d.y && primo.y) { d.annoDaAltraRiga = true; } metti(s, d); for (const k of ['venue', 'addressRaw', 'city', 'province', 'postalCode']) s[k] = structuredClone(e[k]); eventi.push(s); });
     const testo = [...prog.map(x => x.t), ...R.filter((t, i) => !usate.has(i) && t.length > 12 && blocks[i].confidence > .8)]; if (testo.length) e.description = campo(testo.join('\n'), testo.join('\n'));
     return { events: eventi, logos: [] };
   }
-  return { pulisci, struttura, comuni, cercaComune, plain, date, ore, fasce, evento, giorno, piu, iso, MESI };
+  return { FESTA, pulisci, struttura, comuni, cercaComune, plain, date, ore, fasce, evento, giorno, piu, iso, MESI };
 })();
 if (typeof module !== 'undefined') module.exports = Lettura;

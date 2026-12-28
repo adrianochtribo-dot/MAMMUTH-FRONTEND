@@ -51,8 +51,10 @@ const Lens = (() => {
     let img; try { [img] = await Promise.all([Motori.prepara(sorgente, giri), pronti()]); } catch (e) { throw String(e.message) === 'immagine' ? ['Questa foto non si apre', 'Prova con un’immagine JPEG o PNG. I PDF non si possono ancora leggere.'] : ['Non riesco a caricare i dati di lettura', 'Controlla la connessione e riprova.']; }
     if (fermo()) return null; vista(img.vista);
     if (motore?.attivo) { const s = await chiedi({ immagine: img.vista, larghezza: img.width, altezza: img.height }); if (fermo()) return null; if (s) return { r: s.scheda, server: s, vista: img.vista, giri, ev: s.scheda.events[0].id, sel: null, edit: null, aperto: Date.now(), apertoIso: new Date().toISOString(), muta: !s.scheda.rawOcr.blocks.length }; avvisa('Il motore di prova non risponde: leggo sul dispositivo.'); }
-    let ris, ko = null, fase = 0, prima = 0; const t0 = Date.now();
-    try { ris = await Motori.tesseract.extractPoster(img, { onProgress: p => { if (fermo()) return; if (p < prima - .5) fase = 1; prima = p; avanza(Math.min(.98, (fase + p) / 2)); } }); } catch { ko = 'lettura non riuscita'; }
+    let ris, ko = null, max = 0; const t0 = Date.now(), leggi = i => Motori.tesseract.extractPoster(i, { onProgress: (p, passo) => { if (fermo()) return; max = Math.max(max, Math.min(.98, passo / (passo + 1) + p / ((passo + 1) * (passo + 2)))); avanza(max); } });
+    // Prima il manifesto raddrizzato. Se manca qualcosa si legge anche la foto intera e si tiene la lettura più completa.
+    const dritto = !giri && ritagli.get(sorgente); if (dritto) try { const i = await Motori.prepara(dritto), x = await leggi(i); if (fermo()) return null; if (Motori.trovati(x.structuredEvent) === 3) { img = i; ris = x; vista(i.vista); } else ris = { x, i }; } catch { ris = null; }
+    if (fermo()) return null; if (!ris || ris.x) { const prima = ris; try { ris = await leggi(img); } catch { ko = 'lettura non riuscita'; } if (prima && (ko || Motori.trovati(prima.x.structuredEvent) > Motori.trovati(ris.structuredEvent))) { ris = prima.x; img = prima.i; ko = null; if (!fermo()) vista(img.vista); } }
     if (fermo()) return null; if (ko) { ris = Motori.risultato(Motori.tesseract, { text: '', blocks: [] }, { events: [], logos: [] }, new Date(t0).toISOString(), Date.now() - t0); ris.run.error = ko; }
     const qr = await Motori.qr(img.vista), r = Regole.scheda({ risultato: ris, immagine: img, qr, posterId: 'p-' + (img.sha256 || Date.now().toString(16)).slice(0, 12) }); if (fermo()) return null;
     Regole.valuta(r, { oggi: oggi(), catalogo }); return { r, vista: img.vista, giri, ev: r.events[0].id, sel: null, edit: null, aperto: Date.now(), apertoIso: new Date().toISOString(), muta: ko || !r.rawOcr.blocks.length };
@@ -68,8 +70,9 @@ const Lens = (() => {
   // Una foto sola: si divide se contiene più manifesti, altrimenti si legge subito.
   async function guarda(f) {
     const io = ++turno; passo(); schermo('lettura', 'Controllo la foto'); main.innerHTML = '<div class="wrap legge"><h1 class="segno" role="status">Controllo la foto</h1><progress max="1" aria-label="Controllo della foto"></progress><button class="btn alt" data-a="esci">Annulla</button></div>'; scrollTo(0, 0); await new Promise(r => setTimeout(r, 30));
-    let c, l = []; try { c = await Riquadri.apri(f); if (io !== turno) return; l = Riquadri.analizza(c); } catch { /* La lettura spiega da sola perché la foto non si apre. */ } if (io !== turno) return; if (c && Riquadri.daChiedere(l)) dividi(f, c, l); else leggi(f);
+    let c, l = []; try { c = await Riquadri.apri(f); if (io !== turno) return; l = Riquadri.analizza(c); } catch { /* La lettura spiega da sola perché la foto non si apre. */ } if (io !== turno) return; if (c && Riquadri.daChiedere(l)) return dividi(f, c, l); await raddrizza(f, c, l); if (io === turno) leggi(f);
   }
+  const ritagli = new WeakMap(), raddrizza = async (f, c, l) => { if (c && Riquadri.daRaddrizzare(l)) try { ritagli.set(f, await Riquadri.inFile(Riquadri.raddrizza(c, l[0]), 'Manifesto.jpg')); } catch { /* si legge la foto intera */ } };
   function dividi(f, c, l, voce) {
     turno++; passo(); S = null; schermo('riquadri', 'Dividi la foto'); scrollTo(0, 0); const q = voce && coda.find(x => x.id === voce);
     Scatto.riquadri(main, c, l, { massimo: q ? posto() + 1 : FOTO, chiudi: () => A.esci(), intera: () => { intere.add(f); if (q) { q.stato = 'attesa'; q.s = null; avviaCoda([]); } else leggi(f); },
@@ -95,7 +98,7 @@ const Lens = (() => {
     for (let q; (q = coda?.find(x => x.stato === 'attesa' || x.stato === 'lettura')) && !fermo();) {
       q.stato = 'lettura'; aggiornaCoda();
       // Una bacheca si divide solo se lo dice una persona: qui si mette da parte e si va avanti.
-      if (!intere.has(q.file)) { let l = []; try { const c = await Riquadri.apri(q.file); if (fermo()) return; l = Riquadri.analizza(c); } catch { /* L'errore lo racconta la lettura. */ } if (fermo()) return; if (l.length > 1 && Riquadri.daChiedere(l)) { q.stato = 'bacheca'; q.quanti = l.length; aggiornaCoda(); continue; } }
+      if (!intere.has(q.file)) { let l = []; try { const c = await Riquadri.apri(q.file); if (fermo()) return; l = Riquadri.analizza(c); await raddrizza(q.file, c, l); } catch { /* L'errore lo racconta la lettura. */ } if (fermo()) return; if (l.length > 1 && Riquadri.daChiedere(l)) { q.stato = 'bacheca'; q.quanti = l.length; aggiornaCoda(); continue; } }
       try { const x = await leggiFoto(q.file, 0, { fermo, vista: () => {}, avanza: v => { q.a = v; const b = radice.dataset.schermo === 'coda' && $('progress'); if (b) b.value = avanti(); } }); if (!x) return; x.voce = q.id; x.sel = null; q.s = x; q.stato = x.muta ? 'vuota' : 'letta'; if (!x.muta) await archivia(x); } catch (e) { if (fermo()) return; q.stato = 'errore'; q.perche = Array.isArray(e) ? e[0] : 'Lettura interrotta'; }
       q.a = 0; aggiornaCoda();
     }
