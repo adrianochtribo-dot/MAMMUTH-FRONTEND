@@ -1,6 +1,6 @@
 {
  "$schema": "https://json-schema.org/draft/2020-12/schema",
- "$id": "mammuth-lens/1.0.0",
+ "$id": "mammuth-lens/1.0.1",
  "title": "MAMMUTH Lens, scheda di lettura",
  "type": "object",
  "additionalProperties": false,
@@ -19,7 +19,10 @@
  ],
  "properties": {
   "schemaVersion": {
-   "const": "1.0.0"
+   "enum": [
+    "1.0.0",
+    "1.0.1"
+   ]
   },
   "posterId": {
    "type": "string"
@@ -1345,6 +1348,9 @@
       "$ref": "#/$defs/warning"
      },
      "description": "Un avviso di livello block impedisce la pubblicazione."
+    },
+    "menu": {
+     "$ref": "#/$defs/text"
     }
    },
    "allOf": [
@@ -1435,7 +1441,10 @@
      ]
     },
     "schemaVersion": {
-     "const": "1.0.0"
+     "enum": [
+      "1.0.0",
+      "1.0.1"
+     ]
     },
     "promptVersion": {
      "type": "string"

@@ -1,0 +1,553 @@
+{
+ "type": "json_schema",
+ "json_schema": {
+  "name": "mammuth_lens_lettura_1_0_0",
+  "strict": true,
+  "schema": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "events",
+    "logos"
+   ],
+   "properties": {
+    "events": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "key",
+       "parentKey",
+       "title",
+       "subtitle",
+       "description",
+       "eventType",
+       "startDate",
+       "startTime",
+       "endDate",
+       "endTime",
+       "recurrences",
+       "venue",
+       "addressRaw",
+       "city",
+       "province",
+       "postalCode",
+       "organizers",
+       "supporters",
+       "people",
+       "priceRaw",
+       "menuRaw",
+       "freeEntryRaw",
+       "bookingRaw",
+       "capacityRaw",
+       "phones",
+       "emails",
+       "websites",
+       "socials"
+      ],
+      "properties": {
+       "key": {
+        "type": "string"
+       },
+       "parentKey": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "title": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "raw",
+         "value"
+        ],
+        "properties": {
+         "raw": {
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "value": {
+          "type": [
+           "string",
+           "null"
+          ]
+         }
+        }
+       },
+       "subtitle": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "raw",
+         "value"
+        ],
+        "properties": {
+         "raw": {
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "value": {
+          "type": [
+           "string",
+           "null"
+          ]
+         }
+        }
+       },
+       "description": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "raw",
+         "value"
+        ],
+        "properties": {
+         "raw": {
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "value": {
+          "type": [
+           "string",
+           "null"
+          ]
+         }
+        }
+       },
+       "eventType": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "raw",
+         "value"
+        ],
+        "properties": {
+         "raw": {
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "value": {
+          "type": [
+           "string",
+           "null"
+          ]
+         }
+        }
+       },
+       "startDate": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "raw",
+         "value"
+        ],
+        "properties": {
+         "raw": {
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "value": {
+          "type": [
+           "string",
+           "null"
+          ],
+          "description": "AAAA-MM-GG solo se l'anno è stampato, altrimenti null"
+         }
+        }
+       },
+       "startTime": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "raw",
+         "value"
+        ],
+        "properties": {
+         "raw": {
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "value": {
+          "type": [
+           "string",
+           "null"
+          ]
+         }
+        }
+       },
+       "endDate": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "raw",
+         "value"
+        ],
+        "properties": {
+         "raw": {
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "value": {
+          "type": [
+           "string",
+           "null"
+          ]
+         }
+        }
+       },
+       "endTime": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "raw",
+         "value"
+        ],
+        "properties": {
+         "raw": {
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "value": {
+          "type": [
+           "string",
+           "null"
+          ]
+         }
+        }
+       },
+       "recurrences": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "additionalProperties": false,
+         "required": [
+          "raw",
+          "byDay",
+          "from",
+          "until",
+          "openings",
+          "ambiguous"
+         ],
+         "properties": {
+          "raw": {
+           "type": "string"
+          },
+          "byDay": {
+           "type": "array",
+           "items": {
+            "type": "string"
+           }
+          },
+          "from": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "until": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "openings": {
+           "type": "array",
+           "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+             "from",
+             "to"
+            ],
+            "properties": {
+             "from": {
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "to": {
+              "type": [
+               "string",
+               "null"
+              ]
+             }
+            }
+           }
+          },
+          "ambiguous": {
+           "type": "boolean"
+          }
+         }
+        }
+       },
+       "venue": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "raw",
+         "value"
+        ],
+        "properties": {
+         "raw": {
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "value": {
+          "type": [
+           "string",
+           "null"
+          ]
+         }
+        }
+       },
+       "addressRaw": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "raw",
+         "value"
+        ],
+        "properties": {
+         "raw": {
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "value": {
+          "type": [
+           "string",
+           "null"
+          ]
+         }
+        }
+       },
+       "city": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "raw",
+         "value"
+        ],
+        "properties": {
+         "raw": {
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "value": {
+          "type": [
+           "string",
+           "null"
+          ]
+         }
+        }
+       },
+       "province": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "raw",
+         "value"
+        ],
+        "properties": {
+         "raw": {
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "value": {
+          "type": [
+           "string",
+           "null"
+          ]
+         }
+        }
+       },
+       "postalCode": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "raw",
+         "value"
+        ],
+        "properties": {
+         "raw": {
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "value": {
+          "type": [
+           "string",
+           "null"
+          ]
+         }
+        }
+       },
+       "organizers": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "additionalProperties": false,
+         "required": [
+          "name",
+          "roleRaw"
+         ],
+         "properties": {
+          "name": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "roleRaw": {
+           "type": [
+            "string",
+            "null"
+           ]
+          }
+         }
+        }
+       },
+       "supporters": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "additionalProperties": false,
+         "required": [
+          "name",
+          "roleRaw"
+         ],
+         "properties": {
+          "name": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "roleRaw": {
+           "type": [
+            "string",
+            "null"
+           ]
+          }
+         }
+        }
+       },
+       "people": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "additionalProperties": false,
+         "required": [
+          "name",
+          "roleRaw"
+         ],
+         "properties": {
+          "name": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "roleRaw": {
+           "type": [
+            "string",
+            "null"
+           ]
+          }
+         }
+        }
+       },
+       "menuRaw": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "priceRaw": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "freeEntryRaw": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "bookingRaw": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "capacityRaw": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "phones": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "emails": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "websites": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "socials": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       }
+      }
+     }
+    },
+    "logos": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   }
+  }
+ }
+}

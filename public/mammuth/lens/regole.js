@@ -1,4 +1,4 @@
-/* Dalla lettura alla scheda (schema 1.0.0). Aggancia ogni valore alla sua zona, applica le regole, calcola gli avvisi.
+/* Dalla lettura alla scheda (schema 1.0.1). Aggancia ogni valore alla sua zona, applica le regole, calcola gli avvisi.
    Nessuna rete e nessuna pagina: le stesse funzioni girano nelle prove e, domani, sul server. */
 const Regole = (() => {
   const L = typeof Lettura !== 'undefined' ? Lettura : require('./lettura.js'), SOGLIA = .88, plain = L.plain;
@@ -38,11 +38,11 @@ const Regole = (() => {
       Object.assign(o, { categories: CATEGORIE[o.eventType.value] ? [CATEGORIE[o.eventType.value]] : [], timezone: { value: null, source: null }, geocoding: null, duplicates: [], warnings: [],
         recurrences: e.recurrences.map(r => { const z = trova(r.raw, ix), x = { raw: r.raw, freq: r.byDay.length === 7 ? 'DAILY' : r.byDay.length ? 'WEEKLY' : null, byDay: r.byDay, from: r.from, until: r.until, exceptDates: [], openings: r.openings, dates: [], confidence: z ? +z.confidence.toFixed(3) : null, boxes: z?.boxes || [], needsConfirmation: !!r.ambiguous || !z || z.confidence < .75, question: null }; x.dates = giorni(x); if (x.needsConfirmation) x.question = !x.from || !x.until ? 'Da quale giorno a quale giorno?' : !x.openings.length ? 'La locandina non indica gli orari. I giorni sono giusti?' : 'I giorni sono giusti?'; return x; }),
         organizers: parti(e.organizers), supporters: parti(e.supporters, true), people: e.people.map(p => ({ name: da(p.name, 'people'), role: da(p.roleRaw, 'people') })).filter(p => pieno(p.name)),
-        price: da(e.priceRaw, 'price', prezzo), freeEntry: da(e.freeEntryRaw, 'freeEntry', () => true), booking: da(e.bookingRaw, 'booking'), capacity: da(e.capacityRaw, 'capacity', r => +(r.match(/\d+/)?.[0]) || null) });
+        menu: da(e.menuRaw, 'menu'), price: da(e.priceRaw, 'price', prezzo), freeEntry: da(e.freeEntryRaw, 'freeEntry', () => true), booking: da(e.bookingRaw, 'booking'), capacity: da(e.capacityRaw, 'capacity', r => +(r.match(/\d+/)?.[0]) || null) });
       for (const k of LISTE) o[k] = [...new Set(e[k])].map(x => da(x, k)).filter(pieno);
       return o;
     });
-    return { schemaVersion: '1.0.0', posterId, image: { sha256: immagine.sha256, width: immagine.width, height: immagine.height, kind: 'photo', rightsCleared: false, mainImageBox: null }, rawOcr: { text: risultato.rawOcr.text, blocks }, events, logos: [], qrCodes: qr.map(q => ({ ...q, box: q.box })), runs: [risultato.run], corrections: [], confirmation: null,
+    return { schemaVersion: '1.0.1', posterId, image: { sha256: immagine.sha256, width: immagine.width, height: immagine.height, kind: 'photo', rightsCleared: false, mainImageBox: null }, rawOcr: { text: risultato.rawOcr.text, blocks }, events, logos: [], qrCodes: qr.map(q => ({ ...q, box: q.box })), runs: [risultato.run], corrections: [], confirmation: null,
       warnings: scartati.map(s => ({ code: 'VALUE_NOT_ON_POSTER', level: 'info', field: s.nome, message: `Valore scartato perché non è sulla locandina: «${s.raw}».` })) };
   }
 
@@ -63,10 +63,40 @@ const Regole = (() => {
 
   const VUOTE = new Set('festa feste sagra della delle dello degli del dei di da in e il la lo le un al san santo santa edizione mostra storica'.split(' '));
   const parole = s => new Set(plain(s).split(/[^\p{L}\p{N}]+/u).filter(w => w.length > 3 && !VUOTE.has(w)));
-  function duplicati(e, catalogo) {
-    if (!e.city.value || !e.title.value) return []; const c = plain(e.city.value), t = parole(e.title.value), inizio = e.startDate.value, out = [];
-    for (const [d, nome, feste] of catalogo) { const n = plain(nome); if (n !== c && !n.split(/[^\p{L}]+/u).includes(c)) continue; for (const [f, titolo, , date] of feste) { const u = parole(titolo), com = [...t].filter(x => u.has(x)).length, s = com / Math.max(1, Math.min(t.size, u.size)), stessa = !!inizio && date.some(([a, b]) => inizio >= a && inizio <= (b || a)), score = Math.min(1, s * .75 + (stessa ? .25 : 0)); if (com && score >= .5) out.push({ eventId: `festa-${d}-${f}`, score: +score.toFixed(2), decision: null, titolo, luogo: nome, stessa }); } }
-    return out.sort((a, b) => b.score - a.score).slice(0, 1);
+  // Una parola letta male resta la stessa parola: «Palenta» vale «Polenta».
+  const scarto = (a, b) => { let r = Array.from({ length: b.length + 1 }, (_, i) => i); for (let i = 1; i <= a.length; i++) { const q = [i]; for (let j = 1; j <= b.length; j++) q[j] = Math.min(r[j] + 1, q[j - 1] + 1, r[j - 1] + (a[i - 1] !== b[j - 1])); r = q; } return r[b.length]; };
+  const vicine = (a, b) => a === b || Math.min(a.length, b.length) > 5 && Math.abs(a.length - b.length) < 2 && scarto(a, b) <= (Math.min(a.length, b.length) > 8 ? 2 : 1);
+  /* Cerca la festa nel catalogo. Prima nel titolo letto, poi in tutto il testo della locandina.
+     certa: comune riconosciuto, tutte le parole proprie della festa presenti nel titolo (oppure nel testo, con la data che coincide) e nessun'altra festa altrettanto simile.
+     Solo le certe si collegano da sole; per le altre decide una persona. */
+  function duplicati(e, catalogo, testo = '') {
+    const tutto = plain(testo), frasi = ' ' + tutto.replace(/[^\p{L}\p{N}]+/gu, ' ') + ' ', citta = e.city.value ? plain(e.city.value) : '', letto = parole(e.title.value || ''), nelTesto = [...parole(tutto)], inizio = e.startDate.value, out = [];
+    if (!citta && !tutto) return [];
+    for (const [d, nome, feste] of catalogo) {
+      const n = plain(nome), luogo = n.replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+      // Senza un comune letto vale il nome del paese scritto per intero, se non è una parola troppo corta.
+      if (citta ? n !== citta && !n.split(/[^\p{L}]+/u).includes(citta) : luogo.length < 6 || !frasi.includes(` ${luogo} `)) continue;
+      // «Bassano» non basta per Bassano in Teverina: un nome incompleto porta a una domanda, mai a un aggancio da solo.
+      const paese = parole(nome), intero = !citta || n === citta || n.split(/\s*[/,(]\s*/).includes(citta);
+      for (const [f, titolo, , date] of feste) {
+        const u = [...parole(titolo)], proprie = u.filter(x => !paese.has(x)), com = u.filter(x => [...letto].some(y => vicine(x, y))).length, stessa = !!inizio && date.some(([a, b]) => inizio >= a && inizio <= (b || a));
+        const nelTitolo = proprie.length > 0 && proprie.every(x => [...letto].some(y => vicine(x, y))), ovunque = proprie.length > 0 && proprie.every(x => nelTesto.some(y => vicine(x, y)));
+        const score = Math.min(1, Math.max(com / Math.max(1, Math.min(letto.size, u.length)), ovunque ? .5 : 0) * .75 + (stessa ? .25 : 0)), estranee = [...letto].filter(y => !paese.has(y) && !u.some(x => vicine(x, y))).length;
+        if ((com && score >= .5) || (ovunque && stessa)) out.push({ eventId: `festa-${d}-${f}`, score: +score.toFixed(2), decision: null, titolo, luogo: nome, stessa, certa: intero && (nelTitolo && estranee < 3 || ovunque && stessa) });
+      }
+    }
+    out.sort((a, b) => b.certa - a.certa || b.score - a.score); if (out[1]?.certa && out[1].score === out[0].score) out[0].certa = false;
+    return out.slice(0, 1);
+  }
+  // Le feste inserite da BORGOVIA nell'archivio di prova entrano nel confronto come quelle del catalogo.
+  function conArchivio(catalogo, righe = []) {
+    const c = catalogo.map(([d, n, f]) => [d, n, f.map(x => [x[0], x[1], x[2], [...x[3]]])]);
+    for (const q of righe) {
+      const ed = [q.da, q.a || q.da, { id: q.id, stato: 'confermata', luogo: q.luogo || '', ora: q.ora || '', tappa: '', fonte: q.fonte_nome, visto: q.visto, url: q.fonte_url }];
+      let f; for (const [d, , feste] of c) if ((f = feste.find(x => `festa-${d}-${x[0]}` === q.festa))) break;
+      if (f) f[3].push(ed); else c.push(['archivio', q.comune, [[q.festa.replace(/^festa-archivio-/, ''), q.titolo, q.tipo, [ed]]]]);
+    }
+    return c;
   }
   const TIT = new Map();
   // Geocodifica separata: legge la città già estratta e propone. Non scrive mai nei campi letti.
@@ -80,6 +110,7 @@ const Regole = (() => {
   // Ricalcola tutti gli avvisi. Si richiama dopo ogni correzione: nessun avviso resta appeso.
   function valuta(r, { oggi, catalogo = [] }) {
     for (const e of r.events) {
+      e.menu ??= vuoto(); // le bozze salvate prima della versione 1.0.1 non lo hanno
       const w = [], a = (code, level, field, message) => w.push({ code, level, field, message }), figli = r.events.filter(x => x.parentId === e.id), geo = geocodifica(e);
       if (!e.title.value) a('MISSING_TITLE', 'block', 'title', 'Manca il titolo.');
       const conData = e.startDate.value || e.recurrences.some(q => q.dates.length) || figli.some(x => x.startDate.value);
@@ -96,7 +127,7 @@ const Regole = (() => {
       else if (e.relation === 'root' && e.title.value && !e.categories.length) a('OUT_OF_SCOPE', 'confirm', 'eventType', e.eventType.value ? `Tipo letto: ${e.eventType.value}. Fa parte di una festa o di una tradizione locale?` : 'Il tipo di evento non è chiaro. È una festa o una tradizione locale?');
       for (const k of CAMPI) { if (e[k].state === 'conflict') a('ENGINE_CONFLICT', 'confirm', k, 'Le due letture non coincidono. Quale valore è sulla locandina?'); else if (e[k].state === 'uncertain') a('LOW_CONFIDENCE', 'info', k, 'Lettura incerta.'); }
       if (e.phones.some(p => /^(?:\+?39)?3\d{8,9}$/.test((p.value || '').replace(/\D/g, '')))) a('PERSONAL_CONTACT', 'info', 'phones', 'Numero di cellulare: resta nella bozza e non viene proposto per la pagina.');
-      if (e.relation === 'root') { const prima = e.duplicates; e.duplicates = duplicati(e, catalogo).map(d => { TIT.set(d.eventId, { titolo: d.titolo, luogo: d.luogo, stessa: d.stessa }); return { eventId: d.eventId, score: d.score, decision: prima.find(p => p.eventId === d.eventId)?.decision ?? null }; }); if (e.duplicates[0] && !e.duplicates[0].decision) a('POSSIBLE_DUPLICATE', 'confirm', 'title', `Nel catalogo c’è già «${TIT.get(e.duplicates[0].eventId).titolo}», ${TIT.get(e.duplicates[0].eventId).luogo}. È la stessa festa?`); }
+      if (e.relation === 'root') { const prima = e.duplicates; e.duplicates = duplicati(e, catalogo, r.rawOcr.text).map(d => { TIT.set(d.eventId, { titolo: d.titolo, luogo: d.luogo, stessa: d.stessa }); return { eventId: d.eventId, score: d.score, decision: prima.find(p => p.eventId === d.eventId)?.decision ?? (d.certa ? 'same' : null) }; }); if (e.duplicates[0] && !e.duplicates[0].decision) a('POSSIBLE_DUPLICATE', 'confirm', 'title', `Nel catalogo c’è già «${TIT.get(e.duplicates[0].eventId).titolo}», ${TIT.get(e.duplicates[0].eventId).luogo}. È la stessa festa?`); }
       e.warnings = w; e.status = w.some(x => x.level === 'block') ? 'blocked' : r.confirmation ? 'confirmed' : 'draft';
     }
     const resta = r.warnings.filter(x => x.code === 'VALUE_NOT_ON_POSTER'); r.warnings = [...resta, { code: 'RIGHTS_NOT_CLEARED', level: 'info', field: null, message: 'L’immagine della locandina resta fuori dalla pagina finché chi l’ha creata non la autorizza.' }]; if (r.events.length > 1) r.warnings.push({ code: 'MULTIPLE_EVENTS', level: 'info', field: null, message: `${r.events.length} appuntamenti nella stessa locandina: bozze collegate, una sola pagina.` });
@@ -115,6 +146,18 @@ const Regole = (() => {
     // Una festa a tappe ha più date nello stesso anno: una data in più non smentisce le altre.
     const anno = ed.filter(x => x.da.slice(0, 4) === carta.slice(0, 4)); if (anno.length === 1 && !anno[0].tappa) return { ...base, caso: anno[0].stato === 'annullata' ? 'annullata' : 'diversa', campo, carta, ora: anno[0] };
     return { ...base, caso: 'nuova', campo, carta, ora: null };
+  }
+
+  /* Il passo successivo dopo la lettura, uguale nel telefono e sul server. Chi fotografa non compila: al massimo risponde a una domanda.
+     presente: la festa c'è già. novita: c'è già, ma la carta porta una data diversa. nuova: non c'è. domanda: manca un solo dato per volta. passata, fuori, illeggibile: qui ci si ferma. */
+  const PRIMA = ['POSSIBLE_DUPLICATE', 'MISSING_YEAR', 'MISSING_DATE', 'MISSING_PLACE', 'GEOCODE_AMBIGUOUS', 'MISSING_TITLE', 'WEEKDAY_MISMATCH', 'END_BEFORE_START', 'AMBIGUOUS_RECURRENCE', 'ENGINE_CONFLICT', 'OUT_OF_SCOPE'];
+  function percorso(r, catalogo, oggi) {
+    const e = r.events[0], w = e.warnings, d = e.duplicates[0], ha = c => w.find(x => x.code === c);
+    if (d?.decision === 'same') { const v = viva(e, catalogo, oggi); return { passo: v && ['nuova', 'diversa'].includes(v.caso) ? 'novita' : 'presente', viva: v }; }
+    if (!e.title.value && !e.startDate.raw && !e.recurrences.length || [e.title.value, e.city.value, e.startDate.raw || e.recurrences.length].filter(Boolean).length < 2) return { passo: 'illeggibile' };
+    if (ha('POSSIBLE_DUPLICATE')) return { passo: 'domanda', domanda: ha('POSSIBLE_DUPLICATE') };
+    if (ha('PAST_DATE')) return { passo: 'passata' }; if (w.some(x => x.code === 'OUT_OF_SCOPE' && x.level === 'block')) return { passo: 'fuori' };
+    const q = PRIMA.map(ha).find(x => x && x.level !== 'info'); return q ? { passo: 'domanda', domanda: q } : { passo: 'nuova' };
   }
 
   const aperti = r => r.events.flatMap(e => e.warnings.filter(w => w.level !== 'info').map(w => ({ ...w, evento: e.id })));
@@ -139,6 +182,6 @@ const Regole = (() => {
       for (const x of s.allOf || []) go(v, x, p, E); if (s.anyOf && !s.anyOf.some(x => ok(v, x))) no('nessuna forma valida'); if (s.not && ok(v, s.not)) no('forma vietata'); if (s.if) { const r = ok(v, s.if) ? s.then : s.else; if (r) go(v, r, p, E); } };
     const ok = (v, s) => { const E = []; go(v, s, '', E); return !E.length; }; go(dato, schema, '', err); return err;
   }
-  return { CAMPI, LISTE, FUORI, DENTRO, SOGLIA, scheda, valuta, serveVerifica, confronta, aperti, esito, impronta, pubblicabile, viva, valida, giorni, anniPossibili, prezzo, vuoto, trovato: id => TIT.get(id), CATEGORIE };
+  return { CAMPI, LISTE, FUORI, DENTRO, SOGLIA, scheda, valuta, serveVerifica, confronta, aperti, esito, impronta, pubblicabile, viva, percorso, conArchivio, valida, giorni, anniPossibili, prezzo, vuoto, trovato: id => TIT.get(id), CATEGORIE };
 })();
 if (typeof module !== 'undefined') module.exports = Regole;

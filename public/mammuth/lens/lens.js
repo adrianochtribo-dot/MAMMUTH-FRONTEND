@@ -1,42 +1,57 @@
 /* MAMMUTH Lens: dalla foto di una locandina a una scheda confermata da una persona, da mandare a Mammuth.
-   Due flussi: manuale, una foto alla volta; automatico, più foto lette e divise da sole. In nessuno dei due parte qualcosa senza conferma. */
+   Chi fotografa non compila: Lens legge, BORGOVIA cerca la festa nel catalogo e fa al massimo una domanda per volta. La scheda completa resta a un tocco.
+   Con il motore di prova attivo (/api/borgovia) la lettura e la verifica della fonte avvengono sul server; senza, tutto resta nel dispositivo. */
 const Lens = (() => {
+  let motore = null;
   let radice, main, foglio, avviso, file, numero;
   const $ = s => radice.querySelector(s), esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), plain = Lettura.plain;
   const P = { taglia: 'M7 3v14h14M3 7h14v14',  ok: 'M5 12.500l4.500 4.500L19 7', '!': 'M12 7v6M12 17v.01M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z', x: 'M8.500 8.500l7 7M15.500 8.500l-7 7M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z', mat: 'M4 20l1-4L16 5l3 3L8 19zM14 7l3 3', foto: 'M4 8h3l2-3h6l2 3h3v11H4zM12 10a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7z', giro: 'M19 12a7 7 0 1 1-2.500-5.400M17 3v4h-4', fuori: 'M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5' };
   const ico = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`;
-  const NOMI = { title: 'Titolo', subtitle: 'Sottotitolo', description: 'Programma e descrizione', eventType: 'Tipo di evento', startDate: 'Data di inizio', startTime: 'Ora di inizio', endDate: 'Data di fine', endTime: 'Ora di fine', recurrences: 'Giorni e orari di apertura', venue: 'Luogo', addressRaw: 'Indirizzo', city: 'Città', province: 'Provincia', postalCode: 'CAP', organizers: 'Organizzatori', supporters: 'Sostenitori', people: 'Persone', price: 'Prezzo', freeEntry: 'Ingresso libero', booking: 'Prenotazione', capacity: 'Capienza', phones: 'Telefono', emails: 'Email', websites: 'Sito', socials: 'Social' };
+  const NOMI = { title: 'Titolo', subtitle: 'Sottotitolo', description: 'Programma e descrizione', eventType: 'Tipo di evento', startDate: 'Data di inizio', startTime: 'Ora di inizio', endDate: 'Data di fine', endTime: 'Ora di fine', recurrences: 'Giorni e orari di apertura', venue: 'Luogo', addressRaw: 'Indirizzo', city: 'Città', province: 'Provincia', postalCode: 'CAP', organizers: 'Organizzatori', supporters: 'Sostenitori', people: 'Persone', price: 'Prezzo', freeEntry: 'Ingresso libero', booking: 'Prenotazione', menu: 'Menu', capacity: 'Capienza', phones: 'Telefono', emails: 'Email', websites: 'Sito', socials: 'Social' };
   const CH = 'mammuth-lens-bozze', AP = 'mammuth-lens-aperta', oggi = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
-  const FOTO = 12, ST = 'mammuth-lens-flusso';
+  const FOTO = 12, API = '/api/borgovia';
   // S è la scheda aperta, coda sono le foto del flusso automatico.
-  let S = null, coda = null, modo = 'manuale', turno = 0, corre = 0, catalogo = [], schema = null, timer;
+  let S = null, coda = null, turno = 0, corre = 0, catalogo = [], schema = null, timer;
   const mem = { leggi: (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, scrivi: (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } } };
   const avvisa = t => { clearTimeout(timer); avviso.textContent = t; timer = setTimeout(() => avviso.textContent = '', 5200); };
   const json = async u => { const r = await fetch(u); if (!r.ok) throw Error(u); return r.json(); };
   // Si riprova a ogni lettura finché non arrivano: una rete caduta non blocca la pagina.
-  let dati; const pronti = () => dati ??= Promise.all([json('/mammuth/geo/punti.json'), json('/mammuth/lens/catalogo.json'), json('/mammuth/lens/schema.json')]).then(([c, k, s]) => { Lettura.comuni(c.it); catalogo = k; schema = s; }).catch(e => { dati = null; throw e; });
+  let dati; const pronti = () => dati ??= Promise.all([json('/mammuth/geo/punti.json'), json('/mammuth/lens/catalogo.json'), json('/mammuth/lens/schema.json')]).then(([c, k, s]) => { Lettura.comuni(c.it); catalogo = Regole.conArchivio(k, motore?.feste); schema = s; }).catch(e => { dati = null; throw e; });
   const giorno = d => new Date(d + 'T12:00Z').toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 
   const corta = d => new Date(d + 'T12:00Z').toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
   const quando = e => e.startDate.value ? corta(e.startDate.value) + (e.startTime.value ? ', ore ' + e.startTime.value : '') : e.recurrences[0]?.dates.length ? `${e.recurrences[0].dates.length} giorni, dal ${corta(e.recurrences[0].dates[0])}` : e.startDate.raw ? e.startDate.raw + ', anno da scegliere' : 'Data non trovata';
   const dove = e => [e.venue.value || e.addressRaw.value, e.city.value].filter(Boolean).join(', ') || 'Luogo non trovato';
-  const schermo = (nome, titolo) => { if (nome !== 'camera') Scatto.ferma(); main.onclick = null; document.querySelectorAll('header,.piede').forEach(x => x.inert = nome === 'camera'); radice.dataset.schermo = nome; document.body.toggleAttribute('data-lens', ['scheda', 'coda', 'camera', 'riquadri'].includes(nome)); document.title = titolo + ' | Mammuth'; };
+  const schermo = (nome, titolo) => { if (nome !== 'camera') Scatto.ferma(); main.onclick = null; document.querySelectorAll('header,.piede').forEach(x => x.inert = nome === 'camera'); radice.dataset.schermo = nome; document.body.toggleAttribute('data-lens', ['scheda', 'coda', 'camera', 'riquadri', 'esito'].includes(nome)); document.title = titolo + ' | Mammuth'; };
   // Il tasto Indietro del telefono esce dalla scheda, non dalla pagina.
   const passo = () => { if (!history.state?.lens) history.pushState({ lens: 1 }, ''); };
 
   /* Inizio */
   function inizio() {
-    turno++; S = null; coda = null; schermo('inizio', 'Scansiona locandina'); const b = mem.leggi(CH, []), ap = mem.leggi(AP, null), voce = (v, t, d) => `<label for="m-${v}"><input type="radio" name="modo" id="m-${v}" value="${v}" ${modo === v ? 'checked' : ''}>${t}<small>${d}</small></label>`;
-    main.innerHTML = `<div class="wrap"><section class="apre"><h1>Scansiona locandina</h1><p class="lead">Fotografa il manifesto di una sagra o di una festa. Mammuth lo legge sul tuo dispositivo, tu confermi. Va bene anche una bacheca con più manifesti.</p><fieldset class="modi"><legend>Come vuoi procedere?</legend>${voce('manuale', 'Una alla volta', 'Controlli la scheda accanto alla locandina.')}${voce('automatico', 'Più foto insieme', `Fino a ${FOTO}. Le legge da solo e ti mostra quali sono pronte e quali da controllare.`)}</fieldset><div class="row">${Scatto.cePossibile() ? `<button class="btn" data-a="fotocamera">${ico('foto')}Apri la fotocamera</button>` : ''}<button class="btn ${Scatto.cePossibile() ? 'alt' : ''}" data-a="scansiona"><span>${modo === 'automatico' ? 'Scegli le foto' : 'Scegli una foto'}</span></button></div>${ap ? '<button class="link" data-a="riprendi">Riprendi la scheda lasciata aperta</button>' : ''}<p class="small soft">La foto non lascia il dispositivo. La prima lettura scarica circa 4 MB. Niente viene inviato senza la tua conferma.</p></section>
+    turno++; S = null; coda = null; schermo('inizio', 'Scansiona locandina'); const b = mem.leggi(CH, []), ap = mem.leggi(AP, null), cam = Scatto.cePossibile();
+    main.innerHTML = `<div class="wrap"><section class="apre"><h1>Scansiona locandina</h1><p class="lead">Fotografala. Mammuth la legge e cerca la festa nel catalogo: se c’è te la apre, se manca la prepara.</p><p class="soft">Non devi compilare niente. Se un dato non si legge, ti chiede solo quello.</p><div class="row">${cam ? `<button class="btn" data-a="fotocamera">${ico('foto')}Apri la fotocamera</button>` : ''}<button class="btn ${cam ? 'alt' : ''}" data-a="scansiona">Scegli dalle foto</button></div>${cam ? '<button class="link" data-a="fotocamera" data-v="molte">Fotografa più manifesti, uno dopo l’altro</button>' : ''}<p class="small soft motore" ${motore?.attivo ? '' : 'hidden'}>Motore di prova attivo: la foto viene letta da Mistral, un servizio esterno in Europa, e non viene conservata da Mammuth.</p>${ap ? '<button class="link" data-a="riprendi">Riprendi la scheda lasciata aperta</button>' : ''}<p class="small soft resta" ${motore?.attivo ? 'hidden' : ''}>La foto non lascia il dispositivo. La prima lettura scarica circa 4 MB. Niente viene inviato senza la tua conferma.</p></section>
       ${b.length ? `<section class="blocco"><h2>Bozze su questo dispositivo</h2><ul class="elenco">${b.map((x, i) => `<li>${x.vista ? `<img src="${esc(x.vista)}" alt="">` : ''}<div><b>${esc(nomeDi(x.r))}</b><span class="soft">${STATI[Regole.esito(x.r)][0]}</span></div><div class="fa"><button class="link" data-a="apri" data-i="${i}" aria-label="Apri ${esc(nomeDi(x.r))}">Apri</button><button class="link" data-a="elimina" data-i="${i}" aria-label="Elimina ${esc(nomeDi(x.r))}">Elimina</button></div></li>`).join('')}</ul></section>` : ''}</div>`;
     scrollTo(0, 0);
   }
   const nomeDi = r => r.events[0].title.value || 'Senza titolo', STATI = { pronta: ['Pronta da confermare', 'ok', 'ok'], controlla: ['Da controllare', 'ambra', '!'], bloccata: ['Bloccata', 'rosso', 'x'], confermata: ['Confermata', 'ok', 'ok'] };
 
+  /* Motore di prova. Se non c'è, o non risponde, si legge nel dispositivo. */
+  async function chiedi(corpo) {
+    try { const r = await fetch(API, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(corpo), signal: AbortSignal.timeout(58000) }); if (!r.ok) return null; const s = await r.json(); if (s.riga) catalogo = Regole.conArchivio(catalogo, [s.riga]); return s; } catch { return null; }
+  }
+  // Dopo una risposta la verifica riparte dalla stessa lettura: la foto non si rimanda.
+  async function prosegui() {
+    const x = S; if (Regole.percorso(x.r, catalogo, oggi()).passo === 'domanda') return mostra();
+    schermo('lettura', 'Cerco la fonte'); main.innerHTML = '<div class="wrap legge"><h1 class="segno" role="status">Cerco la fonte ufficiale</h1><progress max="1" aria-label="Ricerca della fonte"></progress><button class="btn alt" data-a="esci">Annulla</button></div>'; const io = ++turno, e = x.r.events[0];
+    const s = await chiedi({ lettura: x.r.posterId, risposte: { titolo: e.title.value, data: e.startDate.value, fine: e.endDate.value, comune: e.city.value, provincia: e.province.value, tradizione: e.categories[0] === Regole.DENTRO, stessa: e.duplicates[0]?.decision ?? null } });
+    if (io !== turno) return; if (s) x.server = s; else avvisa('Il motore di prova non risponde.'); mostra(true);
+  }
   /* Lettura: la stessa per i due flussi */
   async function leggiFoto(sorgente, giri, { fermo, vista, avanza }) {
     let img; try { [img] = await Promise.all([Motori.prepara(sorgente, giri), pronti()]); } catch (e) { throw String(e.message) === 'immagine' ? ['Questa foto non si apre', 'Prova con un’immagine JPEG o PNG. I PDF non si possono ancora leggere.'] : ['Non riesco a caricare i dati di lettura', 'Controlla la connessione e riprova.']; }
-    if (fermo()) return null; vista(img.vista); let ris, ko = null, fase = 0, prima = 0; const t0 = Date.now();
+    if (fermo()) return null; vista(img.vista);
+    if (motore?.attivo) { const s = await chiedi({ immagine: img.vista, larghezza: img.width, altezza: img.height }); if (fermo()) return null; if (s) return { r: s.scheda, server: s, vista: img.vista, giri, ev: s.scheda.events[0].id, sel: null, edit: null, aperto: Date.now(), apertoIso: new Date().toISOString(), muta: !s.scheda.rawOcr.blocks.length }; avvisa('Il motore di prova non risponde: leggo sul dispositivo.'); }
+    let ris, ko = null, fase = 0, prima = 0; const t0 = Date.now();
     try { ris = await Motori.tesseract.extractPoster(img, { onProgress: p => { if (fermo()) return; if (p < prima - .5) fase = 1; prima = p; avanza(Math.min(.98, (fase + p) / 2)); } }); } catch { ko = 'lettura non riuscita'; }
     if (fermo()) return null; if (ko) { ris = Motori.risultato(Motori.tesseract, { text: '', blocks: [] }, { events: [], logos: [] }, new Date(t0).toISOString(), Date.now() - t0); ris.run.error = ko; }
     const qr = await Motori.qr(img.vista), r = Regole.scheda({ risultato: ris, immagine: img, qr, posterId: 'p-' + (img.sha256 || Date.now().toString(16)).slice(0, 12) }); if (fermo()) return null;
@@ -45,10 +60,10 @@ const Lens = (() => {
   /* Prima della lettura: fotocamera e riquadri */
   // Le foto già ritagliate, o dichiarate intere dalla persona, non si controllano due volte.
   const intere = new WeakSet(), posto = () => FOTO - (coda?.length || 0); let prese = [];
-  function fotocamera() {
-    const molte = modo === 'automatico' || !!coda; prese = []; passo(); schermo('camera', 'Fotocamera');
+  function fotocamera(piu) {
+    const molte = piu || !!coda; prese = []; passo(); schermo('camera', 'Fotocamera');
     Scatto.camera(main, { molte, massimo: molte ? posto() : 1, scatta: (f, ultima) => { if (!molte) return prendi([f]); prese.push(f); if (ultima) avviaCoda(prese.splice(0)); }, chiudi: () => prese.length ? avviaCoda(prese.splice(0)) : A.esci(), galleria: () => { indietro(); A.scansiona(); },
-      nega: k => errore(k === 'negata' ? ['La fotocamera è bloccata', 'Consentila nelle impostazioni del browser per questo sito, oppure scegli una foto già scattata.'] : k === 'persa' ? ['La fotocamera si è chiusa', 'Riaprila, oppure scegli una foto già scattata.'] : ['Nessuna fotocamera disponibile', 'Scegli una foto già scattata.'], fotocamera) });
+      nega: k => errore(k === 'negata' ? ['La fotocamera è bloccata', 'Consentila nelle impostazioni del browser per questo sito, oppure scegli una foto già scattata.'] : k === 'persa' ? ['La fotocamera si è chiusa', 'Riaprila, oppure scegli una foto già scattata.'] : ['Nessuna fotocamera disponibile', 'Scegli una foto già scattata.'], () => fotocamera(piu)) });
   }
   // Una foto sola: si divide se contiene più manifesti, altrimenti si legge subito.
   async function guarda(f) {
@@ -65,8 +80,7 @@ const Lens = (() => {
     main.innerHTML = `<div class="wrap legge"><img alt="Locandina in lettura" hidden><h1 class="segno" role="status">Leggo la locandina</h1><progress max="1" aria-label="Avanzamento della lettura"></progress><button class="btn alt" data-a="esci">Annulla</button></div>`; scrollTo(0, 0);
     try {
       const x = await leggiFoto(sorgente, giri, { fermo, vista: v => { const f = $('.legge img'); f.src = v; f.hidden = false; }, avanza: v => { const b = $('progress'); if (b) b.value = v; } }); if (!x) return;
-      S = x; sorg = sorgente; ultima = ''; if (dallaCoda) { S.voce = dallaCoda; coda.find(q => q.id === dallaCoda).s = S; } S.sel = primo(); ricalcola(); scheda(true);
-      if (S.muta) avvisa(S.r.runs[0].error ? 'La lettura non è riuscita. Puoi riprovare o compilare la scheda a mano.' : 'Non ho trovato testo leggibile. Prova a ruotare la foto o a scattarla più da vicino.');
+      S = x; sorg = sorgente; ultima = ''; if (dallaCoda) { S.voce = dallaCoda; coda.find(q => q.id === dallaCoda).s = S; } S.rapida = true; S.sel = null; ricalcola(); mostra(true);
     } catch (e) { if (!fermo()) errore(Array.isArray(e) ? e : ['La lettura si è interrotta', 'Riprova con la stessa foto.'], () => leggi(sorgente, giri)); }
   }
   let sorg = null, ultima = '', prendi = () => {};
@@ -120,6 +134,32 @@ const Lens = (() => {
     if (k === 'eventType') { const c = Regole.CATEGORIE[plain(e[k].value || '')]; e.categories = c ? [c] : []; } annulla();
   }
 
+  /* Esito: la schermata dopo la foto. Dice che cosa ha trovato, oppure fa una sola domanda. */
+  const mostra = nuova => S.rapida ? risposta(nuova) : scheda(nuova);
+  const ritaglio = (e, k) => { const l = zone(e, k); if (!l.length) return ''; const x0 = Math.min(...l.map(b => b.x)), y0 = Math.min(...l.map(b => b.y)), z = { x: x0, y: y0, w: Math.max(...l.map(b => b.x + b.w)) - x0, h: Math.max(...l.map(b => b.y + b.h)) - y0 }, m = .02, x = Math.max(0, z.x - m), y = Math.max(0, z.y - m), w = Math.min(1 - x, z.w + 2 * m), h = Math.min(1 - y, z.h + 2 * m), R = S.r.image; return `<div class="ritaglio" style="aspect-ratio:${w * R.width}/${h * R.height}"><img src="${esc(S.vista)}" alt="La parte della locandina con questo dato" style="width:${100 / w}%;left:${-x / w * 100}%;top:${-y / h * 100}%"></div>`; };
+  const schedina = (e, ferma) => `<dl class="schedina">${[['title', nomeDi(S.r)], [e.startDate.raw || !e.recurrences.length ? 'startDate' : 'recurrences', quando(e) + (e.endDate.value && e.endDate.value !== e.startDate.value ? ', fino a ' + corta(e.endDate.value) : '')], ['city', dove(e)]].map(([k, v]) => `<div><dt>${{ title: 'Festa', city: 'Dove' }[k] || 'Quando'}</dt><dd>${esc(v)}${e[k]?.state === 'uncertain' ? `<span class="dubbio">${ico('!')}Lettura incerta</span>` : ''}</dd>${ferma ? '' : `<dd><button class="link" data-a="modifica" data-c="${k}" aria-label="Correggi ${NOMI[k].toLowerCase()}">Correggi</button></dd>`}</div>`).join('')}</dl>`;
+  function risposta(nuova) {
+    const r = S.r, e = S.ev && ev() === r.events[0] ? ev() : (S.ev = r.events[0].id, ev()), { passo: p, viva: v, domanda: q } = Regole.percorso(r, catalogo, oggi()), y = scrollY, srv = S.server, d = e.duplicates[0], cat = d && Regole.trovato(d.eventId), festa = d && `/scheda/${d.eventId}`;
+    const altra = '<button class="btn alt" data-a="scansiona">Scegli un’altra foto</button>', wapp = t => `<a class="btn alt" href="${esc(invito())}" target="_blank" rel="noopener">${t}</a>`; let h, sotto = '', corpo = '', tasti = '', segno = ['ok', 'ok'];
+    if (S.edit) { h = NOMI[S.edit]; segno = null; corpo = ritaglio(e, S.edit) + `<div class="dato scelto" data-campo="${S.edit}">${modulo(e, S.edit)}</div>`; }
+    else if (srv?.esito === 'inserita') { h = 'Inserita da BORGOVIA'; sotto = 'Titolo, data e luogo coincidono con la fonte ufficiale. È nell’archivio di prova, non ancora nell’app pubblica.' + (srv.aggiunte?.length ? ' ' + dettagli(srv.aggiunte) : ''); corpo = schedina(e, true) + `<a class="btn alt" href="${esc(srv.fonte.url)}" target="_blank" rel="noopener">Apri la fonte</a>`; tasti = altra; }
+    else if (S.muta || p === 'illeggibile') { h = 'Non riesco a leggerla'; segno = ['!', 'ambra']; sotto = r.runs[0].error ? 'La lettura si è interrotta. Riprova con la stessa foto o con un’altra.' : 'Riempi lo schermo con il manifesto, evita i riflessi e tieni fermo il telefono.'; tasti = `${Scatto.cePossibile() ? `<button class="btn" data-a="fotocamera">${ico('foto')}Rifai la foto</button>` : ''}${altra}${wapp('Manda la foto su WhatsApp')}`; }
+    else if (p === 'domanda') { segno = null; h = q.code === 'POSSIBLE_DUPLICATE' ? 'È questa festa?' : { MISSING_YEAR: 'In quale anno?', MISSING_DATE: 'In che giorno si svolge?', MISSING_PLACE: 'In quale comune?', GEOCODE_AMBIGUOUS: 'In quale provincia?', MISSING_TITLE: 'Come si chiama la festa?', AMBIGUOUS_RECURRENCE: 'I giorni sono giusti?', OUT_OF_SCOPE: 'È una festa o una tradizione locale?' }[q.code] || 'Questo dato è giusto?'; corpo = ritaglio(e, q.field) + (q.code === 'POSSIBLE_DUPLICATE' ? `<p class="lead">${esc(cat.titolo)}, ${esc(cat.luogo)}</p>` : '') + `<div class="dato scelto" data-campo="${q.field}">${/^MISSING_(DATE|PLACE|TITLE)$/.test(q.code) ? modulo(e, q.field) : domande(e, q.field)}</div>`; }
+    else if (p === 'presente' || p === 'novita') {
+      h = p === 'presente' ? 'Questa festa c’è già' : 'C’è già, ma la data è nuova'; corpo = v ? pannello(v, e, true) : `<section class="viva"><p class="n">${esc(cat.luogo)}</p><h2>${esc(cat.titolo)}</h2><p class="small">La carta non riporta una data che si possa confrontare.</p><a class="btn" href="${esc(festa)}">Apri la festa</a></section>`;
+      if (srv?.esito === 'aggiornata') h = 'Data aggiornata da BORGOVIA', sotto = 'La fonte ufficiale conferma. BORGOVIA ha aggiunto la data all’archivio di prova.'; else if (p === 'novita') { sotto = srv ? PERCHE[srv.motivo] || 'In attesa di conferma.' : ''; tasti = '<button class="btn" data-a="manda">Manda la novità a Mammuth</button>'; }
+      if (srv?.aggiunte?.length) sotto = `${sotto} ${dettagli(srv.aggiunte)}`.trim();
+      tasti += '<button class="link" data-a="doppione" data-v="different">Non è questa festa</button>';
+    }
+    else if (p === 'passata') { h = 'Questa festa è già passata'; segno = ['x', 'rosso']; sotto = 'Non è nel catalogo e la data stampata è finita: non la aggiungo. Se la data è letta male, correggila.'; corpo = schedina(e); tasti = altra; }
+    else if (p === 'fuori') { h = 'Non entra nel catalogo'; segno = ['x', 'rosso']; sotto = 'Mammuth raccoglie sagre, feste e tradizioni.'; corpo = schedina(e); tasti = `<button class="btn alt" data-a="ambito" data-v="">Cambia risposta</button>${altra}`; }
+    else { h = 'Festa nuova per Mammuth'; sotto = srv ? PERCHE[srv.motivo] || 'In attesa di conferma.' : 'Non è nel catalogo. Se questi tre dati sono giusti, mandala: la redazione cerca la fonte e la inserisce.'; segno = srv ? ['!', 'ambra'] : segno; corpo = schedina(e); tasti = `<button class="btn" data-a="manda">${srv ? 'Manda alla redazione' : 'Manda a Mammuth'}</button>`; }
+    schermo('esito', h); main.innerHTML = `<div class="wrap esito"><button class="torna" data-a="esci">‹ ${S.voce ? 'Tutte le foto' : 'Scansiona locandina'}</button><div class="testa"><img src="${esc(S.vista)}" alt="La locandina fotografata"><div><h1 class="${segno ? 'segno ' + segno[1] : ''}" tabindex="-1">${segno ? ico(segno[0]) : ''}<span>${esc(h)}</span></h1>${sotto ? `<p>${esc(sotto)}</p>` : ''}</div></div>${corpo}${tasti ? `<div class="fine">${tasti}</div>` : ''}${S.muta ? '' : '<div class="altro"><button class="link" data-a="tutto">Vedi tutti i dati letti</button>' + (sorg ? '<button class="link" data-a="ruota">Ruota la foto e rileggi</button>' : '') + '</div>'}</div>`;
+    scrollTo({ top: nuova ? 0 : y, behavior: 'instant' }); const m = S.edit && main.querySelector('form.modulo :is(input,textarea,button)'); (m || $('h1')).focus({ preventScroll: true });
+  }
+  const dettagli = l => `Dalla locandina ho preso anche ${l.map(x => ({ orario: 'gli orari', luogo: 'il luogo', menu: 'il menu', prezzo: 'il prezzo', programma: 'il programma' })[x]).join(', ').replace(/, ([^,]*)$/, ' e $1')}: ${l.length > 1 || l[0] === 'orario' ? 'aspettano' : 'aspetta'} una conferma.`;
+  const PERCHE = { fonte_assente: 'Non ho trovato una pagina ufficiale che la confermi: resta in attesa, fuori dal catalogo.', non_coincide: 'La pagina ufficiale non riporta gli stessi dati: resta in attesa, fuori dal catalogo.', annullata: 'La pagina ufficiale parla di annullamento o rinvio: resta in attesa.', tetto: 'Il tetto di spesa del motore di prova è raggiunto: resta in attesa.', composta: 'La locandina annuncia più feste distinte: una persona le separa.', periodo: 'Il periodo è troppo lungo per una festa: una persona lo controlla.', cambio: 'Mammuth ha un’altra data per la stessa edizione: decide una persona.', stagione: 'La data è lontana dal periodo solito di questa festa: decide una persona.', dati: 'Mancano dati per cercare la fonte: resta in attesa.' };
+
   /* Scheda */
   const testo = (e, k) => {
     const f = e[k]; if (k === 'recurrences') return f.map(q => q.dates.length ? `${q.dates.length} giorni, dal ${giorno(q.dates[0])} al ${giorno(q.dates.at(-1))}` : 'Giorni da chiarire').join('\n');
@@ -137,11 +177,11 @@ const Lens = (() => {
   const breve = d => new Date(d + 'T12:00Z').toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
   const VIVA = { passata: v => v.ora ? 'La carta è vecchia, la festa no' : 'La carta è vecchia, la nuova data non c’è ancora', anno: () => 'La carta non dice l’anno, Mammuth sì', uguale: () => 'La carta e Mammuth coincidono', diversa: () => 'La carta e Mammuth non coincidono', annullata: () => 'Annullata dopo la stampa', nuova: () => 'La carta sa una data che a Mammuth manca' };
   const cambia = v => ['passata', 'diversa', 'annullata'].includes(v.caso), sopra = v => v.caso === 'annullata' ? 'Annullata' : v.caso === 'nuova' ? 'Nuova per Mammuth' : v.caso === 'uguale' ? 'Coincide' : !v.ora ? 'Edizione finita' : v.campo === 'startTime' ? `Mammuth: ore ${v.ora.ora}` : `${v.caso === 'passata' ? 'Prossima' : 'Mammuth'}: ${breve(v.ora.da)}`;
-  function pannello(v, e) {
+  function pannello(v, e, breveNota) {
     const o = v.ora, letta = v.campo === 'startTime' ? `ore ${e.startTime.value}` : v.carta && e.endDate.value > v.carta ? periodo({ da: v.carta, a: e.endDate.value }) : v.carta ? (e.recurrences.length && !e.startDate.value ? 'dal ' : '') + giorno(v.carta) : e.startDate.raw, barra = v.caso === 'passata' || v.caso === 'annullata';
     const adesso = v.caso === 'annullata' ? 'Annullata' : !o ? v.caso === 'nuova' ? 'Nessuna data per questa edizione' : 'In attesa del nuovo programma' : v.campo === 'startTime' ? `ore ${o.ora}` : periodo(o);
     const nota = { passata: o ? '' : 'La data nuova compare quando la annuncia una fonte locale.', anno: 'Scegli tu l’anno: Mammuth non lo scrive al posto tuo.', uguale: '', diversa: 'Una delle due è cambiata. Se il manifesto è più recente, conferma e manda la scheda: la redazione controlla.', annullata: '', nuova: 'Conferma e manda la scheda: dopo il controllo della fonte la data arriva a tutti.' }[v.caso];
-    return `<section class="viva ${v.caso}" aria-label="La carta e oggi"><p class="n">${esc(v.titolo)}</p><h2>${VIVA[v.caso](v)}</h2><dl><div><dt>Sulla carta</dt><dd>${barra ? `<s>${esc(letta)}</s>` : esc(letta)}</dd></div><div><dt>${v.caso === 'passata' ? 'Prossima edizione' : 'Su Mammuth'}</dt><dd><b>${esc(adesso)}</b>${o?.luogo && v.caso !== 'annullata' ? `<span>${esc(o.luogo)}</span>` : ''}</dd></div></dl>${o ? `<p class="small soft">${o.stato === 'confermata' ? 'Data confermata' : o.stato === 'annullata' ? 'Annullamento' : 'Data annunciata'}${o.fonte ? `. Fonte: ${esc(o.fonte)}` : ''}${o.visto ? `, controllata il ${breve(o.visto)}` : ''}.</p>` : ''}${nota ? `<p class="small">${nota}</p>` : ''}<a class="btn ${barra ? '' : 'alt'}" href="/scheda/${esc(v.pagina)}${o ? '#e-' + esc(o.id) : ''}">Apri la festa</a></section>`;
+    return `<section class="viva ${v.caso}" aria-label="La carta e oggi"><p class="n">${esc(v.titolo)}</p><h2>${VIVA[v.caso](v)}</h2><dl><div><dt>Sulla carta</dt><dd>${barra ? `<s>${esc(letta)}</s>` : esc(letta)}</dd></div><div><dt>${v.caso === 'passata' ? 'Prossima edizione' : 'Su Mammuth'}</dt><dd><b>${esc(adesso)}</b>${o?.luogo && v.caso !== 'annullata' ? `<span>${esc(o.luogo)}</span>` : ''}</dd></div></dl>${o ? `<p class="small soft">${o.stato === 'confermata' ? 'Data confermata' : o.stato === 'annullata' ? 'Annullamento' : 'Data annunciata'}${o.fonte ? `. Fonte: ${esc(o.fonte)}` : ''}${o.visto ? `, controllata il ${breve(o.visto)}` : ''}.</p>` : ''}${nota && !(breveNota && v.caso !== 'passata') ? `<p class="small">${nota}</p>` : ''}<a class="btn ${barra ? '' : 'alt'}" href="${esc(o?.url || `/scheda/${v.pagina}${o ? '#e-' + o.id : ''}`)}">${o?.url ? 'Apri la fonte' : 'Apri la festa'}</a></section>`;
   }
 
   function domande(e, k) {
@@ -157,7 +197,7 @@ const Lens = (() => {
       else if (w.code.startsWith('MISSING')) t = [b('Scrivi', 'modifica')]; else if (w.code === 'END_BEFORE_START') t = [b('Correggi', 'modifica')];
       else if (w.code === 'LOW_CONFIDENCE') t = [b('È giusto', 'conferma-campo'), b('Correggi', 'modifica')];
       o.push(`<div class="chiede"><p>${esc(w.message)}</p>${t.length ? `<div class="row">${t.join('')}</div>` : ''}</div>`); }
-    if (k === 'title' && e.duplicates[0]?.decision) { const d = e.duplicates[0], c = Regole.trovato(d.eventId); o.push(`<div class="chiede"><p>${d.decision === 'same' ? `Aggiornerà la pagina di «${esc(c?.titolo)}». Nessuna pagina nuova.` : 'Segnata come festa diversa da quella in catalogo.'}</p><div class="row">${b('Cambia risposta', 'doppione', '')}</div></div>`); }
+    if (k === 'title' && e.duplicates[0]?.decision) { const d = e.duplicates[0], c = Regole.trovato(d.eventId); o.push(`<div class="chiede"><p>${d.decision === 'same' ? `Aggiornerà la pagina di «${esc(c?.titolo)}». Nessuna pagina nuova.` : 'Segnata come festa diversa da quella in catalogo.'}</p><div class="row">${d.decision === 'same' ? b('Non è questa festa', 'doppione', 'different') : b('È la stessa festa', 'doppione', 'same')}</div></div>`); }
     return o.join('');
   }
   function modulo(e, k) {
@@ -196,7 +236,7 @@ const Lens = (() => {
   }
   function registro() {
     const r = S.r, err = schema ? Regole.valida(r, schema) : [], n = r.corrections.length;
-    return r.runs.map(x => `<dl class="reg"><dt>Lettura</dt><dd>Sul dispositivo, con ${esc(x.model)}</dd><dt>Tempo</dt><dd>${(x.durationMs / 1000).toLocaleString('it-IT', { maximumFractionDigits: 1 })} secondi</dd><dt>Costo</dt><dd>0 €</dd>${x.error ? `<dt>Errore</dt><dd>${esc(x.error)}</dd>` : ''}</dl>`).join('') +
+    return r.runs.map(x => `<dl class="reg"><dt>Lettura</dt><dd>${x.provider === 'mistral' ? 'Motore di prova, con' : 'Sul dispositivo, con'} ${esc(x.model)}</dd><dt>Tempo</dt><dd>${(x.durationMs / 1000).toLocaleString('it-IT', { maximumFractionDigits: 1 })} secondi</dd><dt>Costo</dt><dd>${x.cost.amount ? `circa ${x.cost.amount.toLocaleString('it-IT')} dollari` : '0 €'}</dd>${x.error ? `<dt>Errore</dt><dd>${esc(x.error)}</dd>` : ''}</dl>`).join('') +
       `<dl class="reg"><dt>Schema</dt><dd>${esc(r.schemaVersion)}, ${err.length ? 'forma da correggere: ' + esc(err[0]) : 'forma valida'}</dd><dt>Correzioni</dt><dd>${n}</dd>${r.qrCodes.length ? `<dt>QR</dt><dd>${r.qrCodes.map(q => esc(q.payload)).join('<br>')}</dd>` : ''}</dl>${r.warnings.map(w => `<p class="small soft">${esc(w.message)}</p>`).join('')}<details id="d-testo"><summary>Testo grezzo</summary><div class="dentro"><pre>${esc(r.rawOcr.text || 'Nessun testo letto')}</pre></div></details><button class="btn alt" data-a="copia">Copia scheda e correzioni (JSON)</button>`;
   }
 
@@ -234,19 +274,21 @@ const Lens = (() => {
     const b = mem.leggi(CH, []).filter(y => y.r.posterId !== x.r.posterId); b.unshift({ ...x, vista, sel: null, edit: null, voce: null }); return mem.scrivi(CH, b);
   }
   async function salva() { const ok = await archivia(S); if (ok) mem.scrivi(AP, null); avvisa(ok ? 'Bozza salvata su questo dispositivo.' : 'Spazio esaurito su questo dispositivo: elimina una bozza e riprova.'); }
-  const riapri = x => { S = { ...x, aperto: Date.now(), apertoIso: new Date().toISOString() }; sorg = null; turno++; passo(); pronti().then(() => { ricalcola(); S.sel = primo(); scheda(true); }, () => errore(['Non riesco a caricare i dati di lettura', 'Controlla la connessione e riprova.'], () => riapri(x))); };
+  const riapri = x => { S = { ...x, aperto: Date.now(), apertoIso: new Date().toISOString() }; sorg = null; turno++; passo(); pronti().then(() => { ricalcola(); S.rapida = false; S.sel = primo(); scheda(true); }, () => errore(['Non riesco a caricare i dati di lettura', 'Controlla la connessione e riprova.'], () => riapri(x))); };
 
   const A = {
-    fotocamera: () => fotocamera(), dividi: async b => { const q = coda.find(x => x.id === b.dataset.v), c = await Riquadri.apri(q.file); dividi(q.file, c, Riquadri.analizza(c), q.id); },
+    // Un tocco solo: chi manda ha davanti titolo, data e luogo.
+    tutto: () => { S.rapida = false; S.sel = primo(); passo(); scheda(true); }, manda: () => { if (!S.r.confirmation) { conferma(S); mem.scrivi(AP, { ...S, voce: null }); archivia(S); } invia([S.r]); },
+    fotocamera: b => fotocamera(b.dataset.v === 'molte'), dividi: async b => { const q = coda.find(x => x.id === b.dataset.v), c = await Riquadri.apri(q.file); dividi(q.file, c, Riquadri.analizza(c), q.id); },
     ritaglia: async () => { const f = sorg, v = S.voce, c = await Riquadri.apri(f).catch(() => null); if (!c) return avvisa('Questa foto non si apre.'); dividi(f, c, Riquadri.analizza(c), v); },
-    scansiona: () => { file.multiple = modo === 'automatico' || !!coda; file.value = ''; file.click(); }, esci: () => history.state?.lens && !(S?.voce && coda) ? history.back() : indietro(),
-    controlla: b => { const q = coda.find(x => x.id === b.dataset.v); S = q.s; S.aperto = Date.now(); S.apertoIso = new Date().toISOString(); sorg = q.file; ultima = ''; Regole.valuta(S.r, { oggi: oggi(), catalogo }); S.sel = primo(); scheda(true); }, scarta: b => { const q = coda.find(x => x.id === b.dataset.v); if (q.s) mem.scrivi(CH, mem.leggi(CH, []).filter(x => x.r.posterId !== q.s.r.posterId)); coda = coda.filter(x => x !== q); coda.length ? disegnaCoda() : A.esci(); },
+    scansiona: () => { file.multiple = true; file.value = ''; file.click(); }, esci: () => history.state?.lens && !(S?.voce && coda) ? history.back() : indietro(),
+    controlla: b => { const q = coda.find(x => x.id === b.dataset.v); S = q.s; S.aperto = Date.now(); S.apertoIso = new Date().toISOString(); sorg = q.file; ultima = ''; Regole.valuta(S.r, { oggi: oggi(), catalogo }); S.rapida = false; S.sel = primo(); scheda(true); }, scarta: b => { const q = coda.find(x => x.id === b.dataset.v); if (q.s) mem.scrivi(CH, mem.leggi(CH, []).filter(x => x.r.posterId !== q.s.r.posterId)); coda = coda.filter(x => x !== q); coda.length ? disegnaCoda() : A.esci(); },
     'conferma-pronte': async () => { const l = gruppi().pronta; for (const q of l) { conferma(q.s); await archivia(q.s); } disegnaCoda(); $('[data-a=invia-coda]')?.focus({ preventScroll: true }); avvisa(l.length === 1 ? 'Scheda confermata.' : `${l.length} schede confermate.`); }, 'invia-coda': () => invia(gruppi().confermata.map(q => q.s.r)),
     riprendi: () => riapri(mem.leggi(AP, null)), apri: b => riapri(mem.leggi(CH, [])[+b.dataset.i]),
     elimina: b => { if (!b.dataset.ok) { b.dataset.ok = 1; b.textContent = 'Elimina davvero'; return; } const l = mem.leggi(CH, []); l.splice(+b.dataset.i, 1); mem.scrivi(CH, l); inizio(); avvisa('Bozza eliminata.'); },
     campo: b => { S.sel = b.dataset.c; main.querySelectorAll('.dato').forEach(x => { const s = x.dataset.campo === S.sel; x.classList.toggle('scelto', s); x.querySelector('[data-a=campo]')?.setAttribute('aria-pressed', s); }); inquadra(); if (!zone(ev(), S.sel).length) avvisa(presente(ev(), S.sel) ? 'Valore scritto da te: non ha una zona sulla locandina.' : 'Questo dato non è sulla locandina.'); },
     intera: () => inquadra(true), ruota: () => leggi(sorg, (S.giri + 1) % 4), evento: b => { S.ev = b.dataset.v; S.edit = null; S.sel = primo(); scheda(); $('#t-' + CSS.escape(S.ev))?.focus({ preventScroll: true }); },
-    modifica: b => { S.edit = S.sel = b.dataset.c; scheda(); }, chiudi: () => { const k = S.edit; S.edit = null; scheda(); fuoco(k); }, correggi: () => { S.edit = S.sel || 'title'; if (!NOMI[S.edit] || S.edit === 'recurrences' && !ev().recurrences.length) S.edit = 'title'; S.sel = S.edit; scheda(); },
+    modifica: b => { S.edit = S.sel = b.dataset.c; mostra(); }, chiudi: () => { const k = S.edit; S.edit = null; mostra(); fuoco(k); }, correggi: () => { S.edit = S.sel || 'title'; if (!NOMI[S.edit] || S.edit === 'recurrences' && !ev().recurrences.length) S.edit = 'title'; S.sel = S.edit; scheda(); },
     togli: b => { const k = b.dataset.c, e = ev(); if (Array.isArray(e[k])) { correggi(e, k, [], 'removed'); e[k] = []; annulla(); } else scriviCampo(e, k, null); fatto(k); },
     valore: b => { const k = b.dataset.c, v = b.dataset.v; scriviCampo(ev(), k, k === 'freeEntry' ? v === 'true' : v); fatto(k); }, 'conferma-campo': b => { scriviCampo(ev(), b.dataset.c, ev()[b.dataset.c].value); fatto(b.dataset.c); },
     'giorni-ok': b => { const e = ev(); e.recurrences.forEach(q => { q.needsConfirmation = false; q.question = null; }); S.r.corrections.push({ eventId: e.id, field: 'recurrences', before: null, after: e.recurrences.map(q => q.dates), kind: 'confirmed', at: new Date().toISOString(), reviewer: 'r-1' }); annulla(); fatto('recurrences'); },
@@ -259,7 +301,7 @@ const Lens = (() => {
     copia: async () => { const t = JSON.stringify(S.r, null, 1); try { await navigator.clipboard.writeText(t); avvisa('Scheda copiata.'); } catch { foglio.innerHTML = `<div class="in"><h2 id="lens-foglio-t">Copia la scheda</h2><textarea id="copia-t" readonly aria-label="Scheda in formato JSON">${esc(t)}</textarea><button class="btn" data-a="chiudi-foglio">Chiudi</button></div>`; foglio.showModal(); $('#copia-t').select(); } }
   };
   const fuoco = (k, centro) => { const b = main.querySelector(`[data-campo="${k}"] button`); b?.closest('details')?.setAttribute('open', ''); b?.focus({ preventScroll: !centro }); if (centro) b?.closest('.dato').scrollIntoView({ block: innerWidth < 760 ? 'start' : 'center', behavior: 'instant' }); };
-  const fatto = k => { S.edit = null; ricalcola(); scheda(); fuoco(k); inquadra(); };
+  const fatto = k => { S.edit = null; ricalcola(); if (S.rapida) return S.server && !S.r.confirmation ? prosegui() : mostra(); scheda(); fuoco(k); inquadra(); };
   function conferma(x) {
     x.r.confirmation = { reviewer: 'r-1', openedAt: x.apertoIso, confirmedAt: new Date().toISOString(), seconds: Math.round((Date.now() - x.aperto) / 100) / 10 };
     for (const e of x.r.events) { if (e.geocoding) e.geocoding.confirmed = true; for (const k of Regole.CAMPI) if (e[k].state === 'uncertain') { x.r.corrections.push({ eventId: e.id, field: k, before: e[k].value, after: e[k].value, kind: 'confirmed', at: x.r.confirmation.confirmedAt, reviewer: 'r-1' }); e[k].state = 'confirmed'; } }
@@ -268,11 +310,12 @@ const Lens = (() => {
   // Dalla scheda aperta da un gruppo si torna al gruppo, altrimenti all'inizio.
   function indietro() { if (foglio.open) foglio.close(); const era = radice.dataset.schermo; if (era === 'camera' && prese.length) return avviaCoda(prese.splice(0)); if (coda && (era === 'camera' || era === 'riquadri')) { passo(); return corre !== turno && coda.some(y => y.stato === 'attesa' || y.stato === 'lettura') ? avviaCoda([]) : disegnaCoda(true); } if (radice.dataset.schermo === 'lettura') turno++; if (coda && S?.voce) { const x = S; S = null; mem.scrivi(AP, null); if (!x.muta || x.r.corrections.length) archivia(x); const q = coda.find(y => y.id === x.voce); if (q) q.stato = x.muta && !x.r.corrections.length ? 'vuota' : 'letta'; passo(); return corre !== turno && coda.some(y => y.stato === 'attesa' || y.stato === 'lettura') ? avviaCoda([]) : disegnaCoda(true); } inizio(); }
 
+  // La pagina pubblicata non ha il motore: la domanda si fa una volta e senza risposta tutto resta com'è.
+  const cercaMotore = () => fetch(API).then(r => r.ok ? r.json() : null).then(m => { if (!m?.attivo) return; motore = m; if (catalogo.length) catalogo = Regole.conArchivio(catalogo, m.feste); const a = $('.motore'), b = $('.resta'); if (a) a.hidden = false; if (b) b.hidden = true; }).catch(() => {});
   function monta(el) {
-  radice = el; numero = el.dataset.numero; modo = mem.leggi(ST, 'manuale') === 'automatico' ? 'automatico' : 'manuale';
+  radice = el; numero = el.dataset.numero;
   el.innerHTML = '<div class="lens-vista"></div><input type="file" accept="image/*" hidden aria-label="Foto della locandina"><dialog class="lens-foglio" aria-labelledby="lens-foglio-t"></dialog><p class="lens-avviso" role="status"></p>'; [main, file, foglio, avviso] = el.children;
   el.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && !b.disabled) A[b.dataset.a]?.(b); });
-  main.addEventListener('change', e => { if (e.target.name === 'modo') { modo = e.target.value; mem.scrivi(ST, modo); $('[data-a=scansiona] span').textContent = modo === 'automatico' ? 'Scegli le foto' : 'Scegli una foto'; } });
   main.addEventListener('keydown', e => { if (e.target.role === 'tab' || e.target.getAttribute('role') === 'tab') { const l = [...main.querySelectorAll('[role=tab]')], i = l.indexOf(e.target), d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { e.preventDefault(); l[(i + d + l.length) % l.length].click(); } } else if (e.key === 'Escape' && radice.dataset.schermo === 'camera') A.esci(); else if (e.key === 'Escape' && S?.edit) A.chiudi(); });
   main.addEventListener('submit', x => {
     x.preventDefault(); const k = x.target.dataset.c, e = ev(), d = new FormData(x.target), v = String(d.get('v') || '').trim();
@@ -281,12 +324,12 @@ const Lens = (() => {
     if (Regole.LISTE.includes(k) || ['organizers', 'supporters', 'people'].includes(k)) { const righe = v.split('\n').map(s => s.trim()).filter(Boolean), prima = e[k].map(x => (x.name || x).value), umano = t => ({ ...Regole.vuoto(), value: t, origin: 'human', state: 'corrected' }); const nuovi = righe.map(t => { const era = e[k].find(x => (x.name || x).value === t); return era || (Regole.LISTE.includes(k) ? umano(t) : k === 'people' ? { name: umano(t), role: Regole.vuoto() } : { name: umano(t), role: k === 'organizers' ? 'organizer' : 'unknown', roleRaw: null }); }); S.r.corrections.push({ eventId: e.id, field: k, before: prima, after: righe, kind: prima.length ? 'fixed' : 'filled', at: new Date().toISOString(), reviewer: 'r-1' }); e[k] = nuovi; annulla(); return fatto(k); }
     const n = s => +String(s).replace(',', '.'); scriviCampo(e, k, k === 'price' ? { min: n(v), max: d.get('x') ? n(d.get('x')) : n(v), currency: 'EUR', note: e.price.raw } : k === 'capacity' ? +v : k === 'province' ? v.toUpperCase() : v); if (k === 'city' && !Lettura.cercaComune(v).length) avvisa('Comune non trovato nell’elenco italiano: la posizione resta da indicare.'); fatto(k);
   });
-  const prendiFoto = l => { if (!l?.length || radice.dataset.schermo === 'scheda') return; coda || modo === 'automatico' || l.length > 1 ? avviaCoda(l) : guarda(l[0]); }; prendi = prendiFoto;
+  const prendiFoto = l => { if (!l?.length || radice.dataset.schermo === 'scheda') return; if (radice.dataset.schermo === 'esito' && !S?.voce) S = null; coda || l.length > 1 ? avviaCoda(l) : guarda(l[0]); }; prendi = prendiFoto;
   file.addEventListener('change', () => prendi(file.files));
   el.addEventListener('dragover', e => e.preventDefault()); el.addEventListener('drop', e => { e.preventDefault(); prendi(e.dataTransfer?.files); });
   foglio.addEventListener('click', e => { if (e.target === foglio) foglio.close(); });
   if (history.state?.lens) history.replaceState(null, '');
-  inizio();
+  inizio(); if (el.dataset.motore) cercaMotore();
   }
   addEventListener('popstate', () => { if (radice?.isConnected && radice.dataset.schermo !== 'inizio') indietro(); });
   // Con lo schermo spento o l'app in secondo piano la fotocamera si spegne.

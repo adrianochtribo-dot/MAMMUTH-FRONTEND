@@ -1,4 +1,4 @@
-/* Dal testo letto alla struttura chiesta ai motori (schema-motore 1.0.0). Serve ai motori che leggono solo testo, come Tesseract.
+/* Dal testo letto alla struttura chiesta ai motori (schema-motore 1.0.1). Serve ai motori che leggono solo testo, come Tesseract.
    Regola di fondo: qui si riconosce ciò che è stampato. Ciò che manca resta null. */
 const Lettura = (() => {
   const plain = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[’`]/g, "'").replace(/[–—]/g, '-');
@@ -71,7 +71,7 @@ const Lettura = (() => {
     return { lista: out, usa };
   }
 
-  function evento(key, parentKey = null) { const v = () => campo(); return { key, parentKey, title: v(), subtitle: v(), description: v(), eventType: v(), startDate: v(), startTime: v(), endDate: v(), endTime: v(), recurrences: [], venue: v(), addressRaw: v(), city: v(), province: v(), postalCode: v(), organizers: [], supporters: [], people: [], priceRaw: null, freeEntryRaw: null, bookingRaw: null, capacityRaw: null, phones: [], emails: [], websites: [], socials: [] }; }
+  function evento(key, parentKey = null) { const v = () => campo(); return { key, parentKey, title: v(), subtitle: v(), description: v(), eventType: v(), startDate: v(), startTime: v(), endDate: v(), endTime: v(), recurrences: [], venue: v(), addressRaw: v(), city: v(), province: v(), postalCode: v(), organizers: [], supporters: [], people: [], priceRaw: null, menuRaw: null, freeEntryRaw: null, bookingRaw: null, capacityRaw: null, phones: [], emails: [], websites: [], socials: [] }; }
 
   function struttura(blocks) {
     const R = blocks.map(b => b.text), H = blocks.map(b => b.box.h / Math.max(1, Math.ceil(b.text.length / 60))), P = R.map(plain), e = evento('evento'), usate = new Set(), usa = (...i) => i.forEach(x => usate.add(x)), D = [], prog = [];

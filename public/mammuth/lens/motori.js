@@ -2,7 +2,7 @@
    Oggi c'è solo Tesseract, che gira dentro il dispositivo: la foto non viene inviata. */
 const Motori = (() => {
   const OCR = '/mammuth/lens/ocr/';
-  const VERSIONE = '1.0.0';
+  const VERSIONE = '1.0.1';
   const imgOf = src => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ko(Error('immagine')); i.src = src; });
   const tela = (w, h) => { const c = document.createElement('canvas'); c.width = Math.round(w); c.height = Math.round(h); return c; };
 
