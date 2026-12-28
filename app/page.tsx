@@ -10,7 +10,6 @@ export default function Home() {
         </div>
       </main>
       <Mammuth />
-      <nav className="tabs" aria-label="Sezioni"><div className="wrap" id="tabs" /></nav>
       <div id="toast" role="status" />
     </Cornice>
   )

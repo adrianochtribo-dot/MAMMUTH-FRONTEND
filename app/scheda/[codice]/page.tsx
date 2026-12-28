@@ -38,7 +38,6 @@ export default function PaginaScheda({ params }: Props) {
         </div>
       </main>
       <Mammuth scheda={s.codice} />
-      <nav className="tabs" aria-label="Sezioni"><div className="wrap" id="tabs" /></nav>
       <div id="toast" role="status" />
     </Cornice>
   )

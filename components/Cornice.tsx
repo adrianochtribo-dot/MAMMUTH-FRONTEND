@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
+import Tasto from './Tasto'
 
-// La cornice comune: intestazione, contenuto, barra delle sezioni. #view, #tabs e #toast li riempie public/mammuth/app.js, la scelta dell'aspetto la gestisce tema.js.
+// La cornice comune: intestazione, contenuto, tasto di navigazione. #view e #toast li riempie public/mammuth/app.js, la scelta dell'aspetto la gestisce tema.js.
 export default function Cornice({ children }: { children: ReactNode }) {
   return (
     <>
@@ -30,6 +31,7 @@ export default function Cornice({ children }: { children: ReactNode }) {
           <p><a href="/privacy">Privacy</a></p>
         </div>
       </footer>
+      <Tasto />
     </>
   )
 }

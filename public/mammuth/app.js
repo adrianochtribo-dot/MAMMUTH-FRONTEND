@@ -471,11 +471,10 @@ const route = () => {
   }
   return { v: ['scopri', 'cerca', 'mappa', 'calendario', 'salvate', 'sentinelle', 'proponi', 'verifica', 'locandina', 'atlante'].includes(h) ? h : h === 'weekend' ? 'salvate' : 'scopri' };
 };
-const ICON = { scopri: '<path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/>', cerca: '<circle cx="11" cy="11" r="6"/><path d="m16 16 4 4"/>', mappa: '<circle cx="12" cy="12" r="8.500"/><path d="M3.500 12h17M12 3.500c5 5 5 12 0 17-5-5-5-12 0-17z"/>', calendario: '<path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/>', salvate: '<path d="M12 20S4 15 4 9.200A4.200 4.200 0 0 1 12 7a4.200 4.200 0 0 1 8 2.200C20 15 12 20 12 20z"/>' };
 const PARENT = { atlante: 'scopri', area: 'scopri', locandina: 'scopri', revisiona: 'scopri', festa: 'cerca', modifica: 'cerca', paese: 'mappa', meta: 'mappa', terra: 'mappa', luogo: 'mappa', tema: 'scopri', lista: 'salvate', raccolta: 'salvate', raccogli: 'salvate', chiedi: 'cerca', consiglio: 'cerca', sentinelle: 'scopri', partecipa: 'cerca' };
 let draw = function (top) {
   const { v, arg } = route(), at = PARENT[v] || v;
-  $('tabs').innerHTML = Object.keys(ICON).map(k => `<a href="#${k}"${at === k ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>${k[0].toUpperCase() + k.slice(1)}</a>`).join('');
+  Tasto.pagina(v, at);
   document.body.dataset.view = v;
   shown.clear(); $('view').innerHTML = V[v](arg);
   if (top) { scrollTo(0, 0); $('view').classList.remove('enter'); void $('view').offsetWidth; $('view').classList.add('enter'); }

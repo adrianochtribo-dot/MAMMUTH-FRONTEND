@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next'
 import { Figtree } from 'next/font/google'
 import '../public/mammuth/app.css'
+import '../public/mammuth/tasto.css'
 import './sito.css'
 
 const figtree = Figtree({ subsets: ['latin', 'latin-ext'], variable: '--figtree', display: 'swap' })
@@ -24,7 +25,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="it" className={figtree.variable} suppressHydrationWarning>
       {/* Prima dello stile e senza attesa, così la pagina non lampeggia. */}
-      <head><script src="/mammuth/tema.js" /></head>
+      <head><script src="/mammuth/tema.js" /><script defer src="/mammuth/tasto.js" /></head>
       <body>{children}</body>
     </html>
   )

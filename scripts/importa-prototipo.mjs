@@ -29,7 +29,13 @@ function adatta(file, cambi, tagli = []) {
   return text.replaceAll('${URL_APP}#', '${URL_APP}/#')
 }
 
+// La navigazione dell'app è il tasto (tasto.js e tasto.css, che questo script non tocca): app.js gli dice solo quale sezione è aperta.
+// Quando anche il prototipo userà il tasto, la vecchia riga non ci sarà più e non serve adattare nulla.
+const originale = read('app.js'), VECCHIA = originale.match(/^ *\$\('tabs'\)\.innerHTML = .*$/m)?.[0]
+if (!VECCHIA && !originale.includes('Tasto.pagina(')) throw Error('app.js: non trovo la navigazione da collegare al tasto')
+
 const app = adatta('app.js', [
+  ...(VECCHIA ? [[VECCHIA, '  Tasto.pagina(v, at);'], [originale.match(/^const ICON = .*\n/m)[0], '']] : []),
   ["const URL_APP = 'https://claude.ai/artifact/3PmuqLcNP4Lb3onpEtaBr1';", 'const URL_APP = location.origin;'],
   // Un link mandato a un amico apre la pagina dell'evento, con titolo e foto propri, sulla data giusta.
   ['const link = e => `${URL_APP}#${page(e)}`;', 'const link = e => `${URL_APP}/scheda/${cardOf(e.terr, e.trad)}${e.start ? `#${page(e)}` : \'\'}`;'],
@@ -73,7 +79,9 @@ const tema = adatta('tema.js', [
 ])
 
 // light-dark() manca nei telefoni con iOS precedente al 17.5: per loro vale la versione chiara.
-const css = read('app.css')
+// Lo stile della vecchia barra non serve: la sostituisce tasto.css.
+const css = read('app.css').replace(/[^{}]*nav\.tabs[^{}]*\{[^{}]*\}/g, '')
+if (css.includes('nav.tabs')) throw Error('app.css: resta stile della vecchia barra')
 const chiaro = css
   .replace(/light-dark\(((?:[^(),]|\([^()]*\))+),(?:[^(),]|\([^()]*\))+\)/g, '$1')
   .replace('color-scheme:light dark', 'color-scheme:light')

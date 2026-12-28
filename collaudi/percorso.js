@@ -7,7 +7,7 @@ const t = (n, c, x = '') => { (c ? ok : ko).push(n); if (!c) console.log('KO', n
   const ctxs = {}; const err = [], bad = [], ext = new Set();
   const nuovo = async (o = {}) => { const c = await br.newContext({ ...devices['iPhone 13'], defaultBrowserType: undefined, locale: 'it-IT', timezoneId: 'Europe/Rome', ...o }); const p = await c.newPage();
     p.on('pageerror', e => err.push(p.url() + ' ' + e.message)); p.on('console', m => m.type() === 'error' && err.push(p.url() + ' ' + m.text())); p.on('response', r => r.status() >= 400 && bad.push(r.status() + ' ' + r.url())); p.on('request', r => !r.url().startsWith(B) && !r.url().startsWith('data:') && ext.add(new URL(r.url()).host)); return p; };
-  const pronta = p => p.waitForSelector('#tabs a',{state:'attached',timeout:8000});
+  const pronta = p => p.waitForSelector('body[data-view]', { state: 'attached',timeout:8000});
   const p = await nuovo();
   await p.goto(B); await pronta(p); await p.waitForTimeout(500);
   await p.screenshot({ path: '/tmp/shot/home.png' });

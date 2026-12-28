@@ -1,0 +1,48 @@
+/* Tasto di navigazione Mammuth. Su telefoni e tablet è una pillola in basso che si apre, sui computer (da 1000 punti) una pillola orizzontale in alto. */
+:root{--tasto-fondo:#faf7f0e0;--tasto-pieno:#faf7f0;--tasto-bordo:#1c1c2126;--tasto-luce:#ffffffb3;--tasto-attivo:#1c1c2114;--tasto-ombra:0 10px 34px #0000002e,0 2px 8px #0000001f;--tasto-avviso:#b26f08;--tasto-sotto:0px}
+:root[data-tema=scuro]{--tasto-fondo:#1f1f24e6;--tasto-pieno:#1f1f24;--tasto-bordo:#ffffff2e;--tasto-luce:#ffffff1a;--tasto-attivo:#ffffff1f;--tasto-ombra:0 10px 34px #0009,0 2px 8px #0006;--tasto-avviso:#e5a745}
+.tasto{position:fixed;inset:auto 0 0;z-index:7;display:flex;justify-content:center;pointer-events:none;padding:0 16px calc(12px + env(safe-area-inset-bottom,0px))}
+/* La barra dell'azione comprende già lo spazio di sicurezza in basso. */
+:root:has(.cta) .tasto{padding-bottom:calc(12px + var(--tasto-sotto))}
+.tasto-vetro{position:relative;pointer-events:auto;overflow:hidden;color:var(--ink);background:var(--tasto-pieno);border:1px solid var(--tasto-bordo);border-radius:28px;box-shadow:var(--tasto-ombra),inset 0 1px 0 var(--tasto-luce);transform-origin:50% 100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;max-width:100%}
+@supports (backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px)){.tasto-vetro{background:var(--tasto-fondo);-webkit-backdrop-filter:blur(22px) saturate(1.6);backdrop-filter:blur(22px) saturate(1.6)}}
+.tasto svg{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.tasto :focus-visible{outline-offset:-4px;border-radius:24px}
+.tasto-ora{display:flex;align-items:center;justify-content:center;gap:10px;min-height:52px;min-width:148px;padding:0 16px;border:0;background:none;font-weight:650;font-size:16px;letter-spacing:-.01em;white-space:nowrap;position:relative;flex:none;-webkit-tap-highlight-color:transparent}
+.tasto-ora .tasto-freccia{width:18px;height:18px;stroke-width:2.2;margin-left:2px}
+/* Accento tricolore, appena percettibile. */
+.tasto-ora::after{content:"";position:absolute;left:50%;bottom:5px;width:26px;height:1.5px;margin-left:-13px;border-radius:2px;opacity:.6;background:linear-gradient(90deg,#2f7d4f 33%,#d9d5ca 33% 66%,#b23a48 66%)}
+.tasto-voci{display:none}.tasto-voci a{position:relative;display:flex;align-items:center;gap:14px;min-height:50px;padding:0 14px;border-radius:20px;color:inherit;text-decoration:none;font-size:17px;font-weight:500;letter-spacing:-.01em;-webkit-tap-highlight-color:transparent}
+.tasto-voci a:active{background:var(--tasto-attivo)}.tasto-voci [aria-current]{background:var(--tasto-attivo);font-weight:700}.tasto-voci [aria-current] svg{color:var(--act);stroke-width:2.1}
+.tasto-voci [aria-disabled]{opacity:.5}
+.tasto-badge{margin-left:auto;min-width:24px;height:24px;padding:0 7px;border-radius:12px;background:var(--ink);color:var(--bg);font-size:13px;font-weight:700;line-height:24px;text-align:center}
+.tasto-rete{margin:0;padding:14px 20px 4px;font-size:14px;line-height:1.35}
+.tasto-velo{display:none;position:fixed;inset:0;background:#0000002e;pointer-events:auto}
+.tasto[data-aperto]{z-index:10}.tasto[data-aperto] .tasto-velo{display:block}
+.tasto[data-aperto] .tasto-vetro{width:320px;max-height:calc(100vh - 32px - var(--tasto-sotto))}
+.tasto[data-aperto] .tasto-voci{display:grid;gap:2px;width:100%;padding:8px 8px 0;overflow-y:auto;overscroll-behavior:contain}
+.tasto[data-aperto] .tasto-ora{width:100%}.tasto[data-aperto] .tasto-freccia{transform:rotate(180deg)}
+.tasto:not([data-aperto]) .tasto-rete{display:none}
+/* Senza rete: un punto accanto al nome, con lo stesso avviso scritto nel pannello e letto dalle tecnologie assistive. */
+.tasto[data-senza-rete] .tasto-ora>span::after{content:"";display:inline-block;width:7px;height:7px;margin-left:8px;border-radius:50%;background:var(--tasto-avviso);vertical-align:2px}
+.tasto[data-ridotto] .tasto-vetro{transform:scale(.88);opacity:.94}
+.tasto[data-nascosto]{visibility:hidden}.tasto[data-nascosto] .tasto-vetro{transform:translateY(24px);opacity:0}
+@media(max-height:520px){.tasto[data-aperto] .tasto-vetro{width:560px}.tasto[data-aperto] .tasto-voci{grid-template-columns:1fr 1fr}}
+@media(hover:hover){.tasto-voci a:not([aria-current]):hover{background:color-mix(in srgb,var(--tasto-attivo) 60%,transparent)}}
+@media(prefers-reduced-motion:no-preference){
+.tasto-vetro{transition:transform .26s cubic-bezier(.3,.7,.2,1),opacity .2s}.tasto-freccia{transition:transform .3s}
+.tasto[data-aperto] .tasto-velo{animation:tasto-velo .24s}.tasto[data-aperto] .tasto-voci{animation:tasto-voci .3s ease-out}
+@keyframes tasto-velo{from{opacity:0}}@keyframes tasto-voci{from{opacity:0;transform:translateY(10px)}}
+.tasto[data-attesa] .tasto-ora>svg:first-child{animation:tasto-gira 1.4s linear infinite}@keyframes tasto-gira{to{transform:rotate(360deg)}}}
+.tasto[data-attesa] .tasto-ora>span{opacity:.75}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more){.tasto-vetro{background:var(--tasto-pieno);-webkit-backdrop-filter:none;backdrop-filter:none;border-color:var(--edge)}}
+@media(max-width:999.98px),(max-height:500.98px){:root{scroll-padding-bottom:calc(84px + var(--tasto-sotto) + env(safe-area-inset-bottom,0px))}:root:has(.cta) .piede{padding-bottom:calc(92px + var(--tasto-sotto))}#toast{bottom:calc(80px + var(--tasto-sotto) + env(safe-area-inset-bottom,0px))}}
+@media (min-width:1000px) and (min-height:501px){
+.tasto,:root:has(.cta) .tasto{inset:calc(6px + env(safe-area-inset-top,0px)) 0 auto;padding:0}
+.tasto-vetro{transform-origin:50% 0;flex-direction:row}.tasto-ora,.tasto-velo,.tasto .tasto-rete{display:none!important}
+.tasto-voci{display:flex;gap:2px;padding:0}.tasto-voci a{min-height:48px;padding:0 13px;gap:7px;border-radius:24px;font-size:15px;font-weight:600}.tasto-voci svg{width:20px;height:20px}
+.tasto-voci .extra:not([aria-current]){display:none}.tasto-badge{margin-left:0;min-width:20px;height:20px;line-height:20px;padding:0 6px;font-size:12px}
+.tasto[data-ridotto] .tasto-vetro{transform:scale(.94)}
+.tasto[data-senza-rete] .tasto-vetro::after{content:"Senza rete";padding:0 16px 0 8px;font-size:13px;font-weight:600;white-space:nowrap}
+}
+@media print{.tasto{display:none}}
