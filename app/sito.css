@@ -5,3 +5,4 @@ main { padding-bottom: 24px; }
 .piede p + p { margin-top: 4px; }
 /* Accanto a un titolo lungo il cuore non si stringe sotto i 44 punti. */
 .heart { flex: none; }
+.piede a { color: inherit; display: inline-flex; align-items: center; min-height: 44px; }

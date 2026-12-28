@@ -26,7 +26,7 @@ export default function Presidia() {
           </section>
           <section>
             <h2>Come candidarti</h2>
-            <p style={{ marginTop: 8 }}>Si apre WhatsApp con un messaggio da completare. Lo invii tu: qui non salviamo i tuoi dati.</p>
+            <p style={{ marginTop: 8 }}>Si apre WhatsApp con un messaggio da completare. Lo invii tu. Leggi <a href="/privacy">come trattiamo i tuoi dati</a>.</p>
             <div className="row"><a className="btn" target="_blank" rel="noopener" href={candidatura}>Scrivi su WhatsApp</a><a className="btn alt" href="/#scopri">Torna alle feste</a></div>
           </section>
         </div>

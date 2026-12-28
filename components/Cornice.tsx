@@ -27,6 +27,7 @@ export default function Cornice({ children }: { children: ReactNode }) {
         <div className="wrap">
           <p>MAMMUTH™ e MAMMUTH•EVENTS™ sono marchi di Leonardo Adriano Chelariu. Tutti i diritti riservati.</p>
           <p>KREATIO UNIVERSAL SYSTEM™ Code 3620. Le foto appartengono agli autori indicati in ogni scheda.</p>
+          <p><a href="/privacy">Privacy</a></p>
         </div>
       </footer>
     </>
