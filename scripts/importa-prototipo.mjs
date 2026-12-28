@@ -27,6 +27,8 @@ const app = adatta('app.js', [
   // Un link mandato a un amico apre la pagina dell'evento, con titolo e foto propri, sulla data giusta.
   ['const link = e => `${URL_APP}#${page(e)}`;', 'const link = e => `${URL_APP}/scheda/${cardOf(e.terr, e.trad)}${e.start ? `#${page(e)}` : \'\'}`;'],
   ['load(`data/${f}.json`)', 'load(`/mammuth/data/${f}.json`)'],
+  // Il claim di Mammuth, scelto da Leonardo: testo esatto.
+  ['<div class="wrap"><h1>Le feste vere, dove nascono</h1>', '<div class="wrap"><p class="claim" lang="en">GLOBAL FOLK &amp; TRADITIONS - Where Communities Come Alive</p><h1>Le feste vere, dove nascono</h1>'],
   // Una comunità fuori dall'elenco delle fedi (porte, rioni, minoranze) si mostra con il suo nome.
   ['${FEDI[f.f]}', '${esc(FEDI[f.f] || f.f.replace(/^./, c => c.toUpperCase()))}'],
   ['. Proposta inserita nel prototipo.</p>', '.</p>'],

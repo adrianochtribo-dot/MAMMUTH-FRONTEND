@@ -12,7 +12,9 @@ export const metadata: Metadata = {
   metadataBase: new URL(`https://${dominio}`),
   title: { default: 'Mammuth, sagre e tradizioni', template: '%s | Mammuth' },
   description: descrizione,
-  icons: { icon: '/mammuth/img/mammuth.png' },
+  icons: { icon: '/icone/icona-192.png', apple: '/icone/icona-180.png' },
+  appleWebApp: { capable: true, title: 'Mammuth', statusBarStyle: 'default' },
+  other: { 'mobile-web-app-capable': 'yes' },
   openGraph: { siteName: 'Mammuth', locale: 'it_IT', type: 'website', title: 'Mammuth, sagre e tradizioni', description: descrizione },
 }
 
