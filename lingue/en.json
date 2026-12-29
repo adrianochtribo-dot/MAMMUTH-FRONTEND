@@ -1825,5 +1825,19 @@
  "rg.avanti-a": "Next: {a}",
  "rg.salvata-qui": "It saves by itself on this device.",
  "rg.come-funziona": "How it works",
- "rg.indietro": "Back"
+ "rg.indietro": "Back",
+ "porte.europa": "From the Ceri of Gubbio to the lights of Sibiu",
+ "porte.asia": "Bhutan’s tshechus, Japan’s matsuri",
+ "porte.americhe": "From the Andes to winter carnivals",
+ "porte.africa": "From Ouidah’s vodun, much still to gather",
+ "porte.oceania": "Islands and peoples of the Pacific",
+ "porte.mancanti": "Still to be gathered",
+ "porte.senza-feste": "{a} without verified festivals",
+ "porte.nazioni": "{n, plural, one {# country} other {# countries}}",
+ "porte.territori": "{n, plural, one {# territory} other {# territories}}",
+ "porte.cerca-nazione": "Search for a country or territory",
+ "porte.nessuna": "No country matching “{a}” on this page.",
+ "porte.definizione": "Each festival counts once, even when it has several editions or belongs to a collection.",
+ "porte.mancanti-nota": "Mammuth has no festivals with a checkable source here yet. Open a country to suggest one.",
+ "porte.aggiornato": "Count updated on {a}."
 }

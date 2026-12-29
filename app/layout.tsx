@@ -7,6 +7,7 @@ import '../public/mammuth/luoghi.css'
 import '../public/mammuth/belfort.css'
 import '../public/mammuth/strumenti.css'
 import '../public/mammuth/regia.css'
+import '../public/mammuth/porte.css'
 import '../public/mammuth/lingua.css'
 import './sito.css'
 

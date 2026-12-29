@@ -1825,5 +1825,19 @@
  "rg.avanti-a": "Avanti: {a}",
  "rg.salvata-qui": "Si salva da sola su questo dispositivo.",
  "rg.come-funziona": "Come funziona",
- "rg.indietro": "Indietro"
+ "rg.indietro": "Indietro",
+ "porte.europa": "Dai ceri di Gubbio alle luci di Sibiu",
+ "porte.asia": "Gli tshechu del Bhutan, i matsuri del Giappone",
+ "porte.americhe": "Dalle Ande ai carnevali d’inverno",
+ "porte.africa": "Dal vodun di Ouidah, molto ancora da raccogliere",
+ "porte.oceania": "Isole e popoli del Pacifico",
+ "porte.mancanti": "Ancora da raccogliere",
+ "porte.senza-feste": "{a} senza feste verificate",
+ "porte.nazioni": "{n, plural, one {# nazione} other {# nazioni}}",
+ "porte.territori": "{n, plural, one {# territorio} other {# territori}}",
+ "porte.cerca-nazione": "Cerca una nazione o un territorio",
+ "porte.nessuna": "Nessuna nazione con «{a}» in questa pagina.",
+ "porte.definizione": "Ogni festa conta una volta, anche quando ha più edizioni o sta in una collezione.",
+ "porte.mancanti-nota": "Qui Mammuth non ha ancora feste con una fonte controllabile. Apri una nazione per proporne una.",
+ "porte.aggiornato": "Conteggio aggiornato il {a}."
 }

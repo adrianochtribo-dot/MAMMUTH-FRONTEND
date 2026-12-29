@@ -1825,5 +1825,19 @@
  "rg.avanti-a": "다음: {a}",
  "rg.salvata-qui": "이 기기에 자동으로 저장됩니다.",
  "rg.come-funziona": "이용 방법",
- "rg.indietro": "이전"
+ "rg.indietro": "이전",
+ "porte.europa": "구비오의 체리부터 시비우의 불빛까지",
+ "porte.asia": "부탄의 체추, 일본의 마쓰리",
+ "porte.americhe": "안데스에서 겨울 카니발까지",
+ "porte.africa": "우이다의 보둔부터, 아직 모을 이야기가 많아요",
+ "porte.oceania": "태평양의 섬과 사람들",
+ "porte.mancanti": "아직 모으는 중",
+ "porte.senza-feste": "확인된 축제가 없는 {a}",
+ "porte.nazioni": "{n, plural, other {나라 #곳}}",
+ "porte.territori": "{n, plural, other {지역 #곳}}",
+ "porte.cerca-nazione": "나라나 지역 검색",
+ "porte.nessuna": "이 페이지에 ‘{a}’에 맞는 나라가 없어요.",
+ "porte.definizione": "축제는 회차가 여러 번이거나 컬렉션에 들어 있어도 한 번만 세요.",
+ "porte.mancanti-nota": "아직 확인할 수 있는 출처가 있는 축제가 없어요. 나라를 열어 축제를 제안해 주세요.",
+ "porte.aggiornato": "집계 기준일: {a}."
 }

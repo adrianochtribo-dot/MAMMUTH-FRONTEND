@@ -5,7 +5,7 @@ import { WHATSAPP } from '@/lib/contatti'
 import { T } from '@/lib/testi'
 
 // L'ordine conta: sito.js corregge ciò che gli altri definiscono e deve arrivare prima dell'avvio.
-const FILE = ['motore', 'ricerca', 'app', 'raccolte', 'community', 'luoghi', 'atlante', 'belfort', 'strumenti', 'regia', 'sito']
+const FILE = ['motore', 'ricerca', 'app', 'raccolte', 'community', 'luoghi', 'atlante', 'belfort', 'strumenti', 'regia', 'porte', 'sito']
 let avviata = false
 
 const carica = (nome: string) =>

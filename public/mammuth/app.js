@@ -462,6 +462,7 @@ const route = () => {
   if (rv) return { v: 'revisiona', arg: { uid: rv[1], id: rv[2] } };
   if (/^calendario-\d{4}-\d{2}-\d{2}$/.test(h)) return { v: 'calendario', arg: h.slice(11) };
   if (/^atlante-[A-Z]{2}$/.test(h)) return { v: 'area', arg: h.slice(8) };
+  if (h.startsWith('mondo-') && Porte.valida(h.slice(6))) return { v: 'mondo', arg: h.slice(6) };
   if (/^regia(-|$)/.test(h)) return { v: 'regia', arg: h.slice(6) };
   const br = boardRoute(h); if (br) return br;
   if (h.startsWith('lista-')) return { v: 'lista', arg: h.slice(6).split('--') };
@@ -476,7 +477,7 @@ const route = () => {
   }
   return { v: ['scopri', 'cerca', 'mappa', 'calendario', 'salvate', 'sentinelle', 'proponi', 'verifica', 'locandina', 'atlante'].includes(h) ? h : /^cerca-/.test(h) ? 'cerca' : h === 'weekend' ? 'salvate' : 'scopri' };
 };
-const PARENT = { regia: 'scopri', atlante: 'scopri', area: 'scopri', locandina: 'scopri', revisiona: 'scopri', festa: 'cerca', modifica: 'cerca', paese: 'mappa', meta: 'mappa', terra: 'mappa', luogo: 'mappa', tema: 'scopri', lista: 'salvate', raccolta: 'salvate', raccogli: 'salvate', chiedi: 'cerca', consiglio: 'cerca', sentinelle: 'scopri', partecipa: 'cerca' };
+const PARENT = { regia: 'scopri', mondo: 'mappa', atlante: 'scopri', area: 'scopri', locandina: 'scopri', revisiona: 'scopri', festa: 'cerca', modifica: 'cerca', paese: 'mappa', meta: 'mappa', terra: 'mappa', luogo: 'mappa', tema: 'scopri', lista: 'salvate', raccolta: 'salvate', raccogli: 'salvate', chiedi: 'cerca', consiglio: 'cerca', sentinelle: 'scopri', partecipa: 'cerca' };
 let draw = function (top) {
   const { v, arg } = route(), at = PARENT[v] || v;
   Tasto.pagina(v, at);
@@ -485,7 +486,7 @@ let draw = function (top) {
   if (top) { scrollTo(0, 0); $('view').classList.remove('enter'); void $('view').offsetWidth; $('view').classList.add('enter'); }
 };
 let tt; const toast = m => { $('toast').textContent = m; clearTimeout(tt); tt = setTimeout(() => $('toast').textContent = '', 4500); };
-const refresh = () => { const v = route().v; if (!['segnala', 'chiedi', 'consiglio', 'cerca', 'proponi', 'modifica', 'locandina', 'raccogli', 'regia'].includes(v) && document.activeElement?.id !== 'pref' && !(['atlante', 'area'].includes(v) && document.querySelector('#areas, [data-voce]')) && !(v === 'revisiona' && document.querySelector('#view form')) && !(['verifica', 'sentinelle'].includes(v) && document.activeElement?.closest?.('#view') && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) && document.activeElement?.id !== 'q0') { const y = scrollY; draw(); scrollTo(0, y); } };
+const refresh = () => { const v = route().v; if (!['segnala', 'chiedi', 'consiglio', 'cerca', 'proponi', 'modifica', 'locandina', 'raccogli', 'regia'].includes(v) && document.activeElement?.id !== 'pref' && !(['atlante', 'area'].includes(v) && document.querySelector('#areas, [data-voce]')) && !(v === 'revisiona' && document.querySelector('#view form')) && !(['verifica', 'sentinelle'].includes(v) && document.activeElement?.closest?.('#view') && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) && !['q0', 'porte-q'].includes(document.activeElement?.id)) { const y = scrollY; draw(); scrollTo(0, y); } };
 
 /* ---- stato condiviso ---- */
 // Ogni invio sta nella casella privata di chi lo manda: la leggono solo il mittente e la redazione. Solo la redazione scrive ciò che è pubblico.
