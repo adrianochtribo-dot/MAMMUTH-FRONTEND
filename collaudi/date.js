@@ -10,7 +10,7 @@ t('date staccate: appuntamenti collegati, nessun periodo inventato', ev.map(e =>
 t('periodo su due righe', L.struttura(righe(['Festa del Vino', 'dal 29 gennaio', 'al 30 aprile 2027', 'Velletri (RM)'])).events.map(e => [e.startDate.value, e.endDate.value]), [['2027-01-29', '2027-04-30']]);
 (async () => {
   const B = 'http://localhost:3100'; if (await fetch(B).then(r => r.ok, () => false)) {
-    const b = await require('playwright').chromium.launch(), p = await b.newPage(); await p.goto(B + '/lens'); await p.waitForSelector('[data-schermo=inizio] .apre'); let max = 0, indietro = 0; await p.exposeFunction('visto', v => { if (v < max) indietro++; max = Math.max(max, v); });
+    const b = await require('playwright').chromium.launch(), p = await b.newPage({ locale: 'it-IT' }); await p.goto(B + '/lens'); await p.waitForSelector('[data-schermo=inizio] .apre'); let max = 0, indietro = 0; await p.exposeFunction('visto', v => { if (v < max) indietro++; max = Math.max(max, v); });
     await p.evaluate(() => { let u = null; setInterval(() => { const v = document.querySelector('.lettore progress')?.value; if (v && v !== u) visto(u = v); }, 60); }); await p.setInputFiles('.lettore input[type=file]', __dirname + '/locandine/storta.jpg'); await p.waitForSelector('.lettore[data-schermo=esito] h1', { timeout: 90000 }); const x = await p.textContent('.lettore');
     t('foto storta, data su fascia colorata', [/Sagra delle Castagne/i.test(x), /18 ottobre 2026/i.test(x), /Norma/.test(x)], [true, true, true]); t('la barra non torna indietro', indietro, 0); await b.close();
   } else console.log('sito spento: foto non provata');

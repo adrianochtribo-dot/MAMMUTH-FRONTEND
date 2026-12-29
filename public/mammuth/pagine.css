@@ -1,0 +1,106 @@
+/* Cerca, Mappa, Calendario, Salvate e pagine che si aprono da lì (SÌ di Leonardo, 29-12-2026, 18:28 Roma), nella lingua della Home e della pagina festa.
+   Ogni regola vale solo per body[data-luce]; l'attributo parte da app/layout.tsx e app.js lo toglie solo a Scopri e alla pagina di una festa. Colori e carattere sono in cima a festa.css. */
+body[data-luce]{--sea:#0b0a08;--land:#241d13}
+
+/* testata scura, logo chiaro, tasto tondo */
+body[data-luce]>header{border-color:transparent;background:#14110d;color:#fff8ec}
+body[data-luce]>header :is(.logo,#aspetto,#lingua){color:#fff8ec}
+body[data-luce]>header .logo img{filter:invert(1)}
+body[data-luce]>header .aspetto{margin:0}
+body[data-luce] :is(#aspetto,#lingua){border:1px solid rgba(255,248,236,.28);border-radius:50%;background:rgba(255,248,236,.06)}
+body[data-luce] :is(#aspetto,#lingua) svg{width:22px;height:22px}
+body[data-luce] :is(#aspetti,#lingue){color:var(--ink);background:var(--bg)}
+body[data-luce]>header :focus-visible{outline-color:#f6d998}
+body[data-luce] :is(#aspetti,#lingue) :focus-visible{outline-color:var(--act)}
+
+/* titoli, campi, tasti */
+body[data-luce] :is(#view,main) h1{font-size:39px;line-height:1.04;font-weight:300;letter-spacing:-.02em;overflow-wrap:break-word}
+body[data-luce] :is(#view,main) h2{font-size:27px;line-height:1.15;font-weight:300;letter-spacing:-.015em}
+body[data-luce] :is(#view,main) h3{font-weight:500}
+body[data-luce] :is(#view,main) .wrap.pad{padding-top:28px}
+body[data-luce] :is(#view,main) label{font-size:15px;font-weight:400;color:var(--soft)}
+body[data-luce] :is(#view,main) :is(input:not([type=checkbox],[type=radio],[type=file]),select){border-color:var(--edge);border-radius:26px;background-color:var(--field);color:var(--ink)}
+body[data-luce] :is(#view,main) :is(select,input:not([type=checkbox],[type=radio],[type=file],[type=search])){padding-inline:20px}
+body[data-luce] :is(#view,main) textarea{border-color:var(--edge);border-radius:20px;background-color:var(--field);color:var(--ink);padding:14px 20px}
+body[data-luce] :is(#view,main) .btn{border-radius:26px;font-weight:600}
+body[data-luce] :is(#view,main) .btn:not(.alt){border-color:var(--lf-tasto);background:var(--lf-tasto);color:#241a08}
+body[data-luce] :is(#view,main) .heart svg{background:rgba(20,17,13,.5);stroke:#fff8ec;box-shadow:0 0 0 1px rgba(255,248,236,.28)}
+body[data-luce] :is(#view,main) .heart[aria-pressed=true] svg{fill:#e6bc5e;stroke:#e6bc5e}
+body[data-luce] :is(#view,main) .card .body h3{font-size:19px;line-height:1.2}
+
+/* Cerca */
+body[data-luce] .vicino{padding-inline:22px;border-radius:34px;background:var(--lf-tasto);color:#241a08}
+body[data-luce] :is(#view,main) .gruppo{margin:34px 0 6px}
+body[data-luce] .riga{min-height:72px}
+body[data-luce] .riga strong{font-size:25px;line-height:1.15;font-weight:300;letter-spacing:-.015em}
+body[data-luce] .riga strong:has(.puro){font-weight:300}
+body[data-luce] .riga b{font-weight:500}
+body[data-luce] .riga em{font-size:15px;color:var(--lf-oro)}
+body[data-luce] .riga>svg{stroke:var(--lf-oro)}
+
+/* mappe: la stessa notte della pagina festa, le feste sono luci */
+body[data-luce] .mapbox{margin-top:0}
+body[data-luce] .mapbox .shape{fill:#241d13;stroke:#4a3c25}
+body[data-luce] .mapbox .shape.main{fill:#4a3d28;stroke:#a8946c}
+body[data-luce] .map.wide .shape.main{fill:#7a5520;stroke:#c99a3c}
+body[data-luce] .mapbox .pin circle:not(.touch,.alone){fill:#e6bc5e;stroke:#0b0a08}
+body[data-luce] .mapbox .pin .alone{stroke:#e6bc5e}
+body[data-luce] .mapbox .pin text{fill:#241a08}
+body[data-luce] .mapbox .pin:focus-visible circle:not(.touch){stroke:#fff8ec}
+body[data-luce] .mapbox .zoom button{border-color:rgba(255,248,236,.28);background:#14110d;color:#fff8ec}
+body[data-luce] .mapbox .mapwait,body[data-luce] .mapbox.mapwait{color:#fff8ec}
+body[data-luce] .nations{column-gap:20px;row-gap:0}
+body[data-luce] .nations a{padding:12px 0;border:0;border-bottom:1px solid var(--line);border-radius:0}
+body[data-luce] .nations strong{font-size:20px;line-height:1.25;font-weight:300}
+
+/* Calendario: ogni categoria ha colore e forma, così si distingue anche senza vedere bene i colori */
+body[data-luce]{--k-sagra:#b26f08;--k-religiosa:#7a3fa8;--k-tradizione:#2c7fa3;--k-mercatino:#5a2a14}
+:root[data-tema=scuro] body[data-luce]{--k-sagra:#f0b44a;--k-religiosa:#d08cc4;--k-tradizione:#63b3d6;--k-mercatino:#fff3dc}
+body[data-luce] .cal [aria-pressed=true]{--k-sagra:#f0b44a;--k-religiosa:#d08cc4;--k-tradizione:#63b3d6;--k-mercatino:#fff3dc;border-radius:14px}
+:root[data-tema=scuro] body[data-luce] .cal [aria-pressed=true]{--k-sagra:#b26f08;--k-religiosa:#7a3fa8;--k-tradizione:#2c7fa3;--k-mercatino:#5a2a14}
+body[data-luce] .k-sagra{background:var(--k-sagra)}
+body[data-luce] .k-religiosa{background:var(--k-religiosa);border-radius:0;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+body[data-luce] .k-tradizione{background:var(--k-tradizione);border-radius:1px}
+body[data-luce] .k-mercatino{background:var(--k-mercatino);border-radius:0;clip-path:polygon(50% 0,100% 100%,0 100%)}
+body[data-luce] .dots i{width:8px;height:8px}
+body[data-luce] .legend i{width:10px;height:10px}
+body[data-luce] .cal button{font-size:18px}
+body[data-luce] .cal .today{outline:2px solid var(--lf-oro);border-radius:14px}
+body[data-luce] :is(#view,main) .months h2{font-size:30px}
+body[data-luce] .months button{color:var(--lf-oro)}
+
+@media(max-width:699.98px){
+/* Dove e Tipo affiancati: il mese intero sta in una schermata. */
+body[data-luce] :is(#view,main) .wrap:has(>#calscope){display:grid;grid-template-columns:1fr 1fr;column-gap:10px}
+body[data-luce] :is(#view,main) .wrap:has(>#calscope)>*{grid-column:1/-1;min-width:0}
+body[data-luce] :is(#view,main) .wrap:has(>#calscope)>:is([for=calscope],#calscope){grid-column:1}
+body[data-luce] :is(#view,main) .wrap:has(>#calscope)>:is([for=caltipo],#caltipo){grid-column:2}
+body[data-luce] :is(#view,main) .wrap:has(>#calscope)>:is([for=calscope],[for=caltipo]){grid-row:2}
+body[data-luce] :is(#view,main) .wrap:has(>#calscope)>:is(#calscope,#caltipo){grid-row:3;width:100%;padding-inline:14px 6px;font-size:16px;text-overflow:ellipsis}
+}
+@media(max-width:359.98px){body[data-luce] :is(#view,main) h1{font-size:34px}}
+@media(min-width:1000px) and (min-height:501px){body[data-luce] :is(#view,main) h1{font-size:64px}body[data-luce] .riga strong{font-size:30px}}
+body[data-luce] .legend{display:flex;flex-wrap:wrap;gap:4px 14px}
+body[data-luce] .legend span{white-space:nowrap}
+body[data-luce] .legend i{margin:0 6px 0 0}
+/* La mappa di «Vicino a me» è notturna anche con l'aspetto chiaro. */
+body[data-luce] .mapparaggio{--ink:#fff8ec;--act:#e6bc5e;--actink:#241a08;--bg:#0b0a08}
+body[data-luce] .mapparaggio .shape{stroke:#4a3c25}
+
+/* Ultime dieci pagine (SÌ di Leonardo, 29-12-2026, 18:46 Roma): Come partecipare, segnalazioni, domande, consigli, Lens, Sentinella, Regia, Privacy, vecchia scheda, pagina non trovata. */
+body[data-luce] main{font-family:var(--archivo),system-ui,sans-serif}
+body[data-luce] main .lead{font-size:18px;line-height:1.5}
+body[data-luce] main .chips :is([aria-pressed=true],[aria-checked=true],[aria-current]){background:var(--lf-tasto);border-color:var(--lf-tasto);color:#241a08}
+body[data-luce] .steps{margin-top:12px}
+body[data-luce] .steps>li{padding:26px 0}
+body[data-luce] .steps>li:first-child strong{display:block;font-size:34px;line-height:1.1;font-weight:300;letter-spacing:-.02em;color:var(--lf-oro);overflow-wrap:break-word}
+
+/* Mammuth Lens: gli avvisi restano ambra e rosso, il resto prende carta e oro */
+body[data-luce] .lettore{--sheet:var(--bg);--scelta:var(--bg);--sopra:rgba(141,122,88,.12)}
+body[data-luce] :is(#view,main) .btn:not(.alt):disabled{border-color:var(--line);background:var(--field);color:var(--soft)}
+body[data-luce] .lens-foglio{font-family:var(--archivo),system-ui,sans-serif}
+
+/* Regia: stesso oro delle altre pagine, tasti sempre in evidenza */
+body[data-luce] .rg{--cb-icona:var(--lf-oro);--cb-gold:var(--lf-tasto)}
+body[data-luce] :is(#view,main) .rg label.st-b{font-size:16px;font-weight:600;color:var(--ink)}
+body[data-luce] :is(#view,main) .rg label.st-b.oro{color:#241a08}

@@ -12,6 +12,8 @@ const out = new URL('../public/mammuth/', import.meta.url).pathname
 const read = f => readFileSync(join(src, f), 'utf8')
 const json = f => JSON.parse(read(f))
 const save = (f, text) => writeFileSync(join(out, f), text)
+// Dal motore delle lingue in poi i programmi dell'app hanno le scritte su chiavi (_t): il prototipo, che le ha fisse in italiano, non li sovrascrive più. Si importano solo dati, foto e stile.
+const programma = (f, text) => { if (readFileSync(join(out, f), 'utf8').includes('_t(')) return console.log(`${f}: resta quello dell'app, le modifiche del prototipo vanno riportate a mano con le chiavi in lingue/`); save(f, text) }
 
 // Toglie il testo da `da` (compreso) ad `a` (escluso).
 function togli(file, text, da, a) {
@@ -55,11 +57,6 @@ const app = adatta('app.js', [
   ['>Invia proposta</button></div><p class="note">', '>Invia proposta</button></div><p class="note">Si apre WhatsApp con il testo pronto: lo invii tu. '],
   ['<p style="margin-top:8px">Fotografala. Mammuth legge data e luogo, tu controlli, la redazione verifica.</p><div class="row"><a class="btn" id="toposter" href="#locandina">Fotografa locandina</a></div>', '<p style="margin-top:8px">Fotografala. Mammuth legge data e luogo, tu controlli e la mandi alla redazione.</p><div class="row"><a class="btn" id="toposter" href="/lens">Scansiona locandina</a><a class="btn alt" href="/presidia">Diventa Sentinella</a></div>'],
   ['<section><h2>Aggiornamenti dal territorio</h2><p style="margin-top:8px">${syncLine()}</p><div class="row"><a class="btn alt" id="toverify" href="#verifica">Segnalazioni da verificare (${S.reports.filter(r => r.status === \'da verificare\').length})</a></div></section>${waitBox()}', ''],
-  // Photo Rights: l'etichetta arriva dal registro dei diritti; senza una foto approvata la scheda apre con il frontespizio, che porta il titolo una volta sola.
-  ['${p.place ? \'<span class="tag">Il luogo</span>\' : \'\'}`;', '${p.tag ? `<span class="tag">${esc(big ? p.tag : p.tagBreve)}</span>` : \'\'}`;'],
-  ['${pic ? `<div class="shot">${pic}${e ? heart(e.id) : \'\'}</div>` : \'\'}<div class="wrap${pic ? \'\' : \' pad nophoto\'}">${pic ? credit(t, x.id, e) : \'\'}', '${pic ? `<div class="shot">${pic}${e ? heart(e.id) : \'\'}</div>` : `<div class="frontespizio"><div class="wrap">${testa}</div>${e ? heart(e.id) : \'\'}</div>`}<div class="wrap${pic ? \'\' : \' nophoto\'}">${pic ? credit(t, x.id, e) : \'\'}'],
-  ['      <div class="head"><div><p class="over">${KIND[x.kind]}${x.local && x.local !== x.name ? \' · \' + esc(x.local) : \'\'}</p><h1>${esc(x.name)}</h1></div>${!pic && e ? heart(e.id) : \'\'}</div><p class="lead">${esc(x.usual)}</p>', '      ${pic ? testa : \'\'}'],
-  ['pic = picture(t, x.id, { e, big: true }), over =', 'pic = picture(t, x.id, { e, big: true }), testa = `<p class="over">${KIND[x.kind]}${x.local && x.local !== x.name ? \' · \' + esc(x.local) : \'\'}</p><h1>${esc(x.name)}</h1><p class="lead">${esc(x.usual)}</p>`, over ='],
 ], [
   // La lista d'attesa è una dimostrazione: raccogliere indirizzi richiede un database, il consenso e l'approvazione di Leonardo.
   ["// Dimostrazione: persone inventate", 'const V = {'],
@@ -92,11 +89,7 @@ const tema = adatta('tema.js', [
 // light-dark() manca nei telefoni con iOS precedente al 17.5: per loro vale la versione chiara.
 // Lo stile della vecchia barra non serve: la sostituisce tasto.css.
 // Lo spazio sotto le schede qui è nel piede della pagina (tasto.css): quello del prototipo, che non ha il piede, lo raddoppierebbe.
-const FRONTESPIZIO = `
-/* Photo Rights: frontespizio delle schede senza una foto approvata. Il bordeaux resta scuro nei due aspetti, il testo è sempre bianco. */
-.frontespizio{position:relative;max-width:1080px;margin:auto;color:#fff;background:#5a1226}.frontespizio .wrap{display:flex;flex-direction:column;justify-content:flex-end;min-height:220px;padding-block:64px 24px}.frontespizio .over{color:#f3dbe2;font-size:15px}.frontespizio h1{margin-top:4px;overflow-wrap:break-word}.frontespizio .lead{color:#fff}.frontespizio .heart{right:14px;top:12px}@media(min-width:700px){.frontespizio .wrap{min-height:280px;padding-block:72px 32px}}@media(min-width:1080px){.frontespizio{border-radius:0 0 var(--r) var(--r)}}
-`
-const css = (read('app.css').trimEnd() + FRONTESPIZIO).replace(/[^{}]*nav\.tabs[^{}]*\{[^{}]*\}/g, '').replace(/\/\*[^*]*\*\/\n@media[^{]*\{ :root:has\(\.cta\) main \{[^}]*\} \}\n?/, '')
+const css = read('app.css').replace(/[^{}]*nav\.tabs[^{}]*\{[^{}]*\}/g, '').replace(/\/\*[^*]*\*\/\n@media[^{]*\{ :root:has\(\.cta\) main \{[^}]*\} \}\n?/, '')
 if (css.includes('--tasto-sotto')) throw Error('app.css: resta lo spazio del tasto, che qui è in tasto.css')
 if (css.includes('nav.tabs')) throw Error('app.css: resta stile della vecchia barra')
 const chiaro = css
@@ -128,12 +121,12 @@ for (const n of Object.values(territori).filter(n => n.tipo === 'regione')) {
 rmSync(join(out, 'data'), { recursive: true, force: true })
 rmSync(join(out, 'img'), { recursive: true, force: true })
 mkdirSync(join(out, 'data'), { recursive: true })
-save('app.js', app)
-save('raccolte.js', raccolte)
-save('community.js', community)
+programma('app.js', app)
+programma('raccolte.js', raccolte)
+programma('community.js', community)
 save('tema.js', tema)
-save('motore.js', read('motore.js'))
-save('ricerca.js', read('ricerca.js'))
+programma('motore.js', read('motore.js'))
+programma('ricerca.js', read('ricerca.js'))
 save('app.css', `${css}\n@supports not (color:light-dark(#fff,#000)){\n${chiaro}\n.aspetto{display:none}\n}\n`)
 save('data/tutte.json', JSON.stringify(tutte))
 // Per Lens: nomi e date pubbliche delle feste. Le edizioni non ancora finite portano anche ciò che serve a confrontarle con la carta.
@@ -147,7 +140,9 @@ console.log(`${pubblicaFoto([join(src, 'img/foto'), join(src, '../photo-rights/f
 save('data/territori.json', JSON.stringify(territori))
 for (const f of ['indice', 'mondo', 'civili', ...readdirSync(join(src, 'data')).filter(f => /^mappe-\w+\.json$/.test(f)).map(f => f.slice(0, -5))]) save(`data/${f}.json`, JSON.stringify(json(`data/${f}.json`)))
 cpSync(join(src, 'img/mammuth.png'), join(out, 'img/mammuth.png'))
+await import('./aggiungi.mjs')
 // Le posizioni per la ricerca a distanza (geo/) si generano a parte: qui si dice solo quali mancano. Un luogo senza posizione resta cercabile per nome.
-const note = JSON.parse(readFileSync(join(out, 'geo/coordinate.json'), 'utf8')), senza = Object.values(territori).filter(n => n.dest && !note[n.id])
+const note = JSON.parse(readFileSync(join(out, 'geo/coordinate.json'), 'utf8')), senza = Object.values(JSON.parse(readFileSync(join(out, 'data/territori.json'), 'utf8'))).filter(n => n.dest && !note[n.id])
 console.log(`${senza.length} destinazioni senza posizione: ${senza.map(n => n.nome).join(', ')}`)
 console.log(`${tutte.length} destinazioni, ${tutte.flatMap(t => t.traditions).length} feste, ${tutte.flatMap(t => t.editions).length} edizioni`)
+console.log('Ora: node scripts/lingue/compila.mjs, che elenca i testi nuovi ancora da tradurre')

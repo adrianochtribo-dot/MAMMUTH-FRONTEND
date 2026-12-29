@@ -7,7 +7,7 @@ const FORME = [['piccolo', { viewport: { width: 320, height: 568 }, isMobile: tr
   const b = await chromium.launch(); let ko = 0, n = 0;
   const uno = async ([forma, d], tema) => {
     const t = (nome, ok, x = '') => { n++; if (!ok) { ko++; console.log('NO', forma, tema, nome, x); } };
-    const nuovo = async (o = {}) => { const c = await b.newContext({ ...d, defaultBrowserType: undefined, colorScheme: tema, locale: 'it-IT', timezoneId: 'Europe/Rome', geolocation: LATINA, permissions: ['geolocation'], ...o }), p = await c.newPage(); p.setDefaultTimeout(8000); p.on('pageerror', e => t('errore ' + e.message, false)); return p; };
+    const nuovo = async (o = {}) => { const c = await b.newContext({ serviceWorkers: 'block', ...d, defaultBrowserType: undefined, colorScheme: tema, locale: 'it-IT', timezoneId: 'Europe/Rome', geolocation: LATINA, permissions: ['geolocation'], ...o }), p = await c.newPage(); p.setDefaultTimeout(8000); p.on('pageerror', e => t('errore ' + e.message, false)); return p; };
     const vai = async (p, h) => { await p.goto(B + '/' + h); await p.waitForSelector('body[data-view]'); }, testo = p => p.locator('#view').innerText(), foto = (p, nome) => process.env.FOTO && p.screenshot({ path: `${process.env.FOTO}/${forma}-${tema}-${nome}.png` });
     const largo = p => p.evaluate(() => document.documentElement.scrollWidth - innerWidth), numero = s => +(s.match(/(\d+) fest[ae]/) || [])[1];
 
@@ -40,7 +40,7 @@ const FORME = [['piccolo', { viewport: { width: 320, height: 568 }, isMobile: tr
     t('la posizione non esce', !rete.some(u => /41[.,]46|12[.,]90/.test(u)) && !/41\.4|12\.9/.test(p.url()) && !await p.evaluate(() => /41\.4[67]|12\.90/.test(JSON.stringify(localStorage) + JSON.stringify(sessionStorage))));
     // Apri una festa e torna: stesso raggio, stesso punto.
     await p.click('#r-50'); await p.evaluate(() => scrollTo(0, 600)); await p.waitForTimeout(300); const y = await p.evaluate(() => scrollY); await p.evaluate(() => { location.hash = 'e-polenta-2027'; }); await p.waitForTimeout(700); await p.goBack(); await p.waitForTimeout(500); t('Indietro ritrova raggio e punto', await p.getAttribute('#r-50', 'aria-pressed') === 'true' && Math.abs(await p.evaluate(() => scrollY) - y) < 5, y);
-    await p.evaluate(() => { location.hash = 'mappa'; }); await p.waitForTimeout(200); t('la navigazione torna alla ricerca', /#cerca-vicino$/.test(await p.getAttribute('[data-sezione=cerca]', 'href')));
+    await p.evaluate(() => { location.hash = 'mappa'; }); await p.waitForTimeout(200); await p.click('[data-sezione=vicino]'); await p.waitForTimeout(300); t('la voce Vicino a me ritrova la ricerca', /#cerca-vicino$/.test(p.url()) && await p.getAttribute('#r-50', 'aria-pressed') === 'true' && !/vicino/.test(await p.getAttribute('[data-sezione=cerca]', 'href')));
     await p.goto(B + '/#cerca-vicino'); await p.reload(); await p.waitForSelector('#vicino'); t('dopo la ricarica la posizione si richiede di nuovo al tocco', !await p.locator('.raggi').count());
 
     // Livelli.
@@ -51,7 +51,9 @@ const FORME = [['piccolo', { viewport: { width: 320, height: 568 }, isMobile: tr
     await vai(p, '#cerca'); await p.fill('#q', 'lepanto'); await p.waitForSelector('#results .card, .riga'); await p.waitForTimeout(400); t('Lepanto: una sola festa', await p.evaluate(() => new Set([...document.querySelectorAll('#view a[href*=lepanto], #view a[href*="festa-sermoneta-lepanto"]')].map(a => { const x = a.getAttribute('href').slice(1), e = x.startsWith('e-') && findEd(x.slice(2)); return e ? cardOf(e.terr, e.trad) : x; })).size) === 1);
 
     // Zona vuota.
-    await p.evaluate(() => { S.raggio = 25; }); await vai(p, '#cerca-intorno-c015146'); await p.waitForSelector('.conta'); t('Milano ha feste vicine', numero(await p.locator('.conta').innerText()) > 0); await vai(p, '#cerca-intorno-c073009'); await p.waitForSelector('.empty'); await foto(p, '5-vuoto'); t('zona vuota con le più vicine', /Nessuna festa entro 25 km/.test(await testo(p)) && /Le più vicine con data/.test(await testo(p)));
+    await p.evaluate(() => { S.raggio = 25; }); await vai(p, '#cerca-intorno-c015146'); await p.waitForSelector('.conta'); t('Milano ha feste vicine', numero(await p.locator('.conta').innerText()) > 0); { // Il Comune italiano con la festa più vicina a circa 45 km: si ricalcola, perché il catalogo cresce.
+      const D = require('../public/mammuth/geo/punti.json').it, F = Object.values(require('../public/mammuth/geo/coordinate.json')), km = (a, b, c, d) => 111 * Math.hypot(a - c, (b - d) * Math.cos(a * Math.PI / 180));
+      const [codice] = D.map(([, , la, lo, id]) => [id, Math.min(...F.map(([x, y]) => km(la, lo, x, y)))]).sort((a, b) => Math.abs(a[1] - 45) - Math.abs(b[1] - 45))[0]; await vai(p, '#cerca-intorno-c' + codice); } await p.waitForSelector('.empty'); await foto(p, '5-vuoto'); t('zona vuota con le più vicine', /Nessuna festa entro 25 km/.test(await testo(p)) && /Le più vicine con data/.test(await testo(p)));
     await p.click('.empty [data-raggio]'); await p.waitForSelector('.conta'); t('allarga il raggio', numero(await p.locator('.conta').innerText()) > 0);
     await vai(p, '#cerca-intorno-c999999'); await p.waitForSelector('.empty'); t('luogo inesistente', /non corrisponde a un luogo/.test(await testo(p)));
     t('niente fuori schermo', await largo(p) <= 0);

@@ -4,6 +4,8 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "prebuild": "node scripts/lingue/compila.mjs --controlla && node scripts/vivo/verifica.cjs",
+    "lingue": "node scripts/lingue/compila.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "next lint"

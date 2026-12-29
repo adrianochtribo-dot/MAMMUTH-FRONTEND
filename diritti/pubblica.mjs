@@ -9,8 +9,8 @@ export function perApp(r) {
   const out = {}
   for (const u of r.usi.filter(u => u.attiva)) {
     const { stato, motivi } = statoDi(r, u); if (!Diritti.pubblicabile(stato)) throw Error(`${u.festa}: foto attiva ma ${stato} (${motivi.join(', ')})`)
-    const f = r.foto.find(f => f.id === u.foto), e = Diritti.etichetta(u)
-    out[u.festa] = { src: `/mammuth/img/foto/${f.file}`, sm: `/mammuth/img/foto/s/${f.file}`, w: f.larghezza, h: f.altezza, alt: u.alt, caption: u.didascalia, author: f.autore, license: f.licenza, licenseUrl: f.licenza_url, page: f.url_originale, tag: e.lunga, tagBreve: e.breve, ...(stato === 'illustrativa' && { place: true }) }
+    const f = r.foto.find(f => f.id === u.foto)
+    out[u.festa] = { src: `/mammuth/img/foto/${f.file}`, sm: `/mammuth/img/foto/s/${f.file}`, w: f.larghezza, h: f.altezza, alt: u.alt, caption: u.didascalia, ...(u.fuoco && { fuoco: u.fuoco }), author: f.autore, license: f.licenza, licenseUrl: f.licenza_url, page: f.url_originale, ...(stato === 'illustrativa' ? { place: true, ...(u.mostra === 'luogo' && { luogo: true }) } : u.anno_foto && { anno: u.anno_foto }) }
   }
   return out
 }

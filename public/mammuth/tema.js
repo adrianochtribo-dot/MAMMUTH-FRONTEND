@@ -16,14 +16,18 @@ const Tema = (() => {
   mq.addEventListener('change', applica);
   new MutationObserver(applica).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
   addEventListener('storage', e => { if (e.key === KEY || e.key === null) { scelta = leggi(); applica(); } });
-  addEventListener('DOMContentLoaded', () => {
-    applica(); const b = document.getElementById('aspetto'), m = document.getElementById('aspetti'), voci = [...m.querySelectorAll('button')];
+  // I due menu della testata, lingua e aspetto: stesso comportamento.
+  function menu(b, m) {
+    const voci = [...m.querySelectorAll('button')];
     const apri = (si, fuoco) => { m.hidden = !si; b.setAttribute('aria-expanded', si); if (si) (voci.find(v => v.getAttribute('aria-checked') === 'true') || voci[0]).focus(); else if (fuoco) b.focus(); };
     b.addEventListener('click', () => apri(m.hidden, true));
-    m.addEventListener('click', e => { const v = e.target.closest('[data-aspetto]'); if (v) { scegli(v.dataset.aspetto); apri(false, true); } });
+    m.addEventListener('click', e => { if (e.target.closest('button')) apri(false, true); });
     m.addEventListener('keydown', e => { const i = voci.indexOf(document.activeElement); if (e.key === 'Escape') apri(false, true); else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); voci[(i + (e.key === 'ArrowDown' ? 1 : -1) + voci.length) % voci.length].focus(); } });
-    document.addEventListener('click', e => { if (!m.hidden && !e.target.closest('.aspetto')) apri(false); });
-    m.addEventListener('focusout', e => { if (e.relatedTarget && !e.relatedTarget.closest('.aspetto')) apri(false); });
-  });
+    document.addEventListener('click', e => { if (!m.hidden && !b.parentElement.contains(e.target)) apri(false); });
+    m.addEventListener('focusout', e => { if (e.relatedTarget && !b.parentElement.contains(e.relatedTarget)) apri(false); });
+  }
+  // Le tre scelte valgono anche nel foglio Altro.
+  document.addEventListener('click', e => { const v = e.target.closest?.('[data-aspetto]'); if (v) scegli(v.dataset.aspetto); });
+  addEventListener('DOMContentLoaded', () => { applica(); for (const [b, m] of [['aspetto', 'aspetti'], ['lingua', 'lingue']]) if (document.getElementById(b)) menu(document.getElementById(b), document.getElementById(m)); });
   return { scegli, get scelta() { return scelta; } };
 })();
