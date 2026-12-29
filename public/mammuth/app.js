@@ -310,7 +310,6 @@ const PASSI = [[_tl('app.scegli'), _tl('app.cerca-un-luogo-una-festa')], [_tl('a
 const stepsBox = () => `<section id="passi"><h2>${_t('app.mammuth-in-tre-passi')}</h2><ol class="passi">${PASSI.map(([a, b]) => `<li><h3>${a}</h3><p>${b}</p></li>`).join('')}</ol></section>`;
 const ESITI = { 'da verificare': _tl('app.da-verificare'), 'riesame chiesto': _tl('app.riesame-chiesto'), confermata: _tl('app.confermata'), respinta: _tl('app.respinta'), bloccato: _tl('app.bloccato'), 'in revisione umana': _tl('app.in-revisione-umana'), 'da correggere': _tl('app.da-correggere'), 'annullata dalla redazione': _tl('app.annullata-dalla-redazione') };
 const RUOLI = { visitatore: _tl('app.una-persona-che-ci-va'), proloco: _tl('app.pro-loco'), comitato: _tl('app.comitato-o-associazione'), parrocchia: _tl('app.parrocchia-o-confraternita'), comune: _tl('atlante.comune') };
-const hostBox = () => `<section class="shoot" id="organizzi"><h2>${_t('atlante.organizzi-una-festa')}</h2><p style="margin-top:8px">${_t('app.pro-loco-comitati-parrocchie-e')}</p><div class="row"><button class="btn" id="tohost" data-propose="it" data-ruolo="proloco">${_t('app.proponi-la-tua-festa')}</button></div></section>`;
 const V = {
   scopri() {
     const next = once(coming(every())), withPhoto = next.filter(e => photoOf(e.terr, e.trad) && !photoOf(e.terr, e.trad).place), lead = withPhoto.find(e => `${e.terr.id}/${e.trad}` === S.cover) || withPhoto[0];
@@ -319,6 +318,7 @@ const V = {
     const kinds = Object.entries({ religiosa: _t('app.feste-religiose'), sagra: _t('app.sagre'), tradizione: _t('app.tradizioni'), mercatino: _t('app.mercatini-di-tradizione') });
     return `<div class="hero">${lead ? picture(lead.terr, lead.trad, { big: true }) : ''}<div class="wrap"><p class="claim">${_t('app.folklore-e-tradizioni-del-mondo')}</p><h1>${_t('app.le-feste-vere-dove-nascono')}</h1><p>${_t('app.sagre-feste-religiose-e-tradizioni')}</p></div></div>
       <div class="wrap"><form class="find" id="find" autocomplete="off"><div class="ask"><input id="q0" type="search" placeholder="${_t('app.nazione-citta-o-festa')}" aria-label="${_t('app.nazione-citta-o-festa')}"><div id="sugg"></div></div><select id="when0" aria-label="${_t('app.quando')}">${options(QUANDO.filter(([k]) => k !== 'data' && k !== 'passate'), 'sempre')}</select><button class="btn">${_t('app.cerca')}</button></form>${shortcutRow()}${lead ? credit(lead.terr, lead.trad) : ''}<section><h2>${_t('app.le-prossime-nel-mondo')}</h2>${rail(sure, card)}<p class="note">${_t('app.solo-edizioni-con-data-pubblicata')}</p></section>
+      ${Regia.invito()}
       ${stepsBox()}
       <section><h2>${_t('app.in-attesa-del-programma')}</h2>${rail(wait, card)}</section>
       <section><h2>${_t('app.destinazioni')}</h2><div class="nations">${dests().slice(0, PRIME).map(destTile).join('')}</div></section>
@@ -326,7 +326,6 @@ const V = {
       <section><h2>${_t('app.collezioni')}</h2><div class="nations">${S.themes.map(themeTile).join('')}</div></section>
       <section><h2>${_t('app.per-nazione')}</h2><div class="nations">${covered().map(c => `<a href="#paese-${c.cc}"><strong>${esc(c.name)}</strong><span>${_t('n.other', { n: destsOf(c.cc).flatMap(t => t.traditions).length })}</span></a>`).join('')}</div><p class="note">${_t('app.mancano-ancora-nazioni-e-territori', { a: states(S.countries).length - states(covered()).length, b: S.countries.filter(c => c.dip).length - covered().filter(c => c.dip).length })}</p><div class="row"><a class="btn alt" href="#mappa">${_t('app.vedi-la-mappa')}</a></div></section>
       <section class="shoot"><h2>${_t('app.hai-visto-una-locandina')}</h2><p style="margin-top:8px">${_t('app.fotografala-mammuth-legge-data-e')}</p><div class="row"><a class="btn" id="toposter" href="/lens">${_t('app.scansiona-locandina')}</a><a class="btn alt" href="/presidia">${_t('app.diventa-sentinella')}</a></div></section>
-      ${hostBox()}
       ${proposals()}</div>`;
   },
   cerca() {
@@ -463,6 +462,7 @@ const route = () => {
   if (rv) return { v: 'revisiona', arg: { uid: rv[1], id: rv[2] } };
   if (/^calendario-\d{4}-\d{2}-\d{2}$/.test(h)) return { v: 'calendario', arg: h.slice(11) };
   if (/^atlante-[A-Z]{2}$/.test(h)) return { v: 'area', arg: h.slice(8) };
+  if (/^regia(-|$)/.test(h)) return { v: 'regia', arg: h.slice(6) };
   const br = boardRoute(h); if (br) return br;
   if (h.startsWith('lista-')) return { v: 'lista', arg: h.slice(6).split('--') };
   const fc = findCard(h), mod = h.startsWith('modifica-') && findCard('festa-' + h.slice(9));
@@ -476,7 +476,7 @@ const route = () => {
   }
   return { v: ['scopri', 'cerca', 'mappa', 'calendario', 'salvate', 'sentinelle', 'proponi', 'verifica', 'locandina', 'atlante'].includes(h) ? h : /^cerca-/.test(h) ? 'cerca' : h === 'weekend' ? 'salvate' : 'scopri' };
 };
-const PARENT = { atlante: 'scopri', area: 'scopri', locandina: 'scopri', revisiona: 'scopri', festa: 'cerca', modifica: 'cerca', paese: 'mappa', meta: 'mappa', terra: 'mappa', luogo: 'mappa', tema: 'scopri', lista: 'salvate', raccolta: 'salvate', raccogli: 'salvate', chiedi: 'cerca', consiglio: 'cerca', sentinelle: 'scopri', partecipa: 'cerca' };
+const PARENT = { regia: 'scopri', atlante: 'scopri', area: 'scopri', locandina: 'scopri', revisiona: 'scopri', festa: 'cerca', modifica: 'cerca', paese: 'mappa', meta: 'mappa', terra: 'mappa', luogo: 'mappa', tema: 'scopri', lista: 'salvate', raccolta: 'salvate', raccogli: 'salvate', chiedi: 'cerca', consiglio: 'cerca', sentinelle: 'scopri', partecipa: 'cerca' };
 let draw = function (top) {
   const { v, arg } = route(), at = PARENT[v] || v;
   Tasto.pagina(v, at);
@@ -485,7 +485,7 @@ let draw = function (top) {
   if (top) { scrollTo(0, 0); $('view').classList.remove('enter'); void $('view').offsetWidth; $('view').classList.add('enter'); }
 };
 let tt; const toast = m => { $('toast').textContent = m; clearTimeout(tt); tt = setTimeout(() => $('toast').textContent = '', 4500); };
-const refresh = () => { const v = route().v; if (!['segnala', 'chiedi', 'consiglio', 'cerca', 'proponi', 'modifica', 'locandina', 'raccogli'].includes(v) && document.activeElement?.id !== 'pref' && !(['atlante', 'area'].includes(v) && document.querySelector('#areas, [data-voce]')) && !(v === 'revisiona' && document.querySelector('#view form')) && !(['verifica', 'sentinelle'].includes(v) && document.activeElement?.closest?.('#view') && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) && document.activeElement?.id !== 'q0') { const y = scrollY; draw(); scrollTo(0, y); } };
+const refresh = () => { const v = route().v; if (!['segnala', 'chiedi', 'consiglio', 'cerca', 'proponi', 'modifica', 'locandina', 'raccogli', 'regia'].includes(v) && document.activeElement?.id !== 'pref' && !(['atlante', 'area'].includes(v) && document.querySelector('#areas, [data-voce]')) && !(v === 'revisiona' && document.querySelector('#view form')) && !(['verifica', 'sentinelle'].includes(v) && document.activeElement?.closest?.('#view') && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) && document.activeElement?.id !== 'q0') { const y = scrollY; draw(); scrollTo(0, y); } };
 
 /* ---- stato condiviso ---- */
 // Ogni invio sta nella casella privata di chi lo manda: la leggono solo il mittente e la redazione. Solo la redazione scrive ciò che è pubblico.

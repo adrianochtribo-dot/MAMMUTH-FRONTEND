@@ -295,18 +295,12 @@ const Strumenti = (() => {
   function scarica(l) { const u = URL.createObjectURL(new Blob([calendario(l)], { type: 'text/calendar;charset=utf-8' })); Object.assign(document.createElement('a'), { href: u, download: 'mammuth.ics' }).click(); setTimeout(() => URL.revokeObjectURL(u), 60000); toast(_t('st.calendario-pronto')); }
 
   /* ================= 10. ORGANIZZATORE, Regia Mammuth ================= */
-  const regia = () => store.get('regia', {});
+  // Le bozze stanno in regia.js: qui si riprendono o se ne comincia una.
   function organizzatore() {
-    const r = regia(), c = qui(), passi = [[_t('st.r-1'), !!r.riv], [_t('st.r-2'), !!(r.ente && r.prova)], [_t('st.r-3'), !!r.social], [_t('st.r-4'), !!r.racconto], [_t('st.r-5'), !!r.zero]], n = passi.filter(x => x[1]).length;
-    const campo = (k, label, ph, tipo = 'text', max = 160) => `<label for="st-r-${k}">${label}</label><input id="st-r-${k}" type="${tipo}" data-st-regia="${k}" maxlength="${max}" value="${esc(r[k] || '')}" placeholder="${ph}">`;
-    return `<section class="st-carta"><h3>${_t('st.crea-evento')}</h3><p class="st-nota">${_t('belfort.pro-loco-comitati-parrocchie-e')}</p><div class="st-az">${b('crea', _t('st.crea-a-mano'), 'oro')}${b('lens', _t('app.hai-la-locandina-scansionala'))}</div></section>
-      <section><h3>${_t('st.rivendica')}</h3>${barra(c)}<p class="st-passi" role="status">${_t('st.pronti', { a: n, b: 5 })}</p><ol class="st-check">${passi.map(([t, ok]) => `<li class="${ok ? 'ok' : ''}"><span>${t}</span><small>${ok ? _t('st.pronto') : _t('st.manca')}</small></li>`).join('')}</ol>
-      <div class="st-az">${b('rivendica', r.riv === c.key ? _t('st.rivendicata') : _t('st.e-la-mia-festa'), r.riv === c.key ? '' : 'oro', ` aria-pressed="${r.riv === c.key}"`)}</div>
-      <label for="st-r-ruolo">${_t('app.chi-la-propone')}</label><select id="st-r-ruolo" data-st-regia="ruolo">${options(Object.entries(RUOLI).filter(([k]) => k !== 'visitatore'), r.ruolo || 'proloco')}</select>
-      ${campo('ente', _t('st.nome-ente'), _t('st.nome-ente-ph'))}${campo('prova', _t('st.prova'), _t('st.prova-ph'))}${campo('social', _t('st.social'), 'https://', 'url')}
-      <label for="st-r-racconto">${_t('st.racconta-festa')}</label><textarea id="st-r-racconto" data-st-regia="racconto" maxlength="600">${esc(r.racconto || '')}</textarea>
-      ${campo('zero', _t('st.zero-posti'), _t('st.zero-posti-ph'))}
-      <div class="st-az">${b('regia', _t('st.manda-redazione'), 'oro')}${b('foto', _t('st.aggiungi-foto'))}</div><p class="st-nota">${_t('st.regia-nota')}</p></section>`;
+    const c = qui(), l = Regia.lista();
+    return `<section class="st-carta"><h3>${_t('rg.sei-organizzatore')}</h3><p>${_t('rg.racconta-tu')}</p><div class="st-az">${b('crea', _t('rg.crea'), 'oro')}${b('regia', _t('rg.come-funziona'))}</div></section>
+      <section><h3>${_t('st.rivendica')}</h3>${barra(c)}<div class="st-az">${b('rivendica', _t('st.e-la-mia-festa'))}</div></section>
+      ${l.length ? `<section><h3>${_t('rg.le-tue', { n: l.length })}</h3>${Regia.righe(l, false)}</section>` : ''}<p class="st-nota">${_t('rg.salvata-qui')}</p>`;
   }
 
   /* ================= 11. RACCONTA, Capsula Memoria ================= */
@@ -406,8 +400,7 @@ const Strumenti = (() => {
     gira: () => { metti({ giro: (F.d.giro || 0) + 6 }); ridisegna(); }, orecchio: ascoltaMusica,
     attendi: () => { const c = qui(), w = attese(); vibra(10); if (w[c.key]) delete w[c.key]; else w[c.key] = { v: foto(c.e), at: Date.now() }; store.set('attese', w); toast(w[c.key] ? _t('st.ti-avviso') : _t('st.tolta-attesa')); ridisegna(); }, zero: () => { const c = qui(); manda(_t('st.testo-zero', { a: c.x.name, b: c.t.name }), _t('st.zanna-zero'), c.key); },
     ics: x => { const l = savedItems(S.saved).events.filter(e => e.start && e.state !== 'conclusa' && (!x.dataset.ed || e.id === x.dataset.ed)); if (l.length) scarica(l); },
-    crea: () => { S.proposeRole = regia().ruolo || 'proloco'; S.proposeCc = 'it'; S.draft = null; F.via = true; location.hash = 'proponi'; }, rivendica: () => { const r = regia(), k = qui().key; store.set('regia', { ...r, riv: r.riv === k ? '' : k }); vibra(10); ridisegna(); }, foto: () => apri('racconta'),
-    regia: () => { const r = regia(), c = r.riv && findCard(r.riv); if (!c) return toast(_t('st.prima-rivendica')); if (!r.ente || !r.prova) { toast(_t('st.servono-ente')); return $(r.ente ? 'st-r-prova' : 'st-r-ente').focus(); } const m = Motore.moderate([r.ente, r.racconto].filter(Boolean).join('\n')); if (m.outcome !== 'passa') return toast(m.outcome === 'da correggere' ? m.message : _t('sito.il-testo-contiene-parole-che')); manda(_t('st.testo-regia', { a: c.x.name, b: c.t.name, c: `${RUOLI[r.ruolo || 'proloco']}, ${r.ente}`, d: r.prova, e: r.social || '–', f: r.racconto || '–', g: r.zero || '–' }), _t('st.rivendica'), c.key); },
+    crea: () => { F.via = true; Regia.nuova(); }, rivendica: () => { const k = qui().key; vibra(10); F.via = true; Regia.nuova('rivendica', k); }, regia: () => { F.via = true; location.hash = 'regia'; },
     voce: registra, capsula: chiudiCapsula, 'manda-capsula': x => mandaCapsula(x.dataset.c), 'butta-capsula': x => { if (!x.dataset.sure) { x.dataset.sure = 1; x.textContent = _t('raccolte.tocca-ancora-per-eliminare'); return; } conCassa('readwrite', s => s.delete(x.dataset.c)).then(leggiCapsule, leggiCapsule); },
     guida: () => { if (guida.on) { zitta(); segnaFrase(); } else leggi(); }, 'frase-': () => muovi(-1), 'frase+': () => muovi(1), fondo: sottofondo, sub: sottotitoli,
     scegli: () => { metti({ scegli: !F.d.scegli }); ridisegna(); $('st-scegli').focus({ preventScroll: true }); }, 'dock-base': () => { store.set('dock', BASE); Belfort.dock(); ridisegna(); }
@@ -428,8 +421,8 @@ const Strumenti = (() => {
     if (x.getAttribute('aria-busy') !== 'true') FAI[d.st]?.(x);
   }, true);
   let attesaTr; document.addEventListener('input', ev => { const e = ev.target, d = e.dataset; if (!F || !box?.contains(e)) return; ev.stopImmediatePropagation();
-    if (e.id === 'st-q') { metti({ q: e.value }); $('st-trovate').innerHTML = trovate(e.value); } else if (d.stCampo) { metti({ [d.stCampo]: e.value, ...(d.stCampo === 'msg' && { tr: '' }) }); if (d.stCampo === 'msg' && $('st-tradotto')) { const i = DOMANDE.findIndex(q => String(q) === e.value); if (i < 0) $('st-tradotto').textContent = ''; clearTimeout(attesaTr); attesaTr = setTimeout(traduci, 500); } } else if (d.stRegia) store.set('regia', { ...regia(), [d.stRegia]: e.value.trim() }); }, true);
-  document.addEventListener('change', ev => { const e = ev.target, d = e.dataset; if (!F || !box?.contains(e)) return; ev.stopImmediatePropagation(); if (d.stPatto) metti({ ['p' + d.stPatto]: e.checked ? 1 : 0 }); else if (d.stViaggio) { store.set('viaggi', { ...store.get('viaggi', {}), [d.stViaggio]: +e.value }); ridisegna(); } else if (e.id === 'st-file') { const l = [...e.files]; allega(l); } else if (d.stRegia) { const t = document.createElement('template'); t.innerHTML = organizzatore(); ['.st-passi', '.st-check'].forEach(q => box.querySelector(q).replaceWith(t.content.querySelector(q))); } }, true); // solo i passi: ridisegnare tutto mangerebbe il tocco che ha chiuso il campo
+    if (e.id === 'st-q') { metti({ q: e.value }); $('st-trovate').innerHTML = trovate(e.value); } else if (d.stCampo) { metti({ [d.stCampo]: e.value, ...(d.stCampo === 'msg' && { tr: '' }) }); if (d.stCampo === 'msg' && $('st-tradotto')) { const i = DOMANDE.findIndex(q => String(q) === e.value); if (i < 0) $('st-tradotto').textContent = ''; clearTimeout(attesaTr); attesaTr = setTimeout(traduci, 500); } } }, true);
+  document.addEventListener('change', ev => { const e = ev.target, d = e.dataset; if (!F || !box?.contains(e)) return; ev.stopImmediatePropagation(); if (d.stPatto) metti({ ['p' + d.stPatto]: e.checked ? 1 : 0 }); else if (d.stViaggio) { store.set('viaggi', { ...store.get('viaggi', {}), [d.stViaggio]: +e.value }); ridisegna(); } else if (e.id === 'st-file') { const l = [...e.files]; allega(l); } }, true);
   document.addEventListener('submit', ev => { if (box?.contains(ev.target)) ev.preventDefault(); }, true);
   addEventListener('keydown', ev => { if (F && ev.key === 'Escape') { ev.preventDefault(); ev.stopImmediatePropagation(); F.d.cambia ? FAI.cambia() : indietro(); } }, true);
   addEventListener('online', () => { if (coda().length) toast(_t('st.rete-tornata')); ridisegna(); }); addEventListener('offline', () => ridisegna());
@@ -446,8 +439,8 @@ const Strumenti = (() => {
   // Si aspetta che i dati siano arrivati: la copia deve contenere anche il catalogo, che è l'ultimo file a finire.
   if ('serviceWorker' in navigator && URL_APP === location.origin) {
     navigator.serviceWorker.addEventListener('message', e => { if (e.data?.pronta) { pronta = true; if (F?.id === 'altro') ridisegna(); } });
-    navigator.serviceWorker.register('/sw.js').then(() => navigator.serviceWorker.ready).then(function tieni(r) { if (!GREZZI) return setTimeout(tieni, 300, r); r.active?.postMessage({ tieni: [location.pathname, '/lens', ...performance.getEntriesByType('resource').map(x => x.name).filter(u => u.startsWith(location.origin)), ...['data/indice', 'data/mondo', 'data/foto', 'data/civili', 'data/territori', 'data/tutte', 'geo/coordinate', 'data/meteo', 'data/frasi-piazza'].map(f => `/mammuth/${f}.json`)] }); }, () => {});
+    navigator.serviceWorker.register('/sw.js').then(() => navigator.serviceWorker.ready).then(function tieni(r) { if (!GREZZI) return setTimeout(tieni, 300, r); r.active?.postMessage({ tieni: [location.pathname, '/lens', '/mammuth/regia/mondo.json', '/mammuth/regia/qrcode.js', ...performance.getEntriesByType('resource').map(x => x.name).filter(u => u.startsWith(location.origin)), ...['data/indice', 'data/mondo', 'data/foto', 'data/civili', 'data/territori', 'data/tutte', 'geo/coordinate', 'data/meteo', 'data/frasi-piazza'].map(f => `/mammuth/${f}.json`)] }); }, () => {});
   }
 
-  return { apri, segno, detto, dock, ORDINE, NOMI, COSA, get aperto() { return F?.id || ''; }, prova: { esito, calendario, novita, adesso } };
+  return { apri, manda, migliore, segno, detto, dock, ORDINE, NOMI, COSA, get aperto() { return F?.id || ''; }, prova: { esito, calendario, novita, adesso } };
 })();
