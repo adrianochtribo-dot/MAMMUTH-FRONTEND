@@ -34,7 +34,7 @@ const SOLO = process.env.FORMA; // una forma sola, per ripetere in fretta
     }
     // Scheda con azione in basso: niente coperture, nemmeno a fondo pagina.
     await p.goto(B + '/#e-polenta-2027'); await p.reload(); await pronta(); await p.waitForTimeout(500); await foto('scheda'); o = await ora(); t('scheda sotto Cerca', o.attiva === 'cerca:true', JSON.stringify(o));
-    const libero = () => p.evaluate(() => { const v = document.querySelector('.tasto-vetro').getBoundingClientRect(), k = document.querySelector('.cta')?.getBoundingClientRect(); return !k || v.bottom <= k.top || v.top >= k.bottom; }); t('non copre l’azione', await libero());
+    const libero = () => p.evaluate(() => { const v = document.querySelector('.tasto-vetro').getBoundingClientRect(), c = document.querySelector('.cta'); if (!c) return true; const k = c.getBoundingClientRect(), tocca = r => !(v.right <= r.left || v.left >= r.right || v.bottom <= r.top || v.top >= r.bottom); return innerWidth >= 1000 && innerHeight > 500 ? v.bottom <= k.top : v.top >= k.top && v.bottom <= k.bottom && ![...c.querySelectorAll('strong,span,.btn')].some(e => tocca(e.getBoundingClientRect())) && Math.min(v.width, v.height) >= 44; }); t('non copre l’azione né le date', await libero());
     await p.evaluate(() => scrollTo(0, 1e6)); await p.waitForTimeout(500); t('fondo pagina leggibile', await p.evaluate(() => document.querySelector('.piede a').getBoundingClientRect().bottom <= document.querySelector('.tasto-vetro').getBoundingClientRect().top || innerWidth >= 1000)); await foto('fondo');
     // Scorrimento.
     if (!lungo) await p.mouse.move(700, 600); await p.evaluate(() => scrollTo(0, 100)); await p.waitForTimeout(400);

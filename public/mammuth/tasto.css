@@ -37,6 +37,14 @@
 .tasto[data-attesa] .tasto-ora>span{opacity:.75}
 @media(prefers-reduced-transparency:reduce),(prefers-contrast:more){.tasto-vetro{background:var(--tasto-pieno);-webkit-backdrop-filter:none;backdrop-filter:none;border-color:var(--edge)}}
 @media(max-width:999.98px),(max-height:500.98px){:root{scroll-padding-bottom:calc(84px + var(--tasto-sotto) + env(safe-area-inset-bottom,0px))}:root:has(.cta) .piede{padding-bottom:calc(92px + var(--tasto-sotto))}#toast{bottom:calc(80px + var(--tasto-sotto) + env(safe-area-inset-bottom,0px))}}
+/* Pagina di una festa: chiuso, il tasto è una bussola dentro la barra dell'azione e non copre più le date (SÌ di Leonardo, 29-12-2026, 16:41 Roma). Aperto è il pannello di sempre. */
+@media(max-width:999.98px),(max-height:500.98px){
+:root:has(.cta) .tasto:not([data-aperto]){justify-content:flex-start;padding:0;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px));padding-inline-start:max(16px,env(safe-area-inset-left,0px),calc(50vw - 524px))}
+:root:has(.cta) .tasto:not([data-aperto]) .tasto-vetro{box-shadow:none;border-radius:50%}:root:has(.cta) .tasto:not([data-aperto]) .tasto-ora{width:48px;min-width:48px;min-height:48px;padding:0}
+:root:has(.cta) .tasto:not([data-aperto]) :is(.tasto-ora>span,.tasto-freccia){display:none}
+:root:has(.cta) .tasto[data-senza-rete]:not([data-aperto]) .tasto-ora::before{content:"";position:absolute;top:9px;right:9px;width:7px;height:7px;border-radius:50%;background:var(--tasto-avviso)}
+.cta .wrap{padding-inline-start:calc(max(16px,env(safe-area-inset-left,0px)) + 62px)}.cta .wrap>div{flex-shrink:1000}.cta .wrap>.btn{flex:0 1 auto}:root:has(.cta) #toast{bottom:calc(16px + var(--tasto-sotto))}}
+@media(max-width:374.98px){.cta .wrap{flex-wrap:wrap;padding-inline-start:16px;row-gap:8px}.cta .wrap>div{flex:1 0 100%}.cta .wrap>.btn{flex:1;margin-inline-start:62px}}
 @media (min-width:1000px) and (min-height:501px){
 .tasto,:root:has(.cta) .tasto{inset:calc(6px + env(safe-area-inset-top,0px)) 0 auto;padding:0}
 .tasto-vetro{transform-origin:50% 0;flex-direction:row}.tasto-ora,.tasto-velo,.tasto .tasto-rete{display:none!important}
