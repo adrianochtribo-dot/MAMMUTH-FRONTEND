@@ -17,7 +17,7 @@ body[data-view=festa] #aspetti{color:var(--ink);background:var(--bg)}body[data-v
 @media(max-width:699.98px){body[data-view=festa]>header .tools-top>a{display:none}}
 
 /* testata: foto o carta */
-.lf-testa{position:relative;display:flex;align-items:flex-end;min-height:max(66svh,340px);overflow:hidden;background:#14110d;color:#fff8ec}
+.lf-testa{position:relative;display:flex;align-items:flex-end;min-height:max(66svh,340px);overflow:hidden;overflow:clip;background:#14110d;color:#fff8ec}
 .lf-testa img.lf-foto{position:absolute;inset:0;width:100%;height:100%;max-height:none;aspect-ratio:auto;object-fit:cover;border-radius:0;background:none}
 .lf-notte{background:radial-gradient(60% 45% at 62% 37%,#6a3a12 0,#2c1b0d 45%,#0b0a08 100%)}
 #lf-carta{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0}.pronta #lf-carta{opacity:1}
@@ -85,3 +85,5 @@ body[data-view=festa]>header{position:sticky;margin-bottom:-65px;transition:back
 /* Computer: la barra delle sezioni lascia posto ai tre tasti. Dove lo spazio è poco, «Proponi una festa» diventa un tasto con il più. */
 @media(min-width:1200px) and (min-height:501px){body[data-view=festa] .tasto{margin-inline-start:-130px}}
 @media(min-width:1000px) and (max-width:1199.98px){body[data-view=festa]>header .tools-top>a{width:44px;height:44px;margin-inline-end:2px;font-size:0;justify-content:center;border:1px solid rgba(255,248,236,.28);border-radius:50%;background:rgba(20,17,13,.5)}body[data-view=festa]>header .tools-top>a::before{content:"+";font-size:26px;font-weight:300;line-height:1}}
+body[data-view=festa] #toast{overflow-wrap:anywhere}
+@media(max-width:999.98px){.lf-titolo::before{inset-inline:0}}
