@@ -55,6 +55,17 @@
   // La prima frase apre la pagina in grande. Una sigla o un'abbreviazione non chiude la frase.
   const primaFrase = s => s.match(/^.{12,240}?(?:[\p{Ll}\p{Lo}\p{N}»”)]{2}[.!?。]|[!?。])(?=\s|$)/su)?.[0] || '';
 
+  /* ---- condividi: il foglio del telefono; dove manca, copia il link ---- */
+  const CONDIVIDI = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4m-4 4 4-4 4 4M5 12v7h14v-7"/></svg>';
+  document.addEventListener('click', async ev => {
+    const b = ev.target.closest?.('[data-manda]'); if (!b) return;
+    const url = `${URL_APP}/scheda/${b.dataset.manda}`, title = document.querySelector('.lf-titolo h1').textContent;
+    if (navigator.share) try { return await navigator.share({ title, url }); } catch (x) { if (x.code === DOMException.ABORT_ERR) return; }
+    try { await navigator.clipboard.writeText(url); toast(_t('app.copiato')); } catch { scrivi(url); }
+  });
+  // Dove il browser vieta anche la copia, il link resta scritto e si può selezionare.
+  const scrivi = url => { toast(url); const s = getSelection(); s.removeAllRanges(); const r = document.createRange(); r.selectNodeContents($('toast')); s.addRange(r); };
+
   const base = V.festa;
   V.festa = a => {
     const m = document.createElement('template'); m.innerHTML = base(a);
@@ -69,7 +80,8 @@
       const c = document.createElement('canvas'); c.id = 'lf-carta'; c.setAttribute('role', 'img'); c.setAttribute('aria-label', _t('festa.carta', { a: foglio.nome })); testa.classList.add('lf-notte'); testa.append(c);
       requestAnimationFrame(() => { const q = $('lf-carta'); if (q) { vista?.disconnect(); vista?.observe(q); carta(); } });
     }
-    testa.append(nodo('div', 'lf-velo'), barra, titolo); if (cuore) barra.append(cuore);
+    testa.append(nodo('div', 'lf-velo'), barra, titolo); 
+    const manda = nodo('button', 'lf-condividi'); manda.type = 'button'; manda.dataset.manda = key + (e ? `#${page(e)}` : ''); manda.setAttribute('aria-label', _t('raccolte.condividi')); manda.innerHTML = CONDIVIDI; barra.append(manda); if (cuore) barra.append(cuore);
     titolo.append(...[$q('.crumbs'), $q('.head .over'), h1].filter(Boolean));
     const credito = $q('.credit'), luogo = $q('.shot .tag');
     if (credito) { if (luogo) { luogo.className = 'lf-luogo'; luogo.append('. '); credito.prepend(luogo); } titolo.append(credito); } else if (!foto) { const n = nodo('p', 'credit', 'lf-fonti'); n.textContent = _t('festa.luci'); titolo.append(n); }

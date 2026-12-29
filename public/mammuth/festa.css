@@ -8,8 +8,13 @@ body[data-view=festa] main{padding-bottom:40px}
 /* intestazione sopra la foto */
 body[data-view=festa]>header{position:absolute;inset:0 0 auto;z-index:7;border-color:transparent;background:none;color:#fff8ec}
 body[data-view=festa]>header :is(.logo,.tools-top>a,#aspetto){color:#fff8ec}body[data-view=festa]>header .logo img{filter:invert(1)}
-body[data-view=festa] .aspetto{margin-right:0}body[data-view=festa] #aspetto{border-radius:50%;background:rgba(20,17,13,.45);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+/* aspetto, condividi e cuore: tre tasti uguali su una riga sola. I primi 104 px a destra sono di condividi e cuore. */
+body[data-view=festa] .aspetto{margin:0;margin-inline-end:104px}body[data-view=festa] #aspetti{right:-104px}body[data-view=festa] #aspetto svg{width:22px;height:22px}
+body[data-view=festa] #aspetto,.lf-condividi,.lf-barra .heart svg{border:1px solid rgba(255,248,236,.28);border-radius:50%;background:rgba(20,17,13,.5);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 body[data-view=festa] #aspetti{color:var(--ink);background:var(--bg)}body[data-view=festa]>header :focus-visible{outline-color:#f6d998}body[data-view=festa] #aspetti :focus-visible{outline-color:var(--act)}
+
+/* Sul telefono «Proponi una festa» sta nel menu della bussola, in basso. */
+@media(max-width:699.98px){body[data-view=festa]>header .tools-top>a{display:none}}
 
 /* testata: foto o carta */
 .lf-testa{position:relative;display:flex;align-items:flex-end;min-height:max(66svh,340px);overflow:hidden;background:#14110d;color:#fff8ec}
@@ -20,8 +25,9 @@ body[data-view=festa] #aspetti{color:var(--ink);background:var(--bg)}body[data-v
 /* Il velo segue il testo, non lo schermo: un titolo lungo resta leggibile. */
 .lf-titolo{position:relative;z-index:1;width:100%;margin-block:auto 0;padding-top:110px;padding-bottom:22px;display:flex;flex-direction:column;gap:8px}
 .lf-titolo::before{content:"";position:absolute;inset:0 -100vw;z-index:-1;background:linear-gradient(180deg,rgba(20,17,13,0) 0,rgba(20,17,13,.8) 104px,rgba(20,17,13,.9) 60%,#14110d 100%)}
-.lf-barra{position:absolute;inset:calc(62px + env(safe-area-inset-top,0px)) 0 auto;z-index:8;height:0}.lf-barra .heart{position:absolute;top:0;right:max(16px,env(safe-area-inset-right,0px))}
-.lf-barra .heart svg{width:44px;height:44px;padding:11px;background:rgba(20,17,13,.45);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);stroke:#fff8ec;stroke-width:1.7;box-shadow:none}.lf-barra .heart[aria-pressed=true] svg{fill:#e6bc5e;stroke:#e6bc5e}
+.lf-barra{position:absolute;inset:calc(7px + env(safe-area-inset-top,0px)) 0 auto;z-index:8;height:0;display:flex;justify-content:flex-end;gap:8px}.lf-barra .heart,.lf-condividi{position:static;flex:none;width:44px;height:44px;margin:0;padding:0}
+.lf-condividi{display:grid;place-items:center;color:#fff8ec}.lf-condividi svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.lf-barra .heart svg{width:44px;height:44px;padding:10px;stroke:#fff8ec;stroke-width:1.7;box-shadow:none}.lf-barra .heart[aria-pressed=true] svg{fill:#e6bc5e;stroke:#e6bc5e}
 .lf-testa :focus-visible{outline-color:#f6d998}
 .lf-titolo h1{font-size:39px;line-height:1.04;font-weight:300;letter-spacing:-.02em;overflow-wrap:break-word}
 .lf-titolo .over{font-size:16px;color:#f0cd84}.lf-titolo .crumbs{color:#e9dfcc;font-size:14px;gap:0 6px;margin-bottom:-6px}.lf-titolo .credit{font-size:12.5px;line-height:1.45;color:#d8ccb8;padding-top:2px;max-width:60ch}
@@ -55,14 +61,14 @@ body[data-view=festa] #aspetti{color:var(--ink);background:var(--bg)}body[data-v
 .lf .btn:not(.alt){background:var(--lf-tasto);border-color:var(--lf-tasto);color:#241a08}.lf .btn{font-weight:600}
 .lf .heart[aria-pressed=true] svg{fill:#c98a2e;stroke:#80560f}.lf .lf-barra .heart[aria-pressed=true] svg{fill:#e6bc5e;stroke:#e6bc5e}
 @media(max-width:374.98px){.lf .cta .wrap{flex-wrap:nowrap;padding-inline-start:78px}.lf .cta .wrap>.btn{margin:0}}
-@media(max-width:359.98px){body[data-view=festa] .aspetto{margin-right:-10px}.lf-barra .heart{right:6px}.lf-titolo h1{font-size:34px}.lf-data>b{font-size:108px}}
+@media(max-width:359.98px){.lf-titolo h1{font-size:34px}.lf-data>b{font-size:108px}}
 @media(max-height:500px) and (orientation:landscape){.lf-testa img.lf-foto{max-height:none}.lf-titolo{padding-top:70px}}
 
-@media(min-width:700px){body[data-view=festa]>header .tools-top{margin-inline-end:54px}.lf-barra{top:calc(7px + env(safe-area-inset-top,0px))}.lf-titolo h1{font-size:clamp(44px,7vw,92px);line-height:.99;letter-spacing:-.025em;max-width:11em}.lf-titolo{padding-bottom:32px;gap:12px}.lf-titolo .over{font-size:18px}}
+@media(min-width:700px){.lf-titolo h1{font-size:clamp(44px,7vw,92px);line-height:.99;letter-spacing:-.025em;max-width:11em}.lf-titolo{padding-bottom:32px;gap:12px}.lf-titolo .over{font-size:18px}}
 /* Telefono in orizzontale: titolo grande, ma dentro lo schermo. */
 @media(min-width:700px) and (max-height:500px){.lf-titolo h1{font-size:40px}}
 @media(min-width:1000px) and (min-height:501px){
-.lf-barra{top:calc(10px + env(safe-area-inset-top,0px))}
+.lf-barra{position:fixed;top:calc(10px + env(safe-area-inset-top,0px))}
 .lf-testa{min-height:min(84svh,820px)}
 body[data-view=festa]>header{position:sticky;margin-bottom:-65px;transition:background .2s}body[data-view=festa][data-lf-giu]>header{background:#14110d}
 
@@ -73,6 +79,9 @@ body[data-view=festa]>header{position:sticky;margin-bottom:-65px;transition:back
 .lf .cta{position:static;border:0;padding:0;margin-top:26px;background:none}.lf .cta .wrap{padding:0;max-width:none}
 }
 @media(prefers-reduced-motion:no-preference){#lf-carta{transition:opacity .7s ease-out}}
-@media(prefers-reduced-transparency:reduce){body[data-view=festa] #aspetto,.lf-barra .heart svg{background:#14110d;-webkit-backdrop-filter:none;backdrop-filter:none}}
+@media(prefers-reduced-transparency:reduce){body[data-view=festa] #aspetto,.lf-condividi,.lf-barra .heart svg{background:#14110d;-webkit-backdrop-filter:none;backdrop-filter:none}}
 @media print{.lf-testa{min-height:0}.lf .cta{display:none}}
 .lf .shape.main{fill:#fffaf0;stroke:#8d7a58}:root[data-tema=scuro] .lf .shape.main{fill:#4a3d28;stroke:#a8946c}
+/* Computer: la barra delle sezioni lascia posto ai tre tasti. Dove lo spazio è poco, «Proponi una festa» diventa un tasto con il più. */
+@media(min-width:1200px) and (min-height:501px){body[data-view=festa] .tasto{margin-inline-start:-130px}}
+@media(min-width:1000px) and (max-width:1199.98px){body[data-view=festa]>header .tools-top>a{width:44px;height:44px;margin-inline-end:2px;font-size:0;justify-content:center;border:1px solid rgba(255,248,236,.28);border-radius:50%;background:rgba(20,17,13,.5)}body[data-view=festa]>header .tools-top>a::before{content:"+";font-size:26px;font-weight:300;line-height:1}}
