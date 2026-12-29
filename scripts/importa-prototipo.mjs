@@ -10,6 +10,8 @@ const out = new URL('../public/mammuth/', import.meta.url).pathname
 const read = f => readFileSync(join(src, f), 'utf8')
 const json = f => JSON.parse(read(f))
 const save = (f, text) => writeFileSync(join(out, f), text)
+// Dal motore delle lingue in poi i programmi dell'app hanno le scritte su chiavi (_t): il prototipo, che le ha fisse in italiano, non li sovrascrive più. Si importano solo dati, foto e stile.
+const programma = (f, text) => { if (readFileSync(join(out, f), 'utf8').includes('_t(')) return console.log(`${f}: resta quello dell'app, le modifiche del prototipo vanno riportate a mano con le chiavi in lingue/`); save(f, text) }
 
 // Toglie il testo da `da` (compreso) ad `a` (escluso).
 function togli(file, text, da, a) {
@@ -118,12 +120,12 @@ for (const n of Object.values(territori).filter(n => n.tipo === 'regione')) {
 rmSync(join(out, 'data'), { recursive: true, force: true })
 rmSync(join(out, 'img'), { recursive: true, force: true })
 mkdirSync(join(out, 'data'), { recursive: true })
-save('app.js', app)
-save('raccolte.js', raccolte)
-save('community.js', community)
+programma('app.js', app)
+programma('raccolte.js', raccolte)
+programma('community.js', community)
 save('tema.js', tema)
-save('motore.js', read('motore.js'))
-save('ricerca.js', read('ricerca.js'))
+programma('motore.js', read('motore.js'))
+programma('ricerca.js', read('ricerca.js'))
 save('app.css', `${css}\n@supports not (color:light-dark(#fff,#000)){\n${chiaro}\n.aspetto{display:none}\n}\n`)
 save('data/tutte.json', JSON.stringify(tutte))
 // Per Lens: nomi e date pubbliche delle feste. Le edizioni non ancora finite portano anche ciò che serve a confrontarle con la carta.
@@ -141,3 +143,4 @@ for (const dir of ['img/foto', 'img/foto/s']) {
 const note = JSON.parse(readFileSync(join(out, 'geo/coordinate.json'), 'utf8')), senza = Object.values(territori).filter(n => n.dest && !note[n.id])
 console.log(`${senza.length} destinazioni senza posizione: ${senza.map(n => n.nome).join(', ')}`)
 console.log(`${tutte.length} destinazioni, ${tutte.flatMap(t => t.traditions).length} feste, ${tutte.flatMap(t => t.editions).length} edizioni`)
+console.log('Ora: node scripts/lingue/compila.mjs, che elenca i testi nuovi ancora da tradurre')

@@ -1,3 +1,5 @@
+/* Sul server e nei collaudi senza pagina i testi sono in italiano. */
+if (typeof module !== 'undefined' && typeof Lingua === 'undefined') { const L = require('../lingua.js'); L.testi('it', require('../../../lingue/it.json')); globalThis.Lingua = L; globalThis._t = L.t; globalThis._tl = L.tl; }
 /* Trova i manifesti dentro una foto e li raddrizza. Solo calcolo sui pixel, nessuna rete: le stesse funzioni girano nelle prove.
    Un riquadro è una proposta di quattro angoli in frazioni della foto: decide la persona. */
 const Riquadri = (() => {

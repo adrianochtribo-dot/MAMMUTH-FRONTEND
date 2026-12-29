@@ -47,3 +47,7 @@ html[data-lingua]:not([data-lingua="it"]) body:not([data-view]) [data-originale]
 [dir=rtl] .tasto[data-senza-rete] .tasto-ora>span::after{margin:0 8px 0 0}
 /* Telefoni, indirizzi e orari restano nell'ordine in cui si scrivono. */
 [dir=rtl] :is(a[href^="tel:"],a[href^="mailto:"],input[type=tel],input[type=email],input[type=url]){direction:ltr;unicode-bidi:isolate;text-align:right}
+
+/* Con tre lingue nella pillola il nome della rocca resta su una riga anche sui telefoni. */
+@media(max-width:719.98px){.cb-barra:has(.cb-lingua button:nth-child(3)){gap:6px;padding-inline:14px}.cb-barra:has(.cb-lingua button:nth-child(3))>p{font-size:14px;line-height:20px;letter-spacing:.02em}.cb-barra:has(.cb-lingua button:nth-child(3)) #cb-comandi{gap:5px}.cb .cb-barra .cb-lingua:has(button:nth-child(3)) button{padding:0 7px;letter-spacing:.06em}}
+@media(min-width:380px) and (max-width:719.98px){.cb-barra:has(.cb-lingua button:nth-child(3))>p{white-space:nowrap}}

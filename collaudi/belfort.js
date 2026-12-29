@@ -8,8 +8,8 @@ const { chromium } = require('playwright'); const B = process.env.B || 'http://l
     await casa(); const testo = s => p.textContent(s);
     t('titolo', /Castel Belfort$/.test((await testo('.cb h1')).trim()) && await p.locator('h1').count() === 1); t('tagline', await testo('#cb-tag') === 'la rocca che veglia sulla valle'); t('data', await testo('#cb-data') === 'Spormaggiore · 12 agosto 2017 · 17:40'); t('credito', await testo('.cb-basso>p') === 'Foto Leonardo Convertino');
     t('foto', await p.evaluate(() => { const i = document.querySelector('.cb-foto img'); return i.complete && i.naturalWidth === 1680; }));
-    t('claim una volta', (await testo('#view')).split('GLOBAL FOLK & TRADITIONS - Where Communities Come Alive').length === 2);
-    t('navigazione', (await p.locator('[data-cb-nav]>span').allTextContents()).join() === 'Geography,History,Culture,City,Travel Guide,Best places to visit,Blog');
+    t('claim una volta', (await testo('#view')).split('FOLKLORE E TRADIZIONI DEL MONDO - Dove le comunità prendono vita').length === 2);
+    t('navigazione', (await p.locator('[data-cb-nav]>span').allTextContents()).join() === 'Geografia,Storia,Cultura,Città,Guida di viaggio,Luoghi da vedere,Blog');
     t('ordine strumenti', (await p.locator('.cb-dock [data-cb-tool]').evaluateAll(l => l.map(e => e.dataset.cbTool))).join() === 'chiama,messaggi,lens,esplora,musica,waitlist,intorno,programma,agenda,organizzatore,racconta,ascolta');
     t('pallini oro', await p.evaluate(() => [...document.querySelectorAll('.cb-fascia i')].every(e => getComputedStyle(e).backgroundColor === 'rgb(201, 154, 60)')));
     t('una navigazione alla volta', !await p.locator('#tasto').isVisible() && !await p.locator('body>header').isVisible());
@@ -36,7 +36,7 @@ const { chromium } = require('playwright'); const B = process.env.B || 'http://l
     await apri(0); t('gerarchia', (await p.locator('.cb-scala li>span').allTextContents()).join() === 'Nazione,Regione,Provincia,Valle,Comune,Borgata,Contrada,Luogo,Evento');
     for (let k = 0; k < 12; k++) await p.keyboard.press('Tab'); t('Tab resta nel pannello', await p.evaluate(() => !!document.activeElement.closest('.cb-atl')));
     await p.click('.cb-atl .cb-x'); t('X chiude', !await p.locator(atl).count());
-    if (w >= 720 && h > 540) { await apri(0); await apri(1); t('si passa da una voce all’altra', await testo('#cb-atl-t') === 'History'); await usa('lens'); t('uno alla volta', !await p.locator(atl).count()); await p.keyboard.press('Escape'); }
+    if (w >= 720 && h > 540) { await apri(0); await apri(1); t('si passa da una voce all’altra', await testo('#cb-atl-t') === 'Storia'); await usa('lens'); t('uno alla volta', !await p.locator(atl).count()); await p.keyboard.press('Escape'); }
     await apri(2); if (w < 720 || h <= 540) await p.mouse.click(w / 2, 6); else await p.mouse.click(w - 5, h - 5); t('fuori chiude', !await p.locator(atl).count());
     const azione = async (i, n) => { await casa(); await apri(i); await p.click(`[data-cb-azione="${n}"]`); await p.waitForTimeout(450); };
     for (const [i, n, dove] of [[0, 0, /#mappa$/], [2, 0, /#cerca/], [2, 1, /#cerca$/], [4, 0, /#calendario$/]]) { await azione(i, n); t(`azione ${i}.${n}`, dove.test(p.url()), p.url()); if (i === 2 && !n) t('feste in Trentino', await p.locator('#view a[href*="scheda"],#view .card').count() > 0); }
