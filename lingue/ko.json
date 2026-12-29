@@ -1892,5 +1892,10 @@
  "vivo.e-ente": "단체 이름을 입력해 주세요.",
  "vivo.e-data": "이 날짜에는 알림을 사용할 수 없어요.",
  "vivo.e-rete": "완료하지 못했어요. 연결을 확인하고 다시 시도해 주세요.",
- "pagine.privacy-26": "시험 버전에서만, 축제 알림을 요청하면 기기의 기술적 알림 주소와 언어를 이름이나 연락처 없이 축제가 끝나고 일주일 뒤까지 보관해요. 메시지는 암호화되어 Apple, Google, Mozilla 또는 Microsoft를 거쳐요. 같은 페이지에서 언제든 끌 수 있어요."
+ "pagine.privacy-26": "시험 버전에서만, 축제 알림을 요청하면 기기의 기술적 알림 주소와 언어를 이름이나 연락처 없이 축제가 끝나고 일주일 뒤까지 보관해요. 메시지는 암호화되어 Apple, Google, Mozilla 또는 Microsoft를 거쳐요. 같은 페이지에서 언제든 끌 수 있어요.",
+ "festa.organizzarti": "방문 준비",
+ "festa.luci": "불빛 하나하나가 Mammuth에 축제가 있는 곳이에요. 지도: Natural Earth, Istat(openpolis 가공, CC BY), GeoNames(CC BY 4.0).",
+ "festa.carta": "밤 지도: 불빛 하나하나가 축제가 있는 곳이고, 가장 큰 불빛은 {a}이에요",
+ "festa.carta-zona": "밤 지도: 불빛 하나하나가 이 지역에서 축제가 있는 곳이에요",
+ "festa.fino-all": "{a}까지"
 }

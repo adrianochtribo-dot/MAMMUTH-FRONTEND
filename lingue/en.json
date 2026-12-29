@@ -1892,5 +1892,10 @@
  "vivo.e-ente": "Enter the organisation name.",
  "vivo.e-data": "This date does not accept alerts.",
  "vivo.e-rete": "That did not work. Check your connection and try again.",
- "pagine.privacy-26": "In the test version only, if you ask for a festival’s alerts we keep your device’s technical notification address and language, with no name or contact details, until one week after the festival. The message travels encrypted through Apple, Google, Mozilla or Microsoft. You can stop at any time from the same page."
+ "pagine.privacy-26": "In the test version only, if you ask for a festival’s alerts we keep your device’s technical notification address and language, with no name or contact details, until one week after the festival. The message travels encrypted through Apple, Google, Mozilla or Microsoft. You can stop at any time from the same page.",
+ "festa.organizzarti": "Plan your visit",
+ "festa.luci": "Every light is a place with a festival in Mammuth. Map: Natural Earth; Istat, processed by openpolis, CC BY; GeoNames, CC BY 4.0.",
+ "festa.carta": "Night map: every light is a place with a festival, the brightest is {a}",
+ "festa.carta-zona": "Night map: every light is a place in the area with a festival",
+ "festa.fino-all": "until {a}"
 }

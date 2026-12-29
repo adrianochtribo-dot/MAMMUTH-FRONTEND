@@ -10,6 +10,7 @@ import '../public/mammuth/regia.css'
 import '../public/mammuth/porte.css'
 import '../public/mammuth/vivo.css'
 import '../public/mammuth/tocco.css'
+import '../public/mammuth/festa.css'
 import '../public/mammuth/lingua.css'
 import './sito.css'
 

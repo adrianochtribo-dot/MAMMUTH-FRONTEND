@@ -1892,5 +1892,10 @@
  "vivo.e-ente": "Scrivi il nome dell’ente.",
  "vivo.e-data": "Questa data non accetta avvisi.",
  "vivo.e-rete": "Non è riuscito. Controlla la rete e riprova.",
- "pagine.privacy-26": "Solo nella versione di prova, se chiedi gli avvisi di una festa conserviamo il recapito tecnico delle notifiche del tuo dispositivo e la lingua, senza nome né contatti, fino a una settimana dopo la festa. Il messaggio passa cifrato da Apple, Google, Mozilla o Microsoft. Smetti quando vuoi dalla stessa pagina."
+ "pagine.privacy-26": "Solo nella versione di prova, se chiedi gli avvisi di una festa conserviamo il recapito tecnico delle notifiche del tuo dispositivo e la lingua, senza nome né contatti, fino a una settimana dopo la festa. Il messaggio passa cifrato da Apple, Google, Mozilla o Microsoft. Smetti quando vuoi dalla stessa pagina.",
+ "festa.organizzarti": "Per organizzarti",
+ "festa.luci": "Ogni luce è un luogo con una festa in Mammuth. Carta: Natural Earth; Istat, elaborazione openpolis, CC BY; GeoNames, CC BY 4.0.",
+ "festa.carta": "Carta notturna: ogni luce è un luogo con una festa, la più grande è {a}",
+ "festa.carta-zona": "Carta notturna: ogni luce è un luogo della zona con una festa",
+ "festa.fino-all": "fino all’{a}"
 }
