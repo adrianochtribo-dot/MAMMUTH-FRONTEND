@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Coda delle foto</title>
+<meta name="claude:search" content="Coda di approvazione dei diritti delle foto: gruppi di miniature con licenza, autore e stato, da approvare, tenere in attesa o bloccare con un tocco. Aspetto sobrio, chiaro e scuro. Simile a una revisione di contenuti o a un controllo delle licenze.">
+<link rel="stylesheet" href="coda.css"></head>
+<body>
+<main id="pagina">
+  <div class="testata"><h1>Coda delle foto</h1><p id="conto" role="status">Carico le foto…</p><div class="barra" aria-hidden="true"><i id="avanzo"></i></div></div>
+  <div id="avviso" class="avviso" hidden></div>
+  <div id="gruppi"></div>
+</main>
+<dialog id="foglio" aria-labelledby="f-nome"></dialog>
+<div id="esito" role="status" aria-live="polite"></div>
+<script src="regole.js"></script><script src="coda.js"></script>
+</body></html>

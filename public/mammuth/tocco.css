@@ -1,0 +1,9 @@
+/* Risposta al tocco (SÌ di Leonardo, 29-12-2026, 15:48 Roma): ogni comando mostra di essere premuto. A riposo nulla cambia. */
+:is(button,a,summary):active{filter:brightness(.78)}
+:is(button,.card>a,.tile,.nations a,.porta,.btn,.st-b):active{transform:scale(.97)}
+/* Dock, menu delle sezioni e segnaposto hanno già la loro risposta, o una forma da non spostare. */
+.cb-t:active{filter:none;transform:scale(.94)}.map .pin:active{transform:none}
+button:disabled:active{filter:none;transform:none}
+:is(#zin,#zout,.st-b):disabled{opacity:.4;cursor:default}
+@media(prefers-reduced-motion:reduce){:is(button,.card>a,.tile,.nations a,.porta,.btn,.st-b,.cb-t):active{transform:none}.cb-t:active{filter:brightness(.78)}}
+@media(forced-colors:active){:is(button,a,summary):active{filter:none;outline:2px solid Highlight}}

@@ -1,0 +1,27 @@
+/* Ricerca per luogo. Colori, raggi e misure sono quelli di app.css. */
+.cerca .campo{position:relative}.campo>svg{position:absolute;left:14px;top:50%;translate:0 -50%;width:22px;height:22px;fill:none;stroke:var(--soft);stroke-width:1.8;pointer-events:none}
+.campo input{min-height:52px;padding:0 52px 0 46px;font-size:17px;appearance:none;-webkit-appearance:none}.campo input::-webkit-search-cancel-button{display:none}
+.campo button{position:absolute;right:4px;top:50%;translate:0 -50%;width:44px;height:44px;border:0;background:none;display:grid;place-items:center;border-radius:99px}.campo button[hidden]{display:none}.campo button svg{width:20px;height:20px;fill:none;stroke:var(--soft);stroke-width:1.8}
+.vicino{display:flex;align-items:center;gap:14px;width:100%;max-width:720px;min-height:64px;margin-top:12px;padding:10px 16px;border:0;border-radius:var(--r);background:var(--act);color:var(--actink);text-align:left}.vicino svg{flex:none;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}.vicino span,.riga span{display:grid;min-width:0}.vicino small{font-size:14px}
+.vicino[aria-busy=true]{opacity:.75}
+.gruppo{font-size:17px;margin:24px 0 2px}.cerca .head .more{min-height:44px}
+.righe{list-style:none;margin:0;padding:0;max-width:720px}.righe li{margin:0;padding:0}
+.riga{display:flex;align-items:center;gap:10px;min-height:60px;padding:9px 0;border-bottom:1px solid var(--line);color:inherit;text-decoration:none}.righe li:last-child .riga{border-bottom:0}.riga>span{flex:1}.riga strong{font-weight:600;overflow-wrap:anywhere}.riga strong:has(.puro){font-weight:400}.riga .puro{display:inline}.riga b{font-weight:800}.riga small{font-size:14px;color:var(--soft)}.riga em{flex:none;max-width:42%;font-style:normal;font-size:14px;color:var(--soft);text-align:right}.riga>svg{flex:none;width:16px;height:16px;fill:none;stroke:var(--soft);stroke-width:2}
+.intorno{max-width:720px;margin-top:12px;padding:0 14px;border-radius:var(--r);background:var(--field)}
+.raggi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;max-width:720px;margin-top:16px;padding:4px;border-radius:14px;background:var(--field)}.raggi button{min-height:44px;padding:0 2px;border:0;border-radius:10px;background:none;font-weight:700;font-size:15px}.raggi [aria-pressed=true]{background:var(--act);color:var(--actink)}
+.filtri{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:14px}.filtri select,.filtri>button:not(.more){width:auto;max-width:100%;min-height:44px;padding:0 16px;border:1px solid var(--edge);border-radius:99px;background:none;font-size:15px;font-weight:600}.filtri select{padding-right:34px;appearance:none;-webkit-appearance:none;background:no-repeat right 14px center/12px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%2382828c' stroke-width='2'%3E%3Cpath d='m2 4 4 4 4-4'/%3E%3C/svg%3E")}.filtri select option{background:var(--bg);color:var(--ink)}
+.filtri select.attivo,.filtri>button:has(b:not([hidden])){border-color:var(--act);color:var(--act);box-shadow:inset 0 0 0 1px var(--act)}.filtri b{margin-left:6px}.filtri .more{min-height:44px;padding:0 8px}.filtri [hidden]{display:none}
+@media(max-width:620px){.filtri{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.filtri select,.filtri>button:not(.more){width:100%}.filtri select{text-overflow:ellipsis}}
+#datebox{max-width:240px}#altri .chips{padding-top:14px}
+.conta{display:flex;justify-content:space-between;gap:12px}.conta span+span{font-weight:400;color:var(--soft)}.card .km{color:var(--ink);font-weight:700;white-space:nowrap}
+.cerca .vuoti{margin-top:12px;max-width:720px}.cerca #negata{margin-top:12px;max-width:720px}.fonti{margin-top:26px}
+.solo{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.mapparaggio svg{display:block;width:100%;height:auto;border-radius:14px;background:var(--sea)}.mapparaggio .shape{fill:var(--land);stroke:var(--sea);stroke-width:1}
+.mapparaggio .raggio{fill:var(--act);fill-opacity:.07;stroke:var(--act);stroke-width:1.5;stroke-dasharray:5 5}.mapparaggio .centro{fill:var(--ink);stroke:var(--bg);stroke-width:2.5}
+.mapparaggio .nome{font-size:13px;text-anchor:middle;fill:var(--ink);paint-order:stroke;stroke:var(--land);stroke-width:3px;stroke-linejoin:round}.mapparaggio .forte{font-weight:700}
+.mapparaggio .pin circle{fill:var(--act)}.mapparaggio .pin .touch{fill:transparent}.mapparaggio .pin text{fill:var(--actink);font-size:14px;font-weight:700;text-anchor:middle}.mapparaggio .pin:focus-visible{outline:3px solid var(--act);outline-offset:3px;border-radius:99px}
+@media (min-width:1000px){.affianca{display:grid;grid-template-columns:minmax(0,1fr) minmax(360px,.72fr);gap:32px;align-items:start}.mapparaggio{position:sticky;top:88px;margin-top:16px}.affianca .grid{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}}
+@media (min-width:1000px) and (max-height:700px){.mapparaggio svg{max-height:calc(100vh - 150px)}}
+@media (hover:hover){.riga:hover strong{color:var(--act)}}
+@media (max-width:340px){.riga em{max-width:34%}.raggi button{font-size:14px}}
+.cerca #results .wait{margin-top:20px;padding-top:0}.cerca .row+.righe{margin-top:14px}

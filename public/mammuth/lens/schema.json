@@ -1,0 +1,1543 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "mammuth-lens/1.0.1",
+ "title": "MAMMUTH Lens, scheda di lettura",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "schemaVersion",
+  "posterId",
+  "image",
+  "rawOcr",
+  "events",
+  "logos",
+  "qrCodes",
+  "warnings",
+  "runs",
+  "corrections",
+  "confirmation"
+ ],
+ "properties": {
+  "schemaVersion": {
+   "enum": [
+    "1.0.0",
+    "1.0.1"
+   ]
+  },
+  "posterId": {
+   "type": "string"
+  },
+  "image": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "sha256",
+    "width",
+    "height",
+    "kind",
+    "rightsCleared",
+    "mainImageBox"
+   ],
+   "properties": {
+    "sha256": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "width": {
+     "type": "integer"
+    },
+    "height": {
+     "type": "integer"
+    },
+    "kind": {
+     "enum": [
+      "photo",
+      "screenshot",
+      "pdf_page",
+      "scan"
+     ]
+    },
+    "rightsCleared": {
+     "type": "boolean"
+    },
+    "mainImageBox": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/box"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   }
+  },
+  "rawOcr": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "text",
+    "blocks"
+   ],
+   "properties": {
+    "text": {
+     "type": "string"
+    },
+    "blocks": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "id",
+       "type",
+       "text",
+       "confidence",
+       "box"
+      ],
+      "properties": {
+       "id": {
+        "type": "string"
+       },
+       "type": {
+        "type": "string"
+       },
+       "text": {
+        "type": "string"
+       },
+       "confidence": {
+        "type": [
+         "number",
+         "null"
+        ],
+        "minimum": 0,
+        "maximum": 1
+       },
+       "box": {
+        "$ref": "#/$defs/box"
+       }
+      }
+     }
+    }
+   }
+  },
+  "events": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/event"
+   },
+   "minItems": 1
+  },
+  "logos": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/logo"
+   }
+  },
+  "qrCodes": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "payload",
+     "box"
+    ],
+    "properties": {
+     "payload": {
+      "type": "string"
+     },
+     "box": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/box"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    }
+   }
+  },
+  "warnings": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/warning"
+   }
+  },
+  "runs": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/run"
+   }
+  },
+  "corrections": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/correction"
+   }
+  },
+  "confirmation": {
+   "anyOf": [
+    {
+     "type": "null"
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "reviewer",
+      "openedAt",
+      "confirmedAt",
+      "seconds"
+     ],
+     "properties": {
+      "reviewer": {
+       "type": "string"
+      },
+      "openedAt": {
+       "type": "string"
+      },
+      "confirmedAt": {
+       "type": "string"
+      },
+      "seconds": {
+       "type": "number"
+      }
+     }
+    }
+   ]
+  }
+ },
+ "$defs": {
+  "box": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "page",
+    "x",
+    "y",
+    "w",
+    "h",
+    "blockId"
+   ],
+   "properties": {
+    "page": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "x": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1
+    },
+    "y": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1
+    },
+    "w": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1
+    },
+    "h": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1
+    },
+    "blockId": {
+     "type": [
+      "string",
+      "null"
+     ]
+    }
+   },
+   "description": "Zona in frazioni dell'immagine, origine in alto a sinistra."
+  },
+  "text": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "raw",
+    "value",
+    "confidence",
+    "boxes",
+    "origin",
+    "state"
+   ],
+   "properties": {
+    "raw": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "description": "Testo esattamente come stampato. null se non c'è."
+    },
+    "value": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "confidence": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "minimum": 0,
+     "maximum": 1
+    },
+    "boxes": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/box"
+     }
+    },
+    "origin": {
+     "enum": [
+      "poster",
+      "human",
+      null
+     ],
+     "description": "poster: letto. human: scritto o corretto da una persona. null: campo assente."
+    },
+    "state": {
+     "enum": [
+      "absent",
+      "read",
+      "uncertain",
+      "conflict",
+      "corrected",
+      "confirmed"
+     ]
+    }
+   },
+   "allOf": [
+    {
+     "if": {
+      "properties": {
+       "raw": {
+        "type": "null"
+       },
+       "origin": {
+        "not": {
+         "const": "human"
+        }
+       }
+      }
+     },
+     "then": {
+      "properties": {
+       "value": {
+        "type": "null"
+       },
+       "state": {
+        "const": "absent"
+       },
+       "boxes": {
+        "maxItems": 0
+       }
+      }
+     }
+    }
+   ]
+  },
+  "date": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "raw",
+    "value",
+    "confidence",
+    "boxes",
+    "origin",
+    "state"
+   ],
+   "properties": {
+    "raw": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "description": "Testo esattamente come stampato. null se non c'è."
+    },
+    "value": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "confidence": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "minimum": 0,
+     "maximum": 1
+    },
+    "boxes": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/box"
+     }
+    },
+    "origin": {
+     "enum": [
+      "poster",
+      "human",
+      null
+     ],
+     "description": "poster: letto. human: scritto o corretto da una persona. null: campo assente."
+    },
+    "state": {
+     "enum": [
+      "absent",
+      "read",
+      "uncertain",
+      "conflict",
+      "corrected",
+      "confirmed"
+     ]
+    }
+   },
+   "allOf": [
+    {
+     "if": {
+      "properties": {
+       "raw": {
+        "type": "null"
+       },
+       "origin": {
+        "not": {
+         "const": "human"
+        }
+       }
+      }
+     },
+     "then": {
+      "properties": {
+       "value": {
+        "type": "null"
+       },
+       "state": {
+        "const": "absent"
+       },
+       "boxes": {
+        "maxItems": 0
+       }
+      }
+     }
+    }
+   ],
+   "description": "Se l'anno non è stampato, value resta null e parte un avviso."
+  },
+  "time": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "raw",
+    "value",
+    "confidence",
+    "boxes",
+    "origin",
+    "state"
+   ],
+   "properties": {
+    "raw": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "description": "Testo esattamente come stampato. null se non c'è."
+    },
+    "value": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+    },
+    "confidence": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "minimum": 0,
+     "maximum": 1
+    },
+    "boxes": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/box"
+     }
+    },
+    "origin": {
+     "enum": [
+      "poster",
+      "human",
+      null
+     ],
+     "description": "poster: letto. human: scritto o corretto da una persona. null: campo assente."
+    },
+    "state": {
+     "enum": [
+      "absent",
+      "read",
+      "uncertain",
+      "conflict",
+      "corrected",
+      "confirmed"
+     ]
+    }
+   },
+   "allOf": [
+    {
+     "if": {
+      "properties": {
+       "raw": {
+        "type": "null"
+       },
+       "origin": {
+        "not": {
+         "const": "human"
+        }
+       }
+      }
+     },
+     "then": {
+      "properties": {
+       "value": {
+        "type": "null"
+       },
+       "state": {
+        "const": "absent"
+       },
+       "boxes": {
+        "maxItems": 0
+       }
+      }
+     }
+    }
+   ]
+  },
+  "flag": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "raw",
+    "value",
+    "confidence",
+    "boxes",
+    "origin",
+    "state"
+   ],
+   "properties": {
+    "raw": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "description": "Testo esattamente come stampato. null se non c'è."
+    },
+    "value": {
+     "type": [
+      "boolean",
+      "null"
+     ]
+    },
+    "confidence": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "minimum": 0,
+     "maximum": 1
+    },
+    "boxes": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/box"
+     }
+    },
+    "origin": {
+     "enum": [
+      "poster",
+      "human",
+      null
+     ],
+     "description": "poster: letto. human: scritto o corretto da una persona. null: campo assente."
+    },
+    "state": {
+     "enum": [
+      "absent",
+      "read",
+      "uncertain",
+      "conflict",
+      "corrected",
+      "confirmed"
+     ]
+    }
+   },
+   "allOf": [
+    {
+     "if": {
+      "properties": {
+       "raw": {
+        "type": "null"
+       },
+       "origin": {
+        "not": {
+         "const": "human"
+        }
+       }
+      }
+     },
+     "then": {
+      "properties": {
+       "value": {
+        "type": "null"
+       },
+       "state": {
+        "const": "absent"
+       },
+       "boxes": {
+        "maxItems": 0
+       }
+      }
+     }
+    }
+   ]
+  },
+  "int": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "raw",
+    "value",
+    "confidence",
+    "boxes",
+    "origin",
+    "state"
+   ],
+   "properties": {
+    "raw": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "description": "Testo esattamente come stampato. null se non c'è."
+    },
+    "value": {
+     "type": [
+      "integer",
+      "null"
+     ],
+     "minimum": 0
+    },
+    "confidence": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "minimum": 0,
+     "maximum": 1
+    },
+    "boxes": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/box"
+     }
+    },
+    "origin": {
+     "enum": [
+      "poster",
+      "human",
+      null
+     ],
+     "description": "poster: letto. human: scritto o corretto da una persona. null: campo assente."
+    },
+    "state": {
+     "enum": [
+      "absent",
+      "read",
+      "uncertain",
+      "conflict",
+      "corrected",
+      "confirmed"
+     ]
+    }
+   },
+   "allOf": [
+    {
+     "if": {
+      "properties": {
+       "raw": {
+        "type": "null"
+       },
+       "origin": {
+        "not": {
+         "const": "human"
+        }
+       }
+      }
+     },
+     "then": {
+      "properties": {
+       "value": {
+        "type": "null"
+       },
+       "state": {
+        "const": "absent"
+       },
+       "boxes": {
+        "maxItems": 0
+       }
+      }
+     }
+    }
+   ]
+  },
+  "price": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "raw",
+    "value",
+    "confidence",
+    "boxes",
+    "origin",
+    "state"
+   ],
+   "properties": {
+    "raw": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "description": "Testo esattamente come stampato. null se non c'è."
+    },
+    "value": {
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "min",
+        "max",
+        "currency",
+        "note"
+       ],
+       "properties": {
+        "min": {
+         "type": "number",
+         "minimum": 0
+        },
+        "max": {
+         "type": [
+          "number",
+          "null"
+         ],
+         "minimum": 0
+        },
+        "currency": {
+         "type": "string",
+         "pattern": "^[A-Z]{3}$"
+        },
+        "note": {
+         "type": [
+          "string",
+          "null"
+         ]
+        }
+       }
+      }
+     ]
+    },
+    "confidence": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "minimum": 0,
+     "maximum": 1
+    },
+    "boxes": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/box"
+     }
+    },
+    "origin": {
+     "enum": [
+      "poster",
+      "human",
+      null
+     ],
+     "description": "poster: letto. human: scritto o corretto da una persona. null: campo assente."
+    },
+    "state": {
+     "enum": [
+      "absent",
+      "read",
+      "uncertain",
+      "conflict",
+      "corrected",
+      "confirmed"
+     ]
+    }
+   },
+   "allOf": [
+    {
+     "if": {
+      "properties": {
+       "raw": {
+        "type": "null"
+       },
+       "origin": {
+        "not": {
+         "const": "human"
+        }
+       }
+      }
+     },
+     "then": {
+      "properties": {
+       "value": {
+        "type": "null"
+       },
+       "state": {
+        "const": "absent"
+       },
+       "boxes": {
+        "maxItems": 0
+       }
+      }
+     }
+    }
+   ]
+  },
+  "party": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "name",
+    "role",
+    "roleRaw"
+   ],
+   "properties": {
+    "name": {
+     "$ref": "#/$defs/text"
+    },
+    "role": {
+     "enum": [
+      "organizer",
+      "co_organizer",
+      "patron",
+      "contributor",
+      "sponsor",
+      "media",
+      "unknown"
+     ]
+    },
+    "roleRaw": {
+     "type": [
+      "string",
+      "null"
+     ]
+    }
+   }
+  },
+  "person": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "name",
+    "role"
+   ],
+   "properties": {
+    "name": {
+     "$ref": "#/$defs/text"
+    },
+    "role": {
+     "$ref": "#/$defs/text"
+    }
+   }
+  },
+  "logo": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "text",
+    "box"
+   ],
+   "properties": {
+    "text": {
+     "$ref": "#/$defs/text"
+    },
+    "box": {
+     "$ref": "#/$defs/box"
+    }
+   }
+  },
+  "rule": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "raw",
+    "freq",
+    "byDay",
+    "from",
+    "until",
+    "exceptDates",
+    "openings",
+    "dates",
+    "confidence",
+    "boxes",
+    "needsConfirmation",
+    "question"
+   ],
+   "properties": {
+    "raw": {
+     "type": "string"
+    },
+    "freq": {
+     "enum": [
+      "DAILY",
+      "WEEKLY",
+      "MONTHLY",
+      "YEARLY",
+      null
+     ]
+    },
+    "byDay": {
+     "type": "array",
+     "items": {
+      "enum": [
+       "MO",
+       "TU",
+       "WE",
+       "TH",
+       "FR",
+       "SA",
+       "SU"
+      ]
+     }
+    },
+    "from": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "until": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "exceptDates": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+     }
+    },
+    "openings": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "from",
+       "to"
+      ],
+      "properties": {
+       "from": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+       },
+       "to": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+       }
+      }
+     }
+    },
+    "dates": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+     },
+     "description": "Giorni risultanti, calcolati dal codice e mostrati alla persona."
+    },
+    "confidence": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "minimum": 0,
+     "maximum": 1
+    },
+    "boxes": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/box"
+     }
+    },
+    "needsConfirmation": {
+     "type": "boolean"
+    },
+    "question": {
+     "type": [
+      "string",
+      "null"
+     ]
+    }
+   }
+  },
+  "warning": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "code",
+    "level",
+    "field",
+    "message"
+   ],
+   "properties": {
+    "code": {
+     "enum": [
+      "PAST_DATE",
+      "MISSING_YEAR",
+      "MISSING_TITLE",
+      "MISSING_DATE",
+      "MISSING_PLACE",
+      "WEEKDAY_MISMATCH",
+      "END_BEFORE_START",
+      "AMBIGUOUS_RECURRENCE",
+      "MULTIPLE_EVENTS",
+      "POSSIBLE_DUPLICATE",
+      "LOW_CONFIDENCE",
+      "ENGINE_CONFLICT",
+      "VALUE_NOT_ON_POSTER",
+      "GEOCODE_AMBIGUOUS",
+      "PERSONAL_CONTACT",
+      "RIGHTS_NOT_CLEARED",
+      "OUT_OF_SCOPE"
+     ]
+    },
+    "level": {
+     "enum": [
+      "info",
+      "confirm",
+      "block"
+     ]
+    },
+    "field": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "message": {
+     "type": "string"
+    }
+   }
+  },
+  "event": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "id",
+    "parentId",
+    "relation",
+    "status",
+    "title",
+    "subtitle",
+    "description",
+    "eventType",
+    "categories",
+    "startDate",
+    "startTime",
+    "endDate",
+    "endTime",
+    "timezone",
+    "recurrences",
+    "venue",
+    "addressRaw",
+    "city",
+    "province",
+    "postalCode",
+    "geocoding",
+    "organizers",
+    "supporters",
+    "people",
+    "price",
+    "freeEntry",
+    "booking",
+    "capacity",
+    "phones",
+    "emails",
+    "websites",
+    "socials",
+    "duplicates",
+    "warnings"
+   ],
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "parentId": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "description": "null per l'evento padre."
+    },
+    "relation": {
+     "enum": [
+      "root",
+      "sub_event",
+      "sibling"
+     ]
+    },
+    "status": {
+     "enum": [
+      "draft",
+      "blocked",
+      "confirmed"
+     ]
+    },
+    "title": {
+     "$ref": "#/$defs/text"
+    },
+    "subtitle": {
+     "$ref": "#/$defs/text"
+    },
+    "description": {
+     "$ref": "#/$defs/text"
+    },
+    "eventType": {
+     "$ref": "#/$defs/text"
+    },
+    "categories": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "startDate": {
+     "$ref": "#/$defs/date"
+    },
+    "startTime": {
+     "$ref": "#/$defs/time"
+    },
+    "endDate": {
+     "$ref": "#/$defs/date"
+    },
+    "endTime": {
+     "$ref": "#/$defs/time"
+    },
+    "timezone": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "value",
+      "source"
+     ],
+     "properties": {
+      "value": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "source": {
+       "enum": [
+        "poster",
+        "geocoding",
+        "human",
+        null
+       ]
+      }
+     }
+    },
+    "recurrences": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/rule"
+     }
+    },
+    "venue": {
+     "$ref": "#/$defs/text"
+    },
+    "addressRaw": {
+     "$ref": "#/$defs/text"
+    },
+    "city": {
+     "$ref": "#/$defs/text"
+    },
+    "province": {
+     "$ref": "#/$defs/text"
+    },
+    "postalCode": {
+     "$ref": "#/$defs/text"
+    },
+    "geocoding": {
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "lat",
+        "lng",
+        "precision",
+        "source",
+        "proposedProvince",
+        "proposedPostalCode",
+        "confirmed"
+       ],
+       "properties": {
+        "lat": {
+         "type": "number",
+         "minimum": -90,
+         "maximum": 90
+        },
+        "lng": {
+         "type": "number",
+         "minimum": -180,
+         "maximum": 180
+        },
+        "precision": {
+         "enum": [
+          "building",
+          "street",
+          "locality",
+          "municipality"
+         ]
+        },
+        "source": {
+         "type": "string"
+        },
+        "proposedProvince": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "proposedPostalCode": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "confirmed": {
+         "type": "boolean"
+        }
+       }
+      }
+     ],
+     "description": "Passaggio separato dalla lettura. Non scrive mai nei campi letti."
+    },
+    "organizers": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/party"
+     }
+    },
+    "supporters": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/party"
+     }
+    },
+    "people": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/person"
+     }
+    },
+    "price": {
+     "$ref": "#/$defs/price"
+    },
+    "freeEntry": {
+     "$ref": "#/$defs/flag"
+    },
+    "booking": {
+     "$ref": "#/$defs/text"
+    },
+    "capacity": {
+     "$ref": "#/$defs/int"
+    },
+    "phones": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/text"
+     }
+    },
+    "emails": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/text"
+     }
+    },
+    "websites": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/text"
+     }
+    },
+    "socials": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/text"
+     }
+    },
+    "duplicates": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "eventId",
+       "score",
+       "decision"
+      ],
+      "properties": {
+       "eventId": {
+        "type": "string"
+       },
+       "score": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+       },
+       "decision": {
+        "enum": [
+         "same",
+         "different",
+         null
+        ]
+       }
+      }
+     }
+    },
+    "warnings": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/warning"
+     },
+     "description": "Un avviso di livello block impedisce la pubblicazione."
+    },
+    "menu": {
+     "$ref": "#/$defs/text"
+    }
+   },
+   "allOf": [
+    {
+     "if": {
+      "properties": {
+       "warnings": {
+        "contains": {
+         "properties": {
+          "level": {
+           "const": "block"
+          }
+         }
+        }
+       }
+      }
+     },
+     "then": {
+      "properties": {
+       "status": {
+        "const": "blocked"
+       }
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "relation": {
+        "const": "root"
+       }
+      }
+     },
+     "then": {
+      "properties": {
+       "parentId": {
+        "type": "null"
+       }
+      }
+     },
+     "else": {
+      "properties": {
+       "parentId": {
+        "type": "string"
+       }
+      }
+     }
+    }
+   ]
+  },
+  "run": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "provider",
+    "model",
+    "modelVersion",
+    "role",
+    "reason",
+    "schemaVersion",
+    "promptVersion",
+    "startedAt",
+    "durationMs",
+    "cost",
+    "region",
+    "error"
+   ],
+   "properties": {
+    "provider": {
+     "type": "string"
+    },
+    "model": {
+     "type": "string"
+    },
+    "modelVersion": {
+     "type": "string"
+    },
+    "role": {
+     "enum": [
+      "primary",
+      "verifier"
+     ]
+    },
+    "reason": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "schemaVersion": {
+     "enum": [
+      "1.0.0",
+      "1.0.1"
+     ]
+    },
+    "promptVersion": {
+     "type": "string"
+    },
+    "startedAt": {
+     "type": "string"
+    },
+    "durationMs": {
+     "type": [
+      "integer",
+      "null"
+     ],
+     "minimum": 0
+    },
+    "cost": {
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "amount",
+        "currency",
+        "estimated"
+       ],
+       "properties": {
+        "amount": {
+         "type": "number",
+         "minimum": 0
+        },
+        "currency": {
+         "type": "string"
+        },
+        "estimated": {
+         "type": "boolean"
+        }
+       }
+      }
+     ]
+    },
+    "region": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "error": {
+     "type": [
+      "string",
+      "null"
+     ]
+    }
+   }
+  },
+  "correction": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "eventId",
+    "field",
+    "before",
+    "after",
+    "kind",
+    "at",
+    "reviewer"
+   ],
+   "properties": {
+    "eventId": {
+     "type": "string"
+    },
+    "field": {
+     "type": "string"
+    },
+    "before": {},
+    "after": {},
+    "kind": {
+     "enum": [
+      "fixed",
+      "filled",
+      "removed",
+      "confirmed"
+     ]
+    },
+    "at": {
+     "type": "string"
+    },
+    "reviewer": {
+     "type": "string",
+     "description": "Codice interno, mai il nome."
+    }
+   }
+  }
+ }
+}
