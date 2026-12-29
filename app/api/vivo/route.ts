@@ -7,11 +7,12 @@ import { manda } from '@/lib/vivo/push'
 
 export const runtime = 'nodejs', dynamic = 'force-dynamic', maxDuration = 60
 // Esiste solo nella prova: sull'app pubblica resta spento anche se il database ci fosse.
-const acceso = () => process.env.VERCEL_ENV !== 'production' && !!process.env.DATABASE_URL
+const archivio = () => process.env.DATABASE_URL || process.env.STORAGE_DATABASE_URL
+const acceso = () => process.env.VERCEL_ENV !== 'production' && !!archivio()
 const json = (x: unknown, status = 200) => Response.json(x, { status, headers: { 'cache-control': 'no-store' } })
 const parole = (l: Record<string, string>) => Object.fromEntries(TIPI.map(t => [t, l[`vivo.t-${t}`]]))
 let uno: ReturnType<typeof vivo> | null = null
-const motore = () => uno ??= (() => { const s = neon(process.env.DATABASE_URL!); return vivo({ sql: (t, v) => s.query(t, v as any[]) as any, manda: (i, d, k) => manda(i, d, k, 'https://mammuth-frontend.vercel.app'), testi: { it: parole(it), en: parole(en), ko: parole(ko) } }) })()
+const motore = () => uno ??= (() => { const s = neon(archivio()!); return vivo({ sql: (t, v) => s.query(t, v as any[]) as any, manda: (i, d, k) => manda(i, d, k, 'https://mammuth-frontend.vercel.app'), testi: { it: parole(it), en: parole(en), ko: parole(ko) } }) })()
 
 export async function GET(q: Request) {
   const ed = new URL(q.url).searchParams.get('ed') || ''
