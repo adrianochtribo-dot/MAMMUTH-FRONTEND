@@ -12,6 +12,7 @@ h1{font-size:34px;line-height:1.1;letter-spacing:-.02em;margin:0}h2{font-size:22
 .griglia{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px;margin-top:16px}
 .foto{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;width:100%;padding:0;border:0;border-radius:16px;background:var(--card);text-align:left;overflow:hidden;box-shadow:0 0 0 1px var(--line)}
 .foto .img,.vista{position:relative;display:block}.foto img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;background:var(--quiet)}
+img:not([src]),img[src=""]{visibility:hidden}.foto .img{background:var(--quiet)}
 .tag{position:absolute;left:8px;top:8px;background:#fff;color:#26262c;box-shadow:0 0 0 1px #0002,0 1px 5px #0003;font-size:12px;font-weight:600;line-height:1;padding:6px 8px;border-radius:6px}
 .foto .t{display:block;padding:10px 12px 12px}.foto b{display:block;line-height:1.25;overflow-wrap:break-word}.foto small{display:block;color:var(--soft);font-size:14px;margin-top:2px}
 .stato{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:600;margin-top:8px}.stato svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}

@@ -5,8 +5,10 @@
   const svg = k => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONA[k]}"/></svg>`
   const NOME = { verificata: 'Verificata', illustrativa: 'Foto illustrativa', da_verificare: 'In attesa', bloccata: 'Bloccata' }
   const CHI = { nessuna: ['Nessuno', 'Luogo, oggetto o figura lontana'], folla: ['Folla o maschere', 'Nessun volto in primo piano'], adulti: ['Adulti', 'Uno o più volti riconoscibili'], minori: ['Minori', 'Anche uno solo'] }
+  const pronta = p => ['nessuna', 'folla'].includes(p)
   const GRUPPI = [
-    { id: 'pronte', se: p => ['nessuna', 'folla'].includes(p), esito: 'approvata', titolo: 'Pronte da approvare', testo: 'Licenza riletta su Wikimedia Commons. Qui non vedo volti riconoscibili: guardale e conferma. Tocca una foto per ingrandirla o correggere.', fai: n => `Approva ${n === 1 ? 'la foto' : `le ${n} foto`}` },
+    { id: 'nuove', se: (p, f) => pronta(p) && f.uso.sostituta, esito: 'approvata', titolo: 'Sostitute da approvare', testo: 'Per le feste la cui foto mostra volti riconoscibili. Vengono da Wikimedia Commons, con licenza ammessa. Dove non mostrano la festa, l’etichetta lo dice.', fai: n => `Approva ${n === 1 ? 'la sostituta' : `le ${n} sostitute`}` },
+    { id: 'pronte', se: (p, f) => pronta(p) && !f.uso.sostituta, esito: 'approvata', titolo: 'Pronte da approvare', testo: 'Licenza riletta su Wikimedia Commons. Qui non vedo volti riconoscibili: guardale e conferma. Tocca una foto per ingrandirla o correggere.', fai: n => `Approva ${n === 1 ? 'la foto' : `le ${n} foto`}` },
     { id: 'adulti', se: p => p === 'adulti', esito: 'attesa', titolo: 'Adulti riconoscibili', testo: 'La licenza va bene, ma riguarda il fotografo. Per chi è ritratto serve una liberatoria. Fino ad allora la scheda mostra la copertina.', fai: n => `Tieni ${n === 1 ? 'la foto' : `le ${n} foto`} in attesa` },
     { id: 'minori', se: p => p === 'minori', esito: 'bloccata', titolo: 'Possibili minori', testo: 'Senza il consenso dei genitori non si usano. Se qui non ci sono minori, tocca la foto e correggi.', fai: n => `Blocca ${n === 1 ? 'la foto' : `le ${n} foto`}` }
   ]
@@ -22,16 +24,16 @@
 
   function disegna() {
     const da = foto.filter(f => !decise[codice(f)]), fatte = foto.filter(f => decise[codice(f)])
-    $('conto').textContent = da.length ? `${fatte.length} di ${foto.length} foto decise` : `Tutte le ${foto.length} foto decise. Scrivimi nella conversazione e le applico.`
+    $('conto').textContent = da.length ? `${fatte.length} di ${foto.length} foto decise` : `Tutte le ${foto.length} foto decise. Scrivimi «fatto» nella conversazione e le applico.`
     $('avanzo').style.width = `${foto.length ? fatte.length / foto.length * 100 : 0}%`
-    $('gruppi').innerHTML = GRUPPI.map(g => { const l = da.filter(f => g.se(proposta(f))); return l.length ? `<section class="gruppo"><header><div><h2>${g.titolo}, ${l.length}</h2><p>${g.testo}</p></div><button class="btn${g.esito === 'approvata' ? ' si' : ''}" id="g-${g.id}" data-gruppo="${g.id}"${db && !occupata ? '' : ' disabled'}>${g.fai(l.length)}</button></header><div class="griglia">${l.map(tessera).join('')}</div></section>` : '' }).join('')
+    $('gruppi').innerHTML = GRUPPI.map(g => { const l = da.filter(f => g.se(proposta(f), f)); return l.length ? `<section class="gruppo"><header><div><h2>${g.titolo}, ${l.length}</h2><p>${g.testo}</p></div><button class="btn${g.esito === 'approvata' ? ' si' : ''}" id="g-${g.id}" data-gruppo="${g.id}"${db && !occupata ? '' : ' disabled'}>${g.fai(l.length)}</button></header><div class="griglia">${l.map(tessera).join('')}</div></section>` : '' }).join('')
       + (fatte.length ? `<details class="gruppo" id="decise"${apertoDecise || !da.length ? ' open' : ''}><summary>Decise, ${fatte.length}${svg('giu')}</summary><div class="griglia">${fatte.map(tessera).join('')}</div></details>` : '')
   }
   function dettaglio() {
     const f = foto.find(x => codice(x) === aperta), d = decise[aperta]; if (!f) return
     const e = Diritti.etichetta(f.uso), p = f.foto, s = stato(f, chi, 'approvata'), ok = Diritti.pubblicabile(s.stato), fuoco = document.activeElement?.id, scorri = $('foglio').scrollTop
     const dati = [['Autore', esc(p.autore)], ['Fonte', `<a target="_blank" rel="noopener" href="${sicuro(p.url_originale)}">Wikimedia Commons</a>`], ['Licenza', `<a target="_blank" rel="noopener" href="${sicuro(p.licenza_url)}">${esc(p.licenza)}</a>`], ['Uso commerciale', p.uso_commerciale === 'si' ? 'Consentito' : 'No'], ['Modifiche', p.modifiche === 'stessa_licenza' ? 'Consentite, con la stessa licenza' : p.modifiche === 'si' ? 'Consentite' : 'No'], ['Didascalia', esc(f.uso.didascalia)], ['Prova', `<a target="_blank" rel="noopener" href="${sicuro(p.prova?.pagina)}">Pagina letta il ${new Date(p.prova?.letta).toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' })}</a>`], ...(p.avvisi.includes('bene_culturale') ? [['Nota', 'Commons segnala un bene culturale italiano. La licenza copre la foto, non un eventuale permesso di chi gestisce il bene.']] : [])]
-    $('foglio').innerHTML = `<div class="vista"><img id="f-img" src="${grandi[p.id] || mini[p.id] || ''}" alt="${esc(f.uso.alt)}"><span class="tag">${esc(e.lunga)}</span><button class="chiudi" id="f-chiudi" data-az="chiudi" aria-label="Chiudi">${svg('x')}</button></div>
+    $('foglio').innerHTML = `<div class="vista"><img id="f-img"${grandi[p.id] || mini[p.id] ? ` src="${grandi[p.id] || mini[p.id]}"` : ''} alt="${esc(f.uso.alt)}"><span class="tag">${esc(e.lunga)}</span><button class="chiudi" id="f-chiudi" data-az="chiudi" aria-label="Chiudi">${svg('x')}</button></div>
       <div class="dentro"><small>${esc(f.luogo)}</small><h2 id="f-nome">${esc(f.nome)}</h2><div class="due"><div><h3 id="f-chi">Chi si riconosce nella foto?</h3><div class="scelte" role="group" aria-labelledby="f-chi">${Object.entries(CHI).map(([k, [a, b]]) => `<button id="c-${k}" data-chi="${k}" aria-pressed="${chi === k}">${a}<span>${b}</span></button>`).join('')}</div>${riga(s.stato)}<p style="margin-top:4px">${ok ? (s.stato === 'verificata' ? 'Mostra la festa in un’altra edizione. Può comparire nella scheda.' : 'Può comparire nella scheda, sempre con la sua etichetta.') : esc(s.motivi.join('. ')) + '. Nella scheda resta la copertina.'}</p></div><dl>${dati.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl></div></div>
       <div class="azioni">${d ? '<button class="btn" id="a-coda" data-az="coda">Rimetti in coda</button>' : ''}<button class="btn" id="a-altra" data-az="altra">Un’altra foto</button><button class="btn" id="a-blocca" data-az="bloccata">Blocca</button><button class="btn si" id="a-si" data-az="${ok ? 'approvata' : s.stato === 'bloccata' ? 'bloccata' : 'attesa'}">${ok ? 'Approva' : s.stato === 'bloccata' ? 'Conferma il blocco' : 'Tieni in attesa'}</button></div>`
     if (!db || occupata) $('foglio').querySelectorAll('.azioni .btn').forEach(b => { b.disabled = true })
@@ -58,13 +60,13 @@
     const b = ev.target.closest('[data-foto],[data-gruppo],[data-chi],[data-az]'); if (ev.target === $('foglio')) return $('foglio').close(); if (!b || b.disabled) return
     const { foto: k, gruppo, chi: c, az } = b.dataset
     if (k) apri(k)
-    else if (gruppo) { const g = GRUPPI.find(x => x.id === gruppo); decidi(foto.filter(f => !decise[codice(f)] && g.se(proposta(f))), g.esito) }
+    else if (gruppo) { const g = GRUPPI.find(x => x.id === gruppo); decidi(foto.filter(f => !decise[codice(f)] && g.se(proposta(f), f)), g.esito) }
     else if (c) { chi = c; dettaglio() }
     else if (az === 'chiudi') $('foglio').close()
     else if (az === 'coda') { const r = await salva([[aperta, null]]); if (r && !r.guasto) $('foglio').close(); di(r && !r.guasto ? 'Rimessa in coda' : 'Non salvata. Riprova.') }
     else {
-      const f = foto.find(x => codice(x) === aperta), nuova = !decise[aperta], g = GRUPPI.find(x => x.se(proposta(f))); if (!await decidi([f], az, chi)) return
-      const poi = nuova && foto.find(x => !decise[codice(x)] && g.se(proposta(x))); poi ? apri(codice(poi)) : $('foglio').close()
+      const f = foto.find(x => codice(x) === aperta), nuova = !decise[aperta], g = GRUPPI.find(x => x.se(proposta(f), f)); if (!await decidi([f], az, chi)) return
+      const poi = nuova && foto.find(x => !decise[codice(x)] && g.se(proposta(x), x)); poi ? apri(codice(poi)) : $('foglio').close()
     }
   })
   $('foglio').addEventListener('close', () => { const k = aperta; aperta = null; document.querySelector(`[data-foto="${CSS.escape(k || '')}"]`)?.focus() })

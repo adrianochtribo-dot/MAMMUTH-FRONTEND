@@ -143,7 +143,7 @@ save('lens/catalogo.json', JSON.stringify(tutte.map(t => [t.id, t.name, t.tradit
 // Escono soltanto le foto approvate nel registro dei diritti (diritti/): una foto nuova del prototipo resta fuori finché non vi entra.
 const mancano = Object.keys(json('data/foto.json')).filter(k => !apri().usi.some(u => u.festa === k))
 if (mancano.length) console.log(`Fuori dal registro dei diritti, quindi non pubblicate: ${mancano.join(', ')}`)
-console.log(`${pubblicaFoto(join(src, 'img/foto'))} foto approvate nell’app`)
+console.log(`${pubblicaFoto([join(src, 'img/foto'), join(src, '../photo-rights/foto')])} foto approvate nell’app`)
 save('data/territori.json', JSON.stringify(territori))
 for (const f of ['indice', 'mondo', 'civili', ...readdirSync(join(src, 'data')).filter(f => /^mappe-\w+\.json$/.test(f)).map(f => f.slice(0, -5))]) save(`data/${f}.json`, JSON.stringify(json(`data/${f}.json`)))
 cpSync(join(src, 'img/mammuth.png'), join(out, 'img/mammuth.png'))
