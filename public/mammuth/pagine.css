@@ -1,5 +1,5 @@
 /* Cerca, Mappa, Calendario, Salvate e pagine che si aprono da lì (SÌ di Leonardo, 29-12-2026, 18:28 Roma), nella lingua della Home e della pagina festa.
-   Ogni regola vale solo per body[data-luce]; le pagine disegnate da app.js stanno nell'elenco LUCE, quelle fisse (Lens, Sentinella, Privacy, vecchie schede, pagina non trovata) lo hanno da app/layout.tsx. Colori e carattere sono in cima a festa.css. */
+   Ogni regola vale solo per body[data-luce]; l'attributo parte da app/layout.tsx e app.js lo toglie solo a Scopri e alla pagina di una festa. Colori e carattere sono in cima a festa.css. */
 body[data-luce]{--sea:#0b0a08;--land:#241d13;--tasto-pieno:var(--bg)}
 
 /* testata scura, logo chiaro, tasto tondo */
@@ -109,10 +109,10 @@ body[data-luce] .steps>li:first-child strong{display:block;font-size:34px;line-h
 
 /* Mammuth Lens: gli avvisi restano ambra e rosso, il resto prende carta e oro */
 body[data-luce] .lettore{--sheet:var(--bg);--scelta:var(--bg);--sopra:rgba(141,122,88,.12)}
-body[data-luce] main.lettore .btn:disabled{border-color:var(--line);background:var(--field);color:var(--soft)}
+body[data-luce] :is(#view,main) .btn:not(.alt):disabled{border-color:var(--line);background:var(--field);color:var(--soft)}
 body[data-luce] .lens-foglio{font-family:var(--archivo),system-ui,sans-serif}
 
 /* Regia: stesso oro delle altre pagine, tasti sempre in evidenza */
 body[data-luce] .rg{--cb-icona:var(--lf-oro);--cb-gold:var(--lf-tasto)}
-body[data-luce] main .rg label.st-b{font-size:16px;font-weight:600;color:var(--ink)}
-body[data-luce] main .rg label.st-b.oro{color:#241a08}
+body[data-luce] :is(#view,main) .rg label.st-b{font-size:16px;font-weight:600;color:var(--ink)}
+body[data-luce] :is(#view,main) .rg label.st-b.oro{color:#241a08}
