@@ -7,12 +7,12 @@
 html[data-lingua]:not([data-lingua="it"]) body:not([data-view]) [data-originale] { visibility: hidden; }
 
 /* Da destra a sinistra. Vale solo con dir=rtl: le altre lingue non cambiano di un punto. */
-[dir=rtl] :is(#aspetti button,.opts button,.cover,.vicino,.cb .cb-nav button,.cb-pannello,.lettore .dato>button){text-align:right}
+[dir=rtl] :is(:is(#aspetti,#lingue) button,.opts button,.cover,.vicino,.cb .cb-nav button,.cb-pannello,.lettore .dato>button){text-align:right}
 [dir=rtl] :is(#sugg span,.areas span,.riga em){text-align:left}
 [dir=rtl] .aspetto{margin:0 0 0 -10px}
-[dir=rtl] #aspetti{right:auto;left:0}
-[dir=rtl] #aspetti button{padding:8px 38px 8px 12px}
-[dir=rtl] #aspetti [aria-checked=true]::before{left:auto;right:15px}
+[dir=rtl] :is(#aspetti,#lingue){right:auto;left:0}
+[dir=rtl] :is(#aspetti,#lingue) button{padding:8px 38px 8px 12px}
+[dir=rtl] :is(#aspetti,#lingue) [aria-checked=true]::before{left:auto;right:15px}
 [dir=rtl] .tag{left:auto;right:8px}
 [dir=rtl] .hero .tag{right:auto;left:12px}
 [dir=rtl] .heart{right:auto;left:6px}
@@ -43,8 +43,6 @@ html[data-lingua]:not([data-lingua="it"]) body:not([data-view]) [data-originale]
 [dir=rtl] .lettore .attr{right:auto;left:8px}
 [dir=rtl] .lettore summary::after{margin:0 auto 0 0}
 [dir=rtl] .lettore .elenco li>.fa{padding-left:0;padding-right:62px}
-[dir=rtl] .tasto-badge{margin:0 auto 0 0}
-[dir=rtl] .tasto[data-senza-rete] .tasto-ora>span::after{margin:0 8px 0 0}
 /* Telefoni, indirizzi e orari restano nell'ordine in cui si scrivono. */
 [dir=rtl] :is(a[href^="tel:"],a[href^="mailto:"],input[type=tel],input[type=email],input[type=url]){direction:ltr;unicode-bidi:isolate;text-align:right}
 

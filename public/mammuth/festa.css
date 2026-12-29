@@ -6,15 +6,13 @@ body:is([data-view=festa],[data-view=scopri],[data-luce]) #view{font-family:var(
 body[data-view=festa] main{padding-bottom:40px}
 
 /* intestazione sopra la foto */
-body[data-view=festa]>header{position:absolute;inset:0 0 auto;z-index:7;border-color:transparent;background:none;color:#fff8ec}
-body[data-view=festa]>header :is(.logo,.tools-top>a,#aspetto){color:#fff8ec}body[data-view=festa]>header .logo img{filter:invert(1)}
-/* aspetto, condividi e cuore: tre tasti uguali su una riga sola. I primi 104 px a destra sono di condividi e cuore. */
-body[data-view=festa] .aspetto{margin:0;margin-inline-end:104px}body[data-view=festa] #aspetti{right:-104px}body[data-view=festa] #aspetto svg{width:22px;height:22px}
-body[data-view=festa] #aspetto,.lf-condividi,.lf-barra .heart svg{border:1px solid rgba(255,248,236,.28);border-radius:50%;background:rgba(20,17,13,.5);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
-body[data-view=festa] #aspetti{color:var(--ink);background:var(--bg)}body[data-view=festa]>header :focus-visible{outline-color:#f6d998}body[data-view=festa] #aspetti :focus-visible{outline-color:var(--act)}
-
-/* Sul telefono «Proponi una festa» sta nel menu della bussola, in basso. */
-@media(max-width:699.98px){body[data-view=festa]>header .tools-top>a{display:none}}
+body:is([data-view=festa],[data-view=scopri])>header{position:absolute;inset:0 0 auto;z-index:7;border-color:transparent;background:none;color:#fff8ec}
+body:is([data-view=festa],[data-view=scopri])>header :is(.logo,#aspetto,#lingua){color:#fff8ec}body:is([data-view=festa],[data-view=scopri])>header .logo img{filter:invert(1)}
+body[data-view=scopri]>header{z-index:47}
+/* Nella pagina di una festa a destra stanno condividi e cuore; lingua e aspetto sono in Altro. */
+body[data-view=festa] .tools-top{display:none}body[data-view=scopri] .aspetto{margin:0}body[data-view=scopri] #aspetto svg{width:22px;height:22px}
+body[data-view=scopri] :is(#aspetto,#lingua),.lf-condividi,.lf-barra .heart svg{border:1px solid rgba(255,248,236,.28);border-radius:50%;background:rgba(20,17,13,.5);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+body[data-view=scopri] :is(#aspetti,#lingue){color:var(--ink);background:var(--bg)}body:is([data-view=festa],[data-view=scopri])>header :focus-visible{outline-color:#f6d998}body[data-view=scopri] :is(#aspetti,#lingue) :focus-visible{outline-color:var(--act)}
 
 /* testata: foto o carta */
 .lf-testa{position:relative;display:flex;align-items:flex-end;min-height:max(66svh,340px);overflow:hidden;overflow:clip;background:#14110d;color:#fff8ec}
@@ -60,8 +58,12 @@ body[data-view=festa] #aspetti{color:var(--ink);background:var(--bg)}body[data-v
 .lf .cta .btn{flex:1!important;min-height:52px;background:var(--lf-tasto);border-color:var(--lf-tasto);color:#241a08;font-weight:600;font-size:17px}
 .lf .btn:not(.alt){background:var(--lf-tasto);border-color:var(--lf-tasto);color:#241a08}.lf .btn{font-weight:600}
 .lf .heart[aria-pressed=true] svg{fill:#c98a2e;stroke:#80560f}.lf .lf-barra .heart[aria-pressed=true] svg{fill:#e6bc5e;stroke:#e6bc5e}
-@media(max-width:374.98px){.lf .cta .wrap{flex-wrap:nowrap;padding-inline-start:78px}.lf .cta .wrap>.btn{margin:0}}
+/* Il tasto sta sotto la data e scorre con la pagina: nella prima schermata la data si vede tutta, sopra la barra. */
+.lf .cta{position:static;border:0;padding:14px 0 0;background:none}.lf .cta .wrap{padding:0;max-width:none}
+@media(max-width:999.98px),(max-height:500.98px){.lf-testa{min-height:min(66svh,calc(100svh - 332px))}}
 @media(max-width:359.98px){.lf-titolo h1{font-size:34px}.lf-data>b{font-size:108px}}
+/* Telefoni bassi: la testata si stringe, così la data resta nella prima schermata. */
+@media(max-height:600px) and (orientation:portrait){.lf-titolo{padding-top:72px;padding-bottom:16px}.lf-corpo>.lf-quando{padding-top:16px}}
 @media(max-height:500px) and (orientation:landscape){.lf-testa img.lf-foto{max-height:none}.lf-titolo{padding-top:70px}}
 
 @media(min-width:700px){.lf-titolo h1{font-size:clamp(44px,7vw,92px);line-height:.99;letter-spacing:-.025em;max-width:11em}.lf-titolo{padding-bottom:32px;gap:12px}.lf-titolo .over{font-size:18px}}
@@ -70,20 +72,16 @@ body[data-view=festa] #aspetti{color:var(--ink);background:var(--bg)}body[data-v
 @media(min-width:1000px) and (min-height:501px){
 .lf-barra{position:fixed;top:calc(10px + env(safe-area-inset-top,0px))}
 .lf-testa{min-height:min(84svh,820px)}
-body[data-view=festa]>header{position:sticky;margin-bottom:-65px;transition:background .2s}body[data-view=festa][data-lf-giu]>header{background:#14110d}
+body:is([data-view=festa],[data-view=scopri])>header{position:sticky;margin-bottom:-65px;transition:background .2s}body:is([data-view=festa],[data-view=scopri])[data-lf-giu]>header{background:#14110d}
 
 .lf-corpo{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-rows:auto auto auto 1fr;column-gap:80px;padding-top:28px}
 .lf-corpo>.lf-quando{grid-area:1/2}.lf-corpo>#vivo{grid-area:2/2}.lf-corpo>.lf-cosa{grid-area:1/1/4/2}.lf-corpo>#scelta{grid-area:3/2/5/3}.lf-corpo>.lf-dopo{grid-area:4/1}
 .lf-data>b{font-size:168px}.lf-data .lf-mese{font-size:24px}.lf .why .lf-prima,.lf .why.lf-prima{font-size:clamp(30px,3.3vw,42px);line-height:1.14}.lf .why{font-size:18px}
-/* Qui la barra non serve: il tasto sta sotto la data. */
-.lf .cta{position:static;border:0;padding:0;margin-top:26px;background:none}.lf .cta .wrap{padding:0;max-width:none}
+.lf-quando{display:flex;flex-direction:column}.lf .cta{order:1;padding:0;margin-top:26px}
 }
 @media(prefers-reduced-motion:no-preference){#lf-carta{transition:opacity .7s ease-out}}
-@media(prefers-reduced-transparency:reduce){body[data-view=festa] #aspetto,.lf-condividi,.lf-barra .heart svg{background:#14110d;-webkit-backdrop-filter:none;backdrop-filter:none}}
+@media(prefers-reduced-transparency:reduce){#indietro,body[data-view=scopri] :is(#aspetto,#lingua),.lf-condividi,.lf-barra .heart svg{background:#14110d;-webkit-backdrop-filter:none;backdrop-filter:none}}
 @media print{.lf-testa{min-height:0}.lf .cta{display:none}}
 .lf .shape.main{fill:#fffaf0;stroke:#8d7a58}:root[data-tema=scuro] .lf .shape.main{fill:#4a3d28;stroke:#a8946c}
-/* Computer: la barra delle sezioni lascia posto ai tre tasti. Dove lo spazio è poco, «Proponi una festa» diventa un tasto con il più. */
-@media(min-width:1200px) and (min-height:501px){body[data-view=festa] .tasto{margin-inline-start:-130px}}
-@media(min-width:1000px) and (max-width:1199.98px){body[data-view=festa]>header .tools-top>a{width:44px;height:44px;margin-inline-end:2px;font-size:0;justify-content:center;border:1px solid rgba(255,248,236,.28);border-radius:50%;background:rgba(20,17,13,.5)}body[data-view=festa]>header .tools-top>a::before{content:"+";font-size:26px;font-weight:300;line-height:1}}
 body[data-view=festa] #toast{overflow-wrap:anywhere}
 @media(max-width:999.98px){.lf-titolo::before{inset-inline:0}}

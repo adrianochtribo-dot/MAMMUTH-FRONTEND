@@ -1,17 +1,17 @@
 /* Cerca, Mappa, Calendario, Salvate e pagine che si aprono da lì (SÌ di Leonardo, 29-12-2026, 18:28 Roma), nella lingua della Home e della pagina festa.
    Ogni regola vale solo per body[data-luce]; l'attributo parte da app/layout.tsx e app.js lo toglie solo a Scopri e alla pagina di una festa. Colori e carattere sono in cima a festa.css. */
-body[data-luce]{--sea:#0b0a08;--land:#241d13;--tasto-pieno:var(--bg)}
+body[data-luce]{--sea:#0b0a08;--land:#241d13}
 
 /* testata scura, logo chiaro, tasto tondo */
 body[data-luce]>header{border-color:transparent;background:#14110d;color:#fff8ec}
-body[data-luce]>header :is(.logo,.tools-top>a,#aspetto){color:#fff8ec}
+body[data-luce]>header :is(.logo,#aspetto,#lingua){color:#fff8ec}
 body[data-luce]>header .logo img{filter:invert(1)}
 body[data-luce]>header .aspetto{margin:0}
-body[data-luce] #aspetto{border:1px solid rgba(255,248,236,.28);border-radius:50%;background:rgba(255,248,236,.06)}
-body[data-luce] #aspetto svg{width:22px;height:22px}
-body[data-luce] #aspetti{color:var(--ink);background:var(--bg)}
+body[data-luce] :is(#aspetto,#lingua){border:1px solid rgba(255,248,236,.28);border-radius:50%;background:rgba(255,248,236,.06)}
+body[data-luce] :is(#aspetto,#lingua) svg{width:22px;height:22px}
+body[data-luce] :is(#aspetti,#lingue){color:var(--ink);background:var(--bg)}
 body[data-luce]>header :focus-visible{outline-color:#f6d998}
-body[data-luce] #aspetti :focus-visible{outline-color:var(--act)}
+body[data-luce] :is(#aspetti,#lingue) :focus-visible{outline-color:var(--act)}
 
 /* titoli, campi, tasti */
 body[data-luce] :is(#view,main) h1{font-size:39px;line-height:1.04;font-weight:300;letter-spacing:-.02em;overflow-wrap:break-word}
@@ -70,8 +70,6 @@ body[data-luce] :is(#view,main) .months h2{font-size:30px}
 body[data-luce] .months button{color:var(--lf-oro)}
 
 @media(max-width:699.98px){
-/* Sul telefono «Proponi una festa» sta nel menu della bussola, in basso. */
-body[data-luce]>header .tools-top>a{display:none}
 /* Dove e Tipo affiancati: il mese intero sta in una schermata. */
 body[data-luce] :is(#view,main) .wrap:has(>#calscope){display:grid;grid-template-columns:1fr 1fr;column-gap:10px}
 body[data-luce] :is(#view,main) .wrap:has(>#calscope)>*{grid-column:1/-1;min-width:0}
@@ -80,20 +78,11 @@ body[data-luce] :is(#view,main) .wrap:has(>#calscope)>:is([for=caltipo],#caltipo
 body[data-luce] :is(#view,main) .wrap:has(>#calscope)>:is([for=calscope],[for=caltipo]){grid-row:2}
 body[data-luce] :is(#view,main) .wrap:has(>#calscope)>:is(#calscope,#caltipo){grid-row:3;width:100%;padding-inline:14px 6px;font-size:16px;text-overflow:ellipsis}
 }
-/* barra in basso piena: il testo le passa sotto senza trasparire */
-body[data-luce] .tasto-vetro{border-color:var(--lf-oro);background:var(--bg);box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
-@media(max-width:999.98px),(max-height:500.98px){
-body[data-luce] .tasto:not([data-aperto]){padding-top:8px;border-top:1px solid var(--line);background:var(--bg);pointer-events:auto}
-body[data-luce] .tasto[data-ridotto] .tasto-vetro{transform:none;opacity:1}
-body[data-luce] .piede{padding-bottom:calc(90px + env(safe-area-inset-bottom,0px))}
-}
 @media(max-width:359.98px){body[data-luce] :is(#view,main) h1{font-size:34px}}
 @media(min-width:1000px) and (min-height:501px){body[data-luce] :is(#view,main) h1{font-size:64px}body[data-luce] .riga strong{font-size:30px}}
 body[data-luce] .legend{display:flex;flex-wrap:wrap;gap:4px 14px}
 body[data-luce] .legend span{white-space:nowrap}
 body[data-luce] .legend i{margin:0 6px 0 0}
-/* Qui la barra in alto porta già la voce «Proponi una festa». */
-@media(min-width:1000px) and (min-height:501px){body[data-luce][data-view=proponi]>header .tools-top>a{display:none}}
 /* La mappa di «Vicino a me» è notturna anche con l'aspetto chiaro. */
 body[data-luce] .mapparaggio{--ink:#fff8ec;--act:#e6bc5e;--actink:#241a08;--bg:#0b0a08}
 body[data-luce] .mapparaggio .shape{stroke:#4a3c25}
@@ -101,7 +90,6 @@ body[data-luce] .mapparaggio .shape{stroke:#4a3c25}
 /* Ultime dieci pagine (SÌ di Leonardo, 29-12-2026, 18:46 Roma): Come partecipare, segnalazioni, domande, consigli, Lens, Sentinella, Regia, Privacy, vecchia scheda, pagina non trovata. */
 body[data-luce] main{font-family:var(--archivo),system-ui,sans-serif}
 body[data-luce] main .lead{font-size:18px;line-height:1.5}
-body[data-luce] main .back{font-weight:500}
 body[data-luce] main .chips :is([aria-pressed=true],[aria-checked=true],[aria-current]){background:var(--lf-tasto);border-color:var(--lf-tasto);color:#241a08}
 body[data-luce] .steps{margin-top:12px}
 body[data-luce] .steps>li{padding:26px 0}

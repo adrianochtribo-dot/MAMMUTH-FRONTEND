@@ -25,7 +25,7 @@ const Belfort = (() => {
   };
   const fuori = u => open(u, '_blank', 'noopener'), wa = t => fuori(apriWhatsApp(t)), a = h => { location.hash = h; }, scendi = q => document.querySelector(q)?.closest('section').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth', block: 'start' });
   const cerca = q => { const f = $('find'), i = $('q0'); if (!f || !i) return; i.value = q; f.requestSubmit(); };
-  const st = { cerca: false, tool: null, parla: false, voce: null, scelta: 0 };
+  const st = { tool: null, parla: false, voce: null, scelta: 0 };
 
   // Nomi, funzioni e numeri degli strumenti stanno in strumenti.js, che si carica subito dopo.
   const tutti = () => Strumenti.ORDINE, nome = id => Strumenti.NOMI[id];
@@ -34,12 +34,6 @@ const Belfort = (() => {
   const tasto = (id, scritta) => { const on = st.tool === id, n = Strumenti.segno(id); return `<button type="button" class="cb-t" data-cb-tool="${id}" aria-label="${nome(id)}${n ? `, ${Strumenti.detto(id, n)}` : ''}" aria-expanded="${on}" aria-haspopup="dialog">${zanna(id, on, n)}${on ? `<i aria-hidden="true"></i>` : ''}${scritta ? `<span class="cb-nome">${nome(id)}</span>` : `<span class="cb-suggerimento cb-vetro" aria-hidden="true">${nome(id)}</span>`}</button>`; };
   // Pressione lunga: che cosa fa lo strumento, prima di aprirlo.
   const pannello = () => { const t = st.tool; return t ? `<div class="cb-pannello cb-vetro" role="dialog" aria-label="${nome(t)}"><div>${zanna(t, true)}<div><strong>${nome(t)}</strong><p>${Strumenti.COSA[t]}</p></div><button type="button" class="cb-x" data-cb="via" aria-label="${_t('belfort.chiudi-pannello')}">${svg(SEGNI.chiudi, 17)}</button></div><div class="cb-az"><button type="button" class="cb-oro" data-cb="fai">${_t('st.apri')}</button><button type="button" class="cb-bordo" data-cb="via">${_t('belfort.chiudi')}</button></div></div>` : ''; };
-  const scuro = () => document.documentElement.dataset.tema === 'scuro';
-  // Un tasto solo per la lingua: mostra quella in uso, un tocco passa alla successiva.
-  const lingua = () => { const l = Lingua.tasti(), i = l.findIndex(x => x.c === Lingua.codice), ora = Lingua.codice.slice(0, 2).toUpperCase(), poi = l[(i + 1) % l.length]; return `<button type="button" class="cb-vetro cb-tondo cb-lingua" data-cb-lang="${poi.c}" aria-label="${ora}, ${_t('belfort.lingua')}: ${poi.nome}">${ora}</button>`; };
-  const comandi = () => `${lingua()}
-    <button type="button" class="cb-vetro cb-tondo" data-cb="tema" aria-label="${scuro() ? _t('belfort.passa-al-tema-chiaro') : _t('belfort.passa-al-tema-scuro')}">${svg(SEGNI.aspetto, 22)}</button>
-    ${st.cerca ? `<form class="cb-vetro cb-cerca" id="cb-cerca" role="search"><input type="search" id="cb-q" aria-label="${_t('app.cerca')}" placeholder="${_t('belfort.cerca-eventi-citta')}"><button class="cb-oro" aria-label="${_t('app.cerca')}">${svg(SEGNI.vai, 15, 2)}</button><button type="button" data-cb="nocerca" aria-label="${_t('belfort.chiudi-ricerca')}">${svg(SEGNI.chiudi, 15, 2)}</button></form>` : `<button type="button" class="cb-vetro cb-tondo" data-cb="cerca" aria-label="${_t('belfort.apri-ricerca')}">${svg(SEGNI.lente, 22)}</button>`}`;
 
   // Atlante vivente: una voce alla volta, con Luoghi, Tempi, Azione. I testi sono in atlante.js.
   const L = c => String(c), punti = l => `<ul>${l.map(x => `<li>${L(x)}</li>`).join('')}</ul>`;
@@ -54,15 +48,13 @@ const Belfort = (() => {
 
   const apertura = () => `<section class="cb" id="belfort" aria-label="${_t('belfort.scopri-castel-belfort')}"><div class="cb-scheda">
       <div class="cb-foto"><img src="/mammuth/belfort/castel-belfort.jpg" width="1680" height="1312" fetchpriority="high" alt="${_t('belfort.castel-belfort-a-spormaggiore-al')}"><i class="n1"></i><i class="n2"></i><i class="n3"></i><i class="n4"></i></div>
-      <div class="cb-barra${st.cerca ? ' cercando' : ''}"><p><img src="/mammuth/img/mammuth.png" alt="">Mammuth</p><div id="cb-comandi">${comandi()}</div></div>
       <div id="cb-atlante"></div>
       <div class="cb-testo"><div><p class="cb-d">${_t('app.scopri')}</p><h1><span class="cb-sr">${_t('app.scopri')} </span>Castel Belfort</h1><p class="cb-tag" id="cb-tag"></p><p class="cb-data" id="cb-data"></p><p class="cb-credito">${_t('belfort.foto-leonardo-convertino')}</p></div></div>
       <div class="cb-basso"><button type="button" class="cb-play" data-cb="ascolta"></button></div>
       <div class="cb-dock"><div class="cb-pan"></div><div class="cb-vetro" role="toolbar" aria-label="${_t('belfort.strumenti-scopri-castel-belfort')}"></div></div>
     </div>
       <nav class="cb-nav" aria-label="${_t('belfort.scopri-castel-belfort')}"><ul class="cb-vetro">${ATLANTE.map((v, i) => `<li><button type="button" data-cb-nav="${i}" aria-haspopup="dialog"><span>${v.nome}</span><small></small></button></li>`).join('')}</ul></nav><button type="button" class="cb-fuori" data-cb="via" aria-label="${_t('belfort.chiudi-pannello-strumento')}" tabindex="-1" hidden></button></section>
-    <div class="cb-fascia" role="group" aria-label="${_t('belfort.citta-degli-eventi')}"><div>${Object.entries(CITTA).map(([c, n]) => `<button type="button" data-cb-citta="${c}">${n}</button>`).join('<i aria-hidden="true"></i>')}</div></div>
-    <div class="cb-tel"><div class="cb-pan"></div><div class="cb-vetro" role="toolbar" aria-label="${_t('belfort.strumenti-scopri-castel-belfort')}"></div></div>`;
+    <div class="cb-fascia" role="group" aria-label="${_t('belfort.citta-degli-eventi')}"><div>${Object.entries(CITTA).map(([c, n]) => `<button type="button" data-cb-citta="${c}">${n}</button>`).join('<i aria-hidden="true"></i>')}</div></div>`;
 
   // Aggiorna solo ciò che cambia, così il fuoco della tastiera e lo scorrimento restano dove sono.
   function aggiorna() {
@@ -75,15 +67,13 @@ const Belfort = (() => {
     p.innerHTML = `<span>${_t('app.scopri')}</span><span class="cb-vetro${st.parla ? ' parla' : ''}">${svg(st.parla ? SEGNI.pausa : SEGNI.play, 20)}</span>`;
     barre();
     document.querySelectorAll('.cb-pan').forEach(e => { e.innerHTML = pannello(); });
-    r.querySelector('.cb-fuori').hidden = !st.tool && st.voce === null; r.querySelector('.cb-barra').classList.toggle('cercando', st.cerca); $('cb-comandi').innerHTML = comandi();
+    r.querySelector('.cb-fuori').hidden = !st.tool && st.voce === null;
   }
-  // Sul telefono il dock porta gli strumenti scelti dalla persona, poi Altro.
+  // Il dock dei dodici strumenti, sui computer. Sul telefono gli strumenti stanno in Altro.
   function barre() {
-    const f = document.activeElement?.closest?.('.cb-dock,.cb-tel') && document.activeElement.dataset; if (typeof Strumenti === 'undefined') return;
-    const d = document.querySelector('.cb-dock>.cb-vetro'), t = document.querySelector('.cb-tel>.cb-vetro'); if (!d) return; const n = Strumenti.segno('altro');
-    d.innerHTML = tutti().map(id => tasto(id)).join('');
-    t.innerHTML = `${Strumenti.dock().map(id => tasto(id, true)).join('')}<button type="button" class="cb-t" data-cb="foglio" aria-label="${_t('belfort.altro-tutti-gli-strumenti')}${n ? `, ${Strumenti.detto('altro', n)}` : ''}" aria-haspopup="dialog">${zanna('altro', false, n)}<span class="cb-nome">${_t('belfort.altro')}</span></button>`;
-    if (f) fuoco(f.cbTool ? `[data-cb-tool=${f.cbTool}]` : '[data-cb=foglio]');
+    if (typeof Strumenti === 'undefined') return; Strumenti.avvisa();
+    const f = document.activeElement?.closest?.('.cb-dock') && document.activeElement.dataset.cbTool, d = document.querySelector('.cb-dock>.cb-vetro'); if (!d) return;
+    d.innerHTML = tutti().map(id => tasto(id)).join(''); if (f) fuoco(`[data-cb-tool=${f}]`);
   }
   const fuoco = q => [...document.querySelectorAll(q)].find(e => e.offsetParent !== null)?.focus({ preventScroll: true });
   const vibra = n => { try { navigator.vibrate?.(n); } catch { /* non disponibile */ } };
@@ -101,38 +91,34 @@ const Belfort = (() => {
   }
 
   const AZIONI = {
-    tema: () => { Tema.scegli(scuro() ? 'chiaro' : 'scuro'); aggiorna(); fuoco('[data-cb=tema]'); },
-    cerca: () => { st.cerca = true; aggiorna(); $('cb-q').focus(); }, nocerca: () => { st.cerca = false; aggiorna(); fuoco('[data-cb=cerca]'); },
-    via: chiudi, foglio: b => { st.tool = null; st.voce = null; aggiorna(); Strumenti.apri('altro', {}, document.querySelector('[data-cb=foglio]')); }, ascolta: () => { leggi(); fuoco('.cb-play'); },
+    via: chiudi, ascolta: () => { leggi(); fuoco('.cb-play'); },
     fai: () => apri(st.tool),
   };
   let lungo, tenuto = false;
   document.addEventListener('click', e => {
     if (!$('belfort')) return;
-    const b = e.target.closest('[data-cb],[data-cb-tool],[data-cb-nav],[data-cb-azione],[data-cb-lang],[data-cb-citta]'); if (!b) return;
+    const b = e.target.closest('[data-cb],[data-cb-tool],[data-cb-nav],[data-cb-azione],[data-cb-citta]'); if (!b) return;
     const d = b.dataset;
     if (d.cbTool) { if (tenuto) { tenuto = false; return; } return apri(d.cbTool); }
     if (d.cbNav) return apriVoce(+d.cbNav);
     if (d.cbAzione) return vaiAzione(+d.cbAzione);
     if (b.matches('.cb-atl') && b !== e.target) return;
-    if (d.cbLang) { zitto(); return Lingua.scegli(d.cbLang).then(() => fuoco('[data-cb-lang]'), () => toast(_t('belfort.la-lingua-non-si-carica'))); }
     if (d.cbCitta) return cerca(String(CITTA[d.cbCitta]));
     AZIONI[d.cb]?.();
   });
-  document.addEventListener('submit', e => { if (e.target.id !== 'cb-cerca') return; e.preventDefault(); e.stopImmediatePropagation(); const q = $('cb-q').value.trim(); if (!q) { toast(_t('belfort.scrivi-luogo')); return $('cb-q').focus(); } st.cerca = false; cerca(q); }, true);
   // Pressione lunga o tasto destro: le azioni rapide dello strumento.
-  document.addEventListener('pointerdown', e => { tenuto = false; const b = e.target.closest?.('[data-cb-tool]'); if (!b || e.button) return; clearTimeout(lungo); lungo = setTimeout(() => { apri(b.dataset.cbTool, true); tenuto = true; }, 520); });
+  document.addEventListener('pointerdown', e => { tenuto = false; const b = e.target.closest?.('.cb-dock [data-cb-tool]'); if (!b || e.button) return; clearTimeout(lungo); lungo = setTimeout(() => { apri(b.dataset.cbTool, true); tenuto = true; }, 520); });
   for (const n of ['pointerup', 'pointercancel', 'scroll']) addEventListener(n, () => clearTimeout(lungo), { passive: true, capture: true });
   // Il pulsante premuto viene ridisegnato durante la pressione lunga: il clic che segue non deve chiudere il pannello.
   addEventListener('pointerup', () => { if (tenuto) setTimeout(() => { tenuto = false; }, 60); });
-  document.addEventListener('contextmenu', e => { const b = e.target.closest?.('[data-cb-tool]'); if (b) { e.preventDefault(); if (!tenuto) apri(b.dataset.cbTool, true); } });
+  document.addEventListener('contextmenu', e => { const b = e.target.closest?.('.cb-dock [data-cb-tool]'); if (b) { e.preventDefault(); if (!tenuto) apri(b.dataset.cbTool, true); } });
   addEventListener('keydown', e => {
-    if (e.key === 'Escape') { if (st.cerca && document.activeElement?.closest('#cb-cerca')) AZIONI.nocerca(); else chiudi(); }
+    if (e.key === 'Escape') chiudi();
     const f = e.key === 'Tab' && document.querySelector('.cb-atl'); if (!f) return;
     const l = [...f.querySelectorAll('button,a,[tabindex="0"]')], i = l.indexOf(document.activeElement); if (e.shiftKey ? i <= 0 : i === l.length - 1) { e.preventDefault(); l[e.shiftKey ? l.length - 1 : 0].focus(); }
   });
-  addEventListener('hashchange', () => { zitto(); Object.assign(st, { voce: null, scelta: 0, tool: null, cerca: false }); });
-  addEventListener('pagehide', zitto);
+  addEventListener('hashchange', () => { zitto(); Object.assign(st, { voce: null, scelta: 0, tool: null }); });
+  addEventListener('pagehide', zitto); Lingua.cambia(zitto);
   addEventListener('resize', bordi);
   matchMedia('(prefers-color-scheme:dark)').addEventListener('change', () => aggiorna());
 
@@ -147,9 +133,8 @@ const Belfort = (() => {
     for (const [t, id] of [[_t('app.destinazioni'), 'cb-destinazioni'], [_t('app.collezioni'), 'cb-collezioni'], [_t('app.per-nazione'), 'cb-nazioni']]) [...m.content.querySelectorAll('h2')].find(h => h.textContent === String(t))?.setAttribute('id', id);
     return apertura() + m.innerHTML;
   };
-  // La navigazione dell'app torna visibile sui computer quando il dock della landing è uscito dallo schermo.
-  let oss; const disegna = draw;
-  draw = top => { disegna(top); oss?.disconnect(); delete document.body.dataset.cbVia; const d = document.querySelector('.cb-dock'); if (!d) return; aggiorna(); document.querySelector('.cb-nav ul').addEventListener('scroll', bordi, { passive: true }); oss = new IntersectionObserver(l => { document.body.toggleAttribute('data-cb-via', !l[l.length - 1].isIntersecting); }); oss.observe($('belfort')); };
+  const disegna = draw;
+  draw = top => { disegna(top); if (!$('belfort')) return; aggiorna(); document.querySelector('.cb-nav ul').addEventListener('scroll', bordi, { passive: true }); };
   // Su rete lenta i dati possono arrivare prima di questo file.
   if (Object.keys(S.terr).length) draw();
   return { zanna, tasto: id => tasto(id, true), dock: barre, aggiorna };

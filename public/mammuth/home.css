@@ -10,14 +10,8 @@ body[data-view=scopri] .cb-foto i{display:none}
 body[data-view=scopri] .cb-foto img{transform:scale(1.07);transform-origin:42% 100%}
 body[data-view=scopri] .cb-foto::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(20,17,13,.84) 0,rgba(20,17,13,.62) 60px,rgba(20,17,13,.1) 150px,rgba(20,17,13,0) 42%)}
 
-/* testata: logo e tre tasti uguali su una riga */
-body[data-view=scopri] .cb-barra{box-sizing:border-box;width:100%;max-width:1200px;margin:0 auto;padding:calc(7px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px));gap:8px;color:#fff8ec}
-body[data-view=scopri] .cb-barra>p{align-items:center;gap:8px;min-height:44px;font-size:19px;line-height:1;font-weight:600;letter-spacing:0;white-space:nowrap}
-body[data-view=scopri] .cb-barra img{height:30px;width:auto;filter:invert(1)}
-body[data-view=scopri] #cb-comandi{gap:8px}
-body[data-view=scopri] .cb .cb-tondo{padding:0;border:1px solid rgba(255,248,236,.28);background:rgba(20,17,13,.5);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:none;color:#fff8ec}
-body[data-view=scopri] .cb .cb-lingua{font-size:14px;font-weight:600;letter-spacing:0}
-body[data-view=scopri] .cb-cerca{background:var(--cb-pieno);box-shadow:none}
+/* testata: larga come la Home */
+body[data-view=scopri]>header .wrap{max-width:1200px}
 
 /* titolo in basso, sopra un velo che segue il testo */
 body[data-view=scopri] .cb-testo{margin:auto 0 0;padding:110px max(16px,env(safe-area-inset-right,0px),calc(50% - 584px)) 22px max(16px,env(safe-area-inset-left,0px),calc(50% - 584px))}
@@ -50,11 +44,10 @@ body[data-view=scopri] .cb-fascia button{min-width:44px;font-family:var(--archiv
 body[data-view=scopri] .cb-fascia button:hover{color:var(--ink)}
 body[data-view=scopri] .cb-fascia i{width:5px;height:5px}
 
-/* barra degli strumenti: piena e ferma in basso, il testo le passa sotto senza trasparire */
+/* il dock degli strumenti, sui computer */
 body[data-view=scopri] .cb-dock>.cb-vetro{border-color:var(--line);background:var(--bg);box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
 @media(max-width:719.98px){
-body[data-view=scopri] .cb-tel{inset:auto 0 0}
-body[data-view=scopri] .cb-tel>.cb-vetro{padding:6px 6px max(10px,env(safe-area-inset-bottom,0px));border:0;border-top:1px solid var(--line);border-radius:0;background:var(--bg);box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+
 body[data-view=scopri] .cb-nome{font-size:11px}@media(min-width:360px){body[data-view=scopri] .cb-nome{white-space:nowrap}}
 }
 
@@ -69,7 +62,7 @@ body[data-view=scopri] #view .btn:not(.alt){border-color:var(--lf-tasto);backgro
 body[data-view=scopri] #view .heart svg{background:rgba(20,17,13,.5);stroke:#fff8ec;box-shadow:0 0 0 1px rgba(255,248,236,.28)}
 body[data-view=scopri] #view .heart[aria-pressed=true] svg{fill:#e6bc5e;stroke:#e6bc5e}
 
-@media(max-width:359.98px){body[data-view=scopri] .cb-barra{gap:4px}body[data-view=scopri] .cb h1,body[data-view=scopri] .cb-intro h2{font-size:34px}body[data-view=scopri] .cb-nome{font-size:10.5px}}
+@media(max-width:359.98px){body[data-view=scopri] .cb h1,body[data-view=scopri] .cb-intro h2{font-size:34px}body[data-view=scopri] .cb-nome{font-size:10.5px}}
 @media(min-width:720px){
 body[data-view=scopri] .cb-testo{padding-bottom:64px}body[data-view=scopri] .cb-basso{bottom:64px}
 body[data-view=scopri] .cb-nav{margin-top:46px;padding-top:0}
@@ -79,9 +72,9 @@ body[data-view=scopri] .cb-intro h2{font-size:clamp(39px,5vw,64px)}
 }
 @media(min-width:1000px) and (min-height:501px){
 :root body[data-view=scopri] .cb-scheda{min-height:min(84svh,820px)}
-body[data-view=scopri] .cb-barra{padding-top:calc(10px + env(safe-area-inset-top,0px))}
+
 }
 /* La voce aperta sta sopra la foto, attaccata alla riga delle voci. */
 @media(min-width:720px) and (min-height:540.02px){body[data-view=scopri] .cb-atl{align-items:flex-end;padding:72px 24px 48px}body[data-view=scopri] .cb-atl>.cb-vetro{max-height:min(100%,calc(100svh - 24px))}}
 @media(max-height:540px) and (orientation:landscape){:root body[data-view=scopri] .cb-scheda{min-height:92svh}body[data-view=scopri] .cb h1{font-size:40px}body[data-view=scopri] .cb-testo{padding-top:60px}}
-@media(prefers-reduced-transparency:reduce),(prefers-contrast:more){body[data-view=scopri] .cb .cb-tondo{background:#14110d;-webkit-backdrop-filter:none;backdrop-filter:none}}
+

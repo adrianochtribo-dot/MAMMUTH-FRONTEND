@@ -40,7 +40,7 @@ const FORME = [['piccolo', { viewport: { width: 320, height: 568 }, isMobile: tr
     t('la posizione non esce', !rete.some(u => /41[.,]46|12[.,]90/.test(u)) && !/41\.4|12\.9/.test(p.url()) && !await p.evaluate(() => /41\.4[67]|12\.90/.test(JSON.stringify(localStorage) + JSON.stringify(sessionStorage))));
     // Apri una festa e torna: stesso raggio, stesso punto.
     await p.click('#r-50'); await p.evaluate(() => scrollTo(0, 600)); await p.waitForTimeout(300); const y = await p.evaluate(() => scrollY); await p.evaluate(() => { location.hash = 'e-polenta-2027'; }); await p.waitForTimeout(700); await p.goBack(); await p.waitForTimeout(500); t('Indietro ritrova raggio e punto', await p.getAttribute('#r-50', 'aria-pressed') === 'true' && Math.abs(await p.evaluate(() => scrollY) - y) < 5, y);
-    await p.evaluate(() => { location.hash = 'mappa'; }); await p.waitForTimeout(200); t('la navigazione torna alla ricerca', /#cerca-vicino$/.test(await p.getAttribute('[data-sezione=cerca]', 'href')));
+    await p.evaluate(() => { location.hash = 'mappa'; }); await p.waitForTimeout(200); await p.click('[data-sezione=vicino]'); await p.waitForTimeout(300); t('la voce Vicino a me ritrova la ricerca', /#cerca-vicino$/.test(p.url()) && await p.getAttribute('#r-50', 'aria-pressed') === 'true' && !/vicino/.test(await p.getAttribute('[data-sezione=cerca]', 'href')));
     await p.goto(B + '/#cerca-vicino'); await p.reload(); await p.waitForSelector('#vicino'); t('dopo la ricarica la posizione si richiede di nuovo al tocco', !await p.locator('.raggi').count());
 
     // Livelli.

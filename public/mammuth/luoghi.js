@@ -208,7 +208,7 @@ const Luoghi = (() => {
   }
   V.cerca = () => {
     const c = contesto(), a = document.querySelector('[data-sezione="cerca"]'); prendi('coordinate'); requestAnimationFrame(mappa);
-    if (a) a.hash = location.hash; // dalla navigazione si torna all'ultima ricerca
+    if (a && c.k !== 'vicino') a.hash = location.hash; // dalla navigazione si torna all'ultima ricerca; «Vicino a me» ha la sua voce
     if (c.k === 'vicino' || c.k === 'intorno') return paginaVicino(c);
     if (c.terra) return c.k === 'in' ? paginaDentro(c.terra) : livello(c.terra);
     if (S.invio && S.q) prendi('punti');

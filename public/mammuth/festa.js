@@ -100,7 +100,7 @@
       if (h2 && !quando.querySelector('.dates')) h2.remove();
       const pass = quando.querySelector('#passate'); if (pass) { pass.classList.add('lf-piega'); pass.dataset.piega = 'passate'; if (aperte.has('passate')) pass.setAttribute('open', ''); }
       const riga = fatti?.firstElementChild; if (e.start && riga && !riga.querySelector('del')) riga.remove();
-      quando.prepend(...[g, lead, cambio].filter(Boolean)); if (cta) { cta.querySelector('.wrap>div')?.remove(); quando.append(cta); }
+      quando.prepend(...[g, lead, cambio].filter(Boolean)); if (cta) { cta.querySelector('.wrap>div')?.remove(); g.after(cta); }
       const h = scelta.querySelector(':scope>h2'); if (h) h.textContent = _t('festa.organizzarti');
       const sciolto = [...scelta.querySelectorAll(':scope>h3')]; sciolto.forEach(q => { const u = q.nextElementSibling; if (u?.matches('ul')) piega(q, [u], 'partire'); });
       ['program', 'tocheck', 'sicura', 'history'].forEach(id => chiudi(scelta.querySelector('#' + id), id));

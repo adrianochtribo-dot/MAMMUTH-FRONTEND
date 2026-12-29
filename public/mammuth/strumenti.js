@@ -4,7 +4,7 @@
 const Strumenti = (() => {
   const fuori = u => open(u, '_blank', 'noopener'), fermo = matchMedia('(prefers-reduced-motion:reduce)'), it = o => ({ day: 'numeric', month: 'long', ...o });
   const ORDINE = ['chiama', 'messaggi', 'lens', 'esplora', 'musica', 'waitlist', 'intorno', 'programma', 'agenda', 'organizzatore', 'racconta', 'ascolta'];
-  const NOMI = { chiama: _tl('belfort.chiama'), messaggi: _tl('belfort.messaggi'), lens: _tl('belfort.mammuth-lens'), esplora: _tl('belfort.esplora'), musica: _tl('belfort.musica-live'), waitlist: _tl('belfort.lista-d-attesa'), intorno: _tl('belfort.intorno-a-te'), programma: _tl('app.programma'), agenda: _tl('belfort.agenda'), organizzatore: _tl('belfort.organizzatore'), racconta: _tl('belfort.racconta'), ascolta: _tl('belfort.ascolta'), altro: _tl('belfort.strumenti') };
+  const NOMI = { chiama: _tl('belfort.chiama'), messaggi: _tl('belfort.messaggi'), lens: _tl('belfort.mammuth-lens'), esplora: _tl('belfort.esplora'), musica: _tl('belfort.musica-live'), waitlist: _tl('belfort.lista-d-attesa'), intorno: _tl('belfort.intorno-a-te'), programma: _tl('app.programma'), agenda: _tl('belfort.agenda'), organizzatore: _tl('belfort.organizzatore'), racconta: _tl('belfort.racconta'), ascolta: _tl('belfort.ascolta'), altro: _tl('belfort.altro') };
   const CHICCHE = { chiama: _tl('st.c-chiama'), messaggi: _tl('st.c-messaggi'), lens: _tl('st.c-lens'), esplora: _tl('st.c-esplora'), musica: _tl('st.c-musica'), waitlist: _tl('st.c-waitlist'), intorno: _tl('st.c-intorno'), programma: _tl('st.c-programma'), agenda: _tl('st.c-agenda'), organizzatore: _tl('st.c-organizzatore'), racconta: _tl('st.c-racconta'), ascolta: _tl('st.c-ascolta'), altro: _tl('st.c-altro') };
   const COSA = { chiama: _tl('st.d-chiama'), messaggi: _tl('st.d-messaggi'), lens: _tl('st.d-lens'), esplora: _tl('st.d-esplora'), musica: _tl('st.d-musica'), waitlist: _tl('st.d-waitlist'), intorno: _tl('st.d-intorno'), programma: _tl('st.d-programma'), agenda: _tl('st.d-agenda'), organizzatore: _tl('st.d-organizzatore'), racconta: _tl('st.d-racconta'), ascolta: _tl('st.d-ascolta'), altro: _tl('st.d-altro') };
 
@@ -71,7 +71,7 @@ const Strumenti = (() => {
   }
   const detto = (id, n) => ({ agenda: _t('st.b-agenda', { n }), messaggi: _t('st.da-inviare', { n }), waitlist: _t('st.b-novita', { n }), altro: _t('st.b-altro', { n }), musica: _t('st.b-musica', { n }), intorno: _t('st.b-intorno', { n }) })[id];
 
-  /* ---- dock personale: fino a cinque strumenti, più Altro ---- */
+  /* ---- preferiti: fino a cinque strumenti, i primi nel foglio Altro ---- */
   const BASE = ['lens', 'esplora', 'intorno', 'agenda'], MAX = 5;
   const dock = () => { const l = store.get('dock', BASE).filter(x => ORDINE.includes(x)).slice(0, MAX); return l.length ? l : BASE; };
   function fissa(id) { const l = dock(), via = l.includes(id); if (via && l.length === 1) return toast(_t('st.almeno-uno')); if (!via && l.length >= MAX) return toast(_t('st.gia-cinque')); vibra(10); store.set('dock', via ? l.filter(x => x !== id) : [...l, id]); ridisegna(); Belfort.dock(); toast(via ? _t('st.tolto-dal-dock', { a: String(NOMI[id]) }) : _t('st.fissato', { a: String(NOMI[id]) })); }
@@ -83,7 +83,7 @@ const Strumenti = (() => {
   const metti = p => { Object.assign(F.d, p); nota(); };
   function apri(id, d = {}, el) {
     vibra(10); if (id === 'lens') { nota(); location.href = '/lens'; return; }
-    const r = el?.getBoundingClientRect(); da = r?.width ? r : null; if (!F) { const a = document.activeElement; tornaA = a?.dataset?.cbTool ? `[data-cb-tool=${a.dataset.cbTool}]` : a?.matches?.('[data-cb=foglio]') ? '[data-cb=foglio]' : ''; }
+    const r = el?.getBoundingClientRect(); da = r?.width ? r : null; if (!F) { const a = document.activeElement; tornaA = a?.dataset?.cbTool ? `[data-cb-tool=${a.dataset.cbTool}]` : a?.dataset?.sezione ? '[data-sezione=altro]' : ''; }
     nota(); const n = (F?.n || 0) + 1; ferma(); F = { id, d: { ...mem[id], ...d }, y: 0, n, p: Math.round(scrollY) }; history.pushState({ st: { id, d: F.d, y: 0, n, p: F.p } }, ''); disegna(true);
   }
   // Uscire dal foglio è sempre un passo indietro nella cronologia: così il tasto Indietro del telefono e la X fanno la stessa cosa.
@@ -100,7 +100,7 @@ const Strumenti = (() => {
   const ico = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
   function disegna(nuovo) {
     clearInterval(orologio);
-    if (!F) { if (box) { sotto(false); box.remove(); box = null; document.documentElement.removeAttribute('data-foglio'); } return Belfort.aggiorna(); }
+    if (!F) { if (box) { sotto(false); box.remove(); box = null; document.documentElement.removeAttribute('data-foglio'); } avvisa(); return Belfort.aggiorna(); }
     if (!GREZZI || !qui()) return; // appena arrivano i dati il foglio si disegna da solo
     if (!box) { box = document.createElement('div'); box.id = 'strumento'; document.body.append(box); }
     sotto(true); document.documentElement.setAttribute('data-foglio', '');
@@ -113,7 +113,9 @@ const Strumenti = (() => {
     box.querySelectorAll('.st-scelte').forEach(g => { const x = g.querySelector('[aria-pressed=true]'); if (x) { const r = x.getBoundingClientRect(), q = g.getBoundingClientRect(); if (r.right > q.right || r.left < q.left) g.scrollLeft += r.left - q.left - (q.width - r.width) / 2; } });
     DOPO[F.id]?.(nuovo); if (F && ['programma', 'musica', 'chiama'].includes(F.id)) orologio = setInterval(() => { if (!document.hidden && !box?.querySelector('input:focus,textarea:focus,select:focus')) ridisegna(); }, 60000);
   }
-  const ridisegna = () => { if (F) disegna(); else Belfort.aggiorna(); };
+  // Il numero su «Altro» nella barra: messaggi da inviare e novità delle feste seguite.
+  const avvisa = () => { const n = segno('altro'); Tasto.avvisa(n, n ? detto('altro', n) : ''); };
+  const ridisegna = () => { avvisa(); if (F) disegna(); else Belfort.aggiorna(); };
   // Il foglio nasce dall'icona toccata.
   function cresci() {
     const s = box.querySelector('.st-foglio'); if (fermo.matches || !s.animate) return; const r = s.getBoundingClientRect();
@@ -372,8 +374,9 @@ const Strumenti = (() => {
 
   /* ================= ALTRO, Zanna Personale ================= */
   function altro(d) {
-    const l = dock(); return `<div class="cb-griglia${d.scegli ? ' scegli' : ''}">${ORDINE.map(id => d.scegli ? `<button type="button" class="cb-t" data-st-fissa="${id}" aria-pressed="${l.includes(id)}" aria-label="${_t('st.fissa', { a: String(NOMI[id]) })}">${Belfort.zanna(id, l.includes(id))}<span class="cb-nome">${NOMI[id]}</span></button>` : Belfort.tasto(id)).join('')}</div>
+    const l = dock(); return `<div class="cb-griglia${d.scegli ? ' scegli' : ''}">${[...l, ...ORDINE.filter(id => !l.includes(id))].map(id => d.scegli ? `<button type="button" class="cb-t" data-st-fissa="${id}" aria-pressed="${l.includes(id)}" aria-label="${_t('st.fissa', { a: String(NOMI[id]) })}">${Belfort.zanna(id, l.includes(id))}<span class="cb-nome">${NOMI[id]}</span></button>` : Belfort.tasto(id)).join('')}</div>
       <div class="st-az">${b('scegli', d.scegli ? _t('st.fatto') : _t('st.personalizza'), d.scegli ? 'oro' : '', ' id="st-scegli"')}${d.scegli ? b('dock-base', _t('st.dock-base'), '', String(l) === String(BASE) ? ' disabled' : '') : ''}</div><p class="st-nota" role="status">${d.scegli ? _t('st.scegli-cinque', { a: l.length, b: MAX }) : _t('st.nel-dock', { a: Lingua.lista(l.map(x => NOMI[x])) })}</p>${codaBox()}
+      ${Tasto.altro()}
       <p class="st-nota">${pronta ? _t('st.pronta-offline') : _t('st.offline-dopo')}</p>`;
   }
   const lens = () => ''; // Mammuth Lens ha la sua pagina
@@ -410,6 +413,8 @@ const Strumenti = (() => {
   const vuoto = () => { toast(_t('st.scrivi-prima')); $('st-msg')?.focus(); }, muovi = n => { const l = testiGuida(qui()).length, on = guida.on; zitta(); guida.i = Math.max(0, Math.min(l - 1, guida.i + n)); if (on) leggi(); else segnaFrase(); };
   document.addEventListener('click', ev => {
     const x = ev.target.closest?.('#strumento button,#strumento a,#strumento .st-velo'); if (!x || !F) return; const d = x.dataset;
+    if (d.aspetto || d.linguaScelta) return; // li ascoltano tema.js e lingua.js
+    if (x.matches('.st-pagina')) { if (ev.metaKey || ev.ctrlKey || ev.shiftKey) return; ev.preventDefault(); F.via = true; return location.replace(x.getAttribute('href')); } // la pagina prende il posto del foglio: Indietro non lo riapre
     if (x.matches('a')) { nota(); if (x.getAttribute('href')[0] === '#') F.via = true; return; }
     ev.stopImmediatePropagation(); // il foglio risponde da solo: la pagina sotto non si ridisegna
     if (d.cbTool) return apri(d.cbTool, {}, x);
@@ -428,12 +433,12 @@ const Strumenti = (() => {
   document.addEventListener('submit', ev => { if (box?.contains(ev.target)) ev.preventDefault(); }, true);
   addEventListener('keydown', ev => { if (F && ev.key === 'Escape') { ev.preventDefault(); ev.stopImmediatePropagation(); F.d.cambia ? FAI.cambia() : indietro(); } }, true);
   addEventListener('online', () => { if (coda().length) toast(_t('st.rete-tornata')); ridisegna(); }); addEventListener('offline', () => ridisegna());
-  Lingua.cambia(() => { memo.t = 0; if (F) disegna(); });
+  Lingua.cambia(() => { memo.t = 0; if (F) disegna(); else avvisa(); });
 
   /* ---- la pagina sotto: contesto, ripresa dopo un ricaricamento ---- */
   let ripreso = false; const pagina = draw;
-  draw = top => { pagina(top); const r = route(); if (r.v === 'festa') segui(r.arg.key, r.arg.e?.id); else if (r.v === 'meta') { const e = coming(all(r.arg))[0]; if (e) segui(cardOf(e.terr, e.trad)); } if (F && !box) disegna(true); };
-  function riprendi() { if (ripreso) return; ripreso = true; if (history.state?.st) daCronologia(); if (conNovita().length) toast(_t('st.b-novita', { n: conNovita().length })); }
+  draw = top => { pagina(top); if (GREZZI) avvisa(); const r = route(); if (r.v === 'festa') segui(r.arg.key, r.arg.e?.id); else if (r.v === 'meta') { const e = coming(all(r.arg))[0]; if (e) segui(cardOf(e.terr, e.trad)); } if (F && !box) disegna(true); };
+  function riprendi() { if (ripreso) return; ripreso = true; if (history.state?.st) daCronologia(); else if (Tasto.chiesto) apri('altro'); Tasto.chiesto = false; if (conNovita().length) toast(_t('st.b-novita', { n: conNovita().length })); }
   const attendi = setInterval(() => { if (GREZZI && qui()) { clearInterval(attendi); riprendi(); Belfort.dock(); } }, 50);
 
   /* ---- uso senza rete: la copia dell'app resta sul dispositivo ---- */
@@ -444,5 +449,5 @@ const Strumenti = (() => {
     navigator.serviceWorker.register('/sw.js').then(() => navigator.serviceWorker.ready).then(function tieni(r) { if (!GREZZI) return setTimeout(tieni, 300, r); r.active?.postMessage({ tieni: [location.pathname, '/lens', '/mammuth/regia/mondo.json', '/mammuth/regia/qrcode.js', ...performance.getEntriesByType('resource').map(x => x.name).filter(u => u.startsWith(location.origin)), ...['data/indice', 'data/mondo', 'data/foto', 'data/civili', 'data/territori', 'data/tutte', 'geo/coordinate', 'data/meteo', 'data/frasi-piazza'].map(f => `/mammuth/${f}.json`)] }); }, () => {});
   }
 
-  return { apri, manda, migliore, segno, detto, dock, ORDINE, NOMI, COSA, get aperto() { return F?.id || ''; }, prova: { esito, calendario, novita, adesso } };
+  return { apri, avvisa, manda, migliore, segno, detto, dock, ORDINE, NOMI, COSA, get aperto() { return F?.id || ''; }, prova: { esito, calendario, novita, adesso } };
 })();

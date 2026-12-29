@@ -58,7 +58,7 @@ const Lingua = (() => {
   const ATTR = { 'data-t-label': 'aria-label', 'data-t-ph': 'placeholder', 'data-t-alt': 'alt' };
   const uno = e => { const k = e.getAttribute('data-t'); if (k) { const v = t(k); if (e.innerHTML !== v) e.innerHTML = v; } for (const a in ATTR) if (e.hasAttribute(a)) e.setAttribute(ATTR[a], t(e.getAttribute(a))); if (e.hasAttribute('data-t-wa')) e.href = e.href.replace(/text=.*$/, 'text=' + encodeURIComponent(t(e.getAttribute('data-t-wa')))); };
   const SCELTA = '[data-t],[data-t-label],[data-t-ph],[data-t-alt],[data-t-wa]';
-  const pagina = () => { const r = document.documentElement; r.lang = tag; r.dir = LINGUE[codice].dir || (RTL.test(codice) ? 'rtl' : 'ltr'); r.dataset.lingua = codice; document.querySelectorAll(SCELTA).forEach(uno); document.querySelectorAll('[data-lingua-scelta]').forEach(b => b.setAttribute('aria-checked', b.dataset.linguaScelta === codice)); titolo(); testata(); };
+  const pagina = () => { const r = document.documentElement; r.lang = tag; r.dir = LINGUE[codice].dir || (RTL.test(codice) ? 'rtl' : 'ltr'); r.dataset.lingua = codice; document.querySelectorAll(SCELTA).forEach(uno); document.querySelectorAll('[data-lingua-scelta]').forEach(b => b.setAttribute('aria-checked', b.dataset.linguaScelta === codice)); const s = document.getElementById('lingua'); if (s) { s.firstElementChild.textContent = codice.slice(0, 2).toUpperCase(); s.setAttribute('aria-label', `${codice.slice(0, 2).toUpperCase()}, ${t('pagine.lingua')}`); } titolo(); testata(); };
   // React riscrive il titolo dopo la prima lettura: si rimette ogni volta che cambia.
   const titolo = () => { const m = document.querySelector('meta[name="mammuth-titolo"]'); if (!m || !testi[codice]?.[m.content]) return; const n = t(m.content), v = /^Mammuth/.test(n) ? n : n + ' | Mammuth'; if (document.title !== v) document.title = v; };
   // Nome dell'app installata, scorciatoie e descrizione nella lingua in uso.
@@ -86,7 +86,7 @@ const Lingua = (() => {
   const oss = new MutationObserver(l => { if (l.some(m => m.target.nodeName === 'TITLE' || m.target.nodeName === 'HEAD')) titolo(); for (const m of l) for (const n of m.addedNodes) if (n.nodeType === 1) { if (n.matches(SCELTA)) uno(n); n.querySelectorAll(SCELTA).forEach(uno); } }); oss.observe(document.documentElement, { childList: true, subtree: true });
   addEventListener('DOMContentLoaded', pagina);
   addEventListener('storage', e => { if (e.key === KEY) { const c = salvata() || delDispositivo(); if (c !== codice) scegli(c); } });
-  document.addEventListener('click', e => { const b = e.target.closest?.('[data-lingua-scelta]'); if (b) scegli(b.dataset.linguaScelta); });
+  document.addEventListener('click', e => { const b = e.target.closest?.('[data-lingua-scelta]'); if (b) scegli(b.dataset.linguaScelta).catch(() => { if (typeof toast === 'function') toast(t('belfort.la-lingua-non-si-carica')); }); });
   return L;
 })();
 var _t = Lingua.t, _tl = Lingua.tl;
