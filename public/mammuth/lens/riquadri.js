@@ -83,15 +83,15 @@ const Riquadri = (() => {
   const MOSSA = .34;
   // Un consiglio per volta, il più utile. Non blocca mai lo scatto.
   function consiglio({ luce: l, nitida, quadri }) {
-    if (l.alta < 80) return ['buio', 'Serve più luce'];
-    if (l.forte > .015 && l.forte < .3 && l.sfuma > .7 && l.meta < 165) return ['riflesso', 'C’è un riflesso: spostati di lato'];
-    if (nitida !== null && nitida < MOSSA) return ['mossa', 'Tieni fermo il telefono'];
-    const grandi = quadri.filter(q => area(q) > .02); if (grandi.length > 1) return ['bacheca', `Vedo ${grandi.length} manifesti. Se il testo è piccolo, avvicinati`];
-    const q = grandi[0]; if (!q) return ['cerca', 'Inquadra tutta la locandina'];
-    if (q.some(([x, y]) => x < .012 || y < .012 || x > .988 || y > .988)) return ['tagliata', 'Inquadra tutta la locandina'];
-    if (area(q) < .22) return ['lontana', 'Avvicinati'];
-    const l4 = [0, 1, 2, 3].map(k => lato(q[k], q[(k + 1) % 4])), storta = Math.max(l4[0], l4[2]) / Math.min(l4[0], l4[2]) > 1.28 || Math.max(l4[1], l4[3]) / Math.min(l4[1], l4[3]) > 1.28; if (storta) return ['storta', 'Mettiti di fronte alla locandina'];
-    return ['bene', 'Va bene, scatta'];
+    if (l.alta < 80) return ['buio', _t('riquadri.serve-piu-luce')];
+    if (l.forte > .015 && l.forte < .3 && l.sfuma > .7 && l.meta < 165) return ['riflesso', _t('riquadri.c-e-un-riflesso-spostati')];
+    if (nitida !== null && nitida < MOSSA) return ['mossa', _t('riquadri.tieni-fermo-il-telefono')];
+    const grandi = quadri.filter(q => area(q) > .02); if (grandi.length > 1) return ['bacheca', `${_t('riquadri.vedo-manifesti-se-il-testo', { a: grandi.length })}`];
+    const q = grandi[0]; if (!q) return ['cerca', _t('riquadri.inquadra-tutta-la-locandina')];
+    if (q.some(([x, y]) => x < .012 || y < .012 || x > .988 || y > .988)) return ['tagliata', _t('riquadri.inquadra-tutta-la-locandina')];
+    if (area(q) < .22) return ['lontana', _t('riquadri.avvicinati')];
+    const l4 = [0, 1, 2, 3].map(k => lato(q[k], q[(k + 1) % 4])), storta = Math.max(l4[0], l4[2]) / Math.min(l4[0], l4[2]) > 1.28 || Math.max(l4[1], l4[3]) / Math.min(l4[1], l4[3]) > 1.28; if (storta) return ['storta', _t('riquadri.mettiti-di-fronte-alla-locandina')];
+    return ['bene', _t('riquadri.va-bene-scatta')];
   }
 
   /* Parti che usano la pagina: disegno su tela */

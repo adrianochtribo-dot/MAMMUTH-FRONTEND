@@ -3,27 +3,27 @@
 const Tasto = (() => {
   // Soltanto pagine che esistono. `fuori` indica una pagina a sé, che si carica dalla rete.
   const VOCI = [
-    { id: 'scopri', nome: 'Scopri', href: '/#scopri', d: '<path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/>' },
-    { id: 'cerca', nome: 'Cerca', href: '/#cerca', d: '<circle cx="11" cy="11" r="6"/><path d="m16 16 4 4"/>' },
-    { id: 'mappa', nome: 'Mappa', href: '/#mappa', d: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.500c5 5 5 12 0 17-5-5-5-12 0-17z"/>' },
-    { id: 'calendario', nome: 'Calendario', href: '/#calendario', d: '<path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/>' },
-    { id: 'salvate', nome: 'Salvate', href: '/#salvate', d: '<path d="M12 20S4 15 4 9.200A4.2 4.2 0 0 1 12 7a4.2 4.2 0 0 1 8 2.200C20 15 12 20 12 20z"/>' },
-    { id: 'lens', nome: 'Scansiona locandina', href: '/lens', extra: true, fuori: true, d: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13.500" r="3.500"/>' },
-    { id: 'proponi', nome: 'Proponi una festa', href: '/#proponi', extra: true, d: '<circle cx="12" cy="12" r="8.5"/><path d="M12 8.500v7M8.5 12h7"/>' },
-    { id: 'presidia', nome: 'Diventa Sentinella', href: '/presidia', extra: true, fuori: true, d: '<path d="M12 3.5 5 6v5.500c0 4.3 2.9 7.3 7 9 4.1-1.7 7-4.7 7-9V6z"/><path d="m9 12 2.2 2.200L15.2 10"/>' },
+    { id: 'scopri', nome: _tl('app.scopri'), href: '/#scopri', d: `<path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/>` },
+    { id: 'cerca', nome: _tl('app.cerca'), href: '/#cerca', d: `<circle cx="11" cy="11" r="6"/><path d="m16 16 4 4"/>` },
+    { id: 'mappa', nome: _tl('tasto.mappa'), href: '/#mappa', d: `<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.500c5 5 5 12 0 17-5-5-5-12 0-17z"/>` },
+    { id: 'calendario', nome: _tl('app.calendario'), href: '/#calendario', d: `<path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/>` },
+    { id: 'salvate', nome: _tl('tasto.salvate'), href: '/#salvate', d: `<path d="M12 20S4 15 4 9.200A4.2 4.2 0 0 1 12 7a4.2 4.2 0 0 1 8 2.200C20 15 12 20 12 20z"/>` },
+    { id: 'lens', nome: _tl('app.scansiona-locandina'), href: '/lens', extra: true, fuori: true, d: `<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13.500" r="3.500"/>` },
+    { id: 'proponi', nome: _tl('app.proponi-una-festa'), href: '/#proponi', extra: true, d: `<circle cx="12" cy="12" r="8.5"/><path d="M12 8.500v7M8.5 12h7"/>` },
+    { id: 'presidia', nome: _tl('app.diventa-sentinella'), href: '/presidia', extra: true, fuori: true, d: `<path d="M12 3.5 5 6v5.500c0 4.3 2.9 7.3 7 9 4.1-1.7 7-4.7 7-9V6z"/><path d="m9 12 2.2 2.200L15.2 10"/>` },
   ];
-  const BUSSOLA = '<circle cx="12" cy="12" r="8.5"/><path d="m15.5 8.5-2 5-5 2 2-5z"/>';
+  const BUSSOLA = `<circle cx="12" cy="12" r="8.5"/><path d="m15.5 8.5-2 5-5 2 2-5z"/>`;
   const icona = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
   const nav = document.getElementById('tasto'), app = document.getElementById('view'), largo = matchMedia('(min-width:1000px) and (min-height:501px)'), fermo = matchMedia('(prefers-reduced-motion:reduce)');
-  nav.innerHTML = `<div class="tasto-velo"></div><div class="tasto-vetro"><p class="tasto-rete" hidden>Senza rete. Le feste già caricate restano consultabili.</p>
-    <div id="tabs" class="tasto-voci">${VOCI.map(v => `<a href="${v.href}" data-sezione="${v.id}"${v.extra ? ' class="extra"' : ''}>${icona(v.d)}<span>${v.nome}</span>${v.id === 'salvate' ? '<b class="tasto-badge" hidden></b>' : ''}</a>`).join('')}</div>
+  nav.innerHTML = `<div class="tasto-velo"></div><div class="tasto-vetro"><p class="tasto-rete" hidden></p>
+    <div id="tabs" class="tasto-voci">${VOCI.map(v => `<a href="${v.href}" data-sezione="${v.id}"${v.extra ? ' class="extra"' : ''}>${icona(v.d)}<span data-t="${v.nome.k}">${v.nome}</span>${v.id === 'salvate' ? `<b class="tasto-badge" hidden></b>` : ''}</a>`).join('')}</div>
     <button type="button" class="tasto-ora" aria-expanded="false" aria-controls="tabs">${icona(BUSSOLA)}<span></span><svg class="tasto-freccia" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 14.5 5-5 5 5"/></svg></button></div>`;
   const vetro = nav.querySelector('.tasto-vetro'), bottone = nav.querySelector('.tasto-ora'), testo = bottone.querySelector('span'), voci = [...nav.querySelectorAll('[data-sezione]')], badge = nav.querySelector('.tasto-badge'), rete = nav.querySelector('.tasto-rete');
-  let aperto = false, nome = 'Sezioni', moto;
+  let aperto = false, nome = '', moto;
 
   const scrivi = () => {
-    testo.textContent = aperto ? 'Chiudi' : nome;
-    bottone.setAttribute('aria-label', aperto ? 'Chiudi le sezioni' : `${nome}${nome === 'Sezioni' ? '' : ', pagina corrente'}. Apri le sezioni${navigator.onLine ? '' : '. Senza rete'}`);
+    testo.textContent = aperto ? _t('belfort.chiudi') : nome || _t('tasto.sezioni');
+    bottone.setAttribute('aria-label', aperto ? _t('tasto.chiudi-le-sezioni') : `${nome ? `${_t('tasto.pagina-corrente-apri-le-sezioni', { a: nome })}` : _t('tasto.apri-le-sezioni')}${navigator.onLine ? '' : _t('tasto.senza-rete')}`);
   };
   // La pillola cresce fino al pannello e torna indietro: stessa superficie, due misure.
   function apri(si, fuoco) {
@@ -41,10 +41,11 @@ const Tasto = (() => {
 
   function conta() {
     let n = 0; try { n = (JSON.parse(localStorage.getItem('mammuth-saved')) || []).length; } catch { /* memoria non disponibile */ }
-    badge.hidden = !n; badge.textContent = n > 99 ? '99+' : n; badge.parentElement.setAttribute('aria-label', n ? `Salvate, ${n}` : 'Salvate');
+    badge.hidden = !n; badge.textContent = n > 99 ? '99+' : n; badge.parentElement.setAttribute('aria-label', n ? `${_t('tasto.salvate-2', { a: n })}` : _t('tasto.salvate'));
   }
+  Lingua.cambia(() => { conta(); linea(); });
   function linea() {
-    const giu = !navigator.onLine; nav.toggleAttribute('data-senza-rete', giu); rete.hidden = !giu;
+    const giu = !navigator.onLine; rete.textContent = _t('tasto.senza-rete-le-feste-gia'); nav.toggleAttribute('data-senza-rete', giu); rete.hidden = !giu;
     VOCI.forEach((v, i) => { if (v.fuori) giu ? voci[i].setAttribute('aria-disabled', 'true') : voci[i].removeAttribute('aria-disabled'); });
     scrivi();
   }
@@ -52,9 +53,9 @@ const Tasto = (() => {
 
   function pagina(vista, sezione = vista) {
     // Un frammento che non corrisponde a nulla apre Scopri: si dice, e l'indirizzo torna vero.
-    if (app && vista === 'scopri' && !['', '#', '#scopri'].includes(location.hash)) { location.replace('#scopri'); toast('Pagina non disponibile. Ti abbiamo portato in Scopri.'); }
+    if (app && vista === 'scopri' && !['', '#', '#scopri'].includes(location.hash)) { location.replace('#scopri'); toast(_t('tasto.pagina-non-disponibile-ti-abbiamo')); }
     VOCI.forEach((v, i) => { if (v.id === sezione) voci[i].setAttribute('aria-current', vista === sezione ? 'page' : 'true'); else voci[i].removeAttribute('aria-current'); });
-    nome = VOCI.find(v => v.id === sezione)?.nome || (location.pathname === '/privacy' ? 'Privacy' : 'Sezioni');
+    nome = VOCI.find(v => v.id === sezione)?.nome || (location.pathname === '/privacy' ? _t('tasto.privacy') : '');
     attesa(false); conta(); scrivi(); requestAnimationFrame(posto);
   }
   // Nelle schede c'è già una barra con l'azione principale: il tasto le sta sopra, senza coprirla.

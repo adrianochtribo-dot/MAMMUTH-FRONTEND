@@ -1,3 +1,5 @@
+/* Sul server e nei collaudi senza pagina i testi sono in italiano. */
+if (typeof module !== 'undefined' && typeof Lingua === 'undefined') { const L = require('./lingua.js'); L.testi('it', require('../../lingue/it.json')); globalThis.Lingua = L; globalThis._t = L.t; globalThis._tl = L.tl; }
 /* Regole pure di Mammuth: lettura del testo, luogo, abbinamento, orari, moderazione. Nessun accesso a rete o schermo. */
 const Motore = (() => {
   const plain = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[’`]/g, "'");
@@ -76,10 +78,10 @@ const Motore = (() => {
     for (const p of list) {
       const names = [p.name, ...(p.alt || [])], by = names.find(hit), ham = (p.parts || []).find(hit); if (!by && !ham) continue;
       const why = []; let score = 0;
-      if (by) { score += 5; why.push(`La locandina scrive «${by}»`); }
-      if (ham) { score += by ? 2 : 3; why.push(`Nomina la località «${ham}»`); }
-      if (p.prov && new RegExp(`\\(\\s*${p.prov.toLowerCase()}\\s*[),]`).test(flat)) { score += 4; why.push(`Riporta la provincia (${p.prov})`); }
-      if (p.county && hit(p.county)) { score += 4; why.push(`Riporta il distretto ${p.county}`); }
+      if (by) { score += 5; why.push(`${_t('motore.la-locandina-scrive', { a: by })}`); }
+      if (ham) { score += by ? 2 : 3; why.push(`${_t('motore.nomina-la-localita', { a: ham })}`); }
+      if (p.prov && new RegExp(`\\(\\s*${p.prov.toLowerCase()}\\s*[),]`).test(flat)) { score += 4; why.push(`${_t('motore.riporta-la-provincia', { a: p.prov })}`); }
+      if (p.county && hit(p.county)) { score += 4; why.push(`${_t('motore.riporta-il-distretto', { a: p.county })}`); }
       out.push({ ...p, part: ham || null, score, why, seen: near && near === p.name });
     }
     out.sort((a, b) => b.score - a.score || (b.seen - a.seen));
@@ -99,16 +101,16 @@ const Motore = (() => {
       const mine = [...new Set(s.names.flatMap(words))], got = words(q.title), body = words(q.text || ''), hits = [...new Set(mine.filter(w => got.some(g => same(w, g))))], inText = mine.filter(w => !hits.includes(w) && body.some(g => same(w, g)));
       const generic = /mercatin|targ(ul)? de craciun|christkindl/.test(plain(q.title)) && s.kind === 'mercatino';
       let score = hits.length * 4 + Math.min(2, inText.length) + (generic ? 4 : 0); if (score < 2) continue;
-      const why = []; if (hits.length) why.push(`Il titolo coincide su «${hits.slice(0, 3).join('», «')}»`); else if (generic) why.push('È un mercatino nella stessa città'); else why.push(`Il testo nomina «${inText.slice(0, 3).join('», «')}»`);
-      if (q.terr) { score += 3; why.push('Stesso luogo'); }
-      if (q.host && s.host && words(q.host).some(w => words(s.host).some(h => same(w, h)))) { score += 2; why.push('Stesso organizzatore'); }
-      let eds = s.editions.filter(e => !q.year || e.year === q.year || (e.start && e.start.slice(0, 4) <= q.year && e.end.slice(0, 4) >= q.year)); if (q.part) { const p = eds.filter(e => e.part && plain(e.part) === plain(q.part)); if (p.length) { eds = p; why.push(`Stessa località: ${q.part}`); score += 2; } else eds = eds.filter(e => !e.sub); } else if (eds.some(e => !e.sub)) eds = eds.filter(e => !e.sub);
-      if (!q.year) res.push({ kind: 'anno', series: s.key, score, why: [...why, 'Manca l’anno: non si può scegliere l’edizione'] });
-      else if (!eds.length) res.push({ kind: 'nuova-edizione', series: s.key, year: q.year, score, why: [...why, `Nessuna edizione ${q.year} in archivio`] });
+      const why = []; if (hits.length) why.push(`${_t('motore.il-titolo-coincide-su', { a: hits.slice(0, 3).join('», «') })}`); else if (generic) why.push(_t('motore.e-un-mercatino-nella-stessa')); else why.push(`${_t('motore.il-testo-nomina', { a: inText.slice(0, 3).join('», «') })}`);
+      if (q.terr) { score += 3; why.push(_t('motore.stesso-luogo')); }
+      if (q.host && s.host && words(q.host).some(w => words(s.host).some(h => same(w, h)))) { score += 2; why.push(_t('motore.stesso-organizzatore')); }
+      let eds = s.editions.filter(e => !q.year || e.year === q.year || (e.start && e.start.slice(0, 4) <= q.year && e.end.slice(0, 4) >= q.year)); if (q.part) { const p = eds.filter(e => e.part && plain(e.part) === plain(q.part)); if (p.length) { eds = p; why.push(`${_t('motore.stessa-localita', { a: q.part })}`); score += 2; } else eds = eds.filter(e => !e.sub); } else if (eds.some(e => !e.sub)) eds = eds.filter(e => !e.sub);
+      if (!q.year) res.push({ kind: 'anno', series: s.key, score, why: [...why, _t('motore.manca-l-anno-non-si')] });
+      else if (!eds.length) res.push({ kind: 'nuova-edizione', series: s.key, year: q.year, score, why: [...why, `${_t('motore.nessuna-edizione-in-archivio', { a: q.year })}`] });
       else for (const e of eds) {
-        if (!e.start) res.push({ kind: 'collega', series: s.key, ed: e.id, score: score + 1, why: [...why, `L’edizione ${e.year} aspetta ancora la data`] });
-        else if (q.start && e.start <= q.start && e.end >= q.start) res.push({ kind: 'collega', series: s.key, ed: e.id, score: score + 3, why: [...why, 'Date compatibili'] });
-        else res.push({ kind: 'collega', series: s.key, ed: e.id, score, conflict: true, why: [...why, `Date diverse: in archivio ${e.start}`] });
+        if (!e.start) res.push({ kind: 'collega', series: s.key, ed: e.id, score: score + 1, why: [...why, `${_t('motore.l-edizione-aspetta-ancora-la', { a: e.year })}`] });
+        else if (q.start && e.start <= q.start && e.end >= q.start) res.push({ kind: 'collega', series: s.key, ed: e.id, score: score + 3, why: [...why, _t('motore.date-compatibili')] });
+        else res.push({ kind: 'collega', series: s.key, ed: e.id, score, conflict: true, why: [...why, `${_t('motore.date-diverse-in-archivio', { a: e.start })}`] });
       }
     }
     res.sort((a, b) => b.score - a.score);
@@ -128,7 +130,7 @@ const Motore = (() => {
   }
   // Una fascia che finisce prima di cominciare scavalca la mezzanotte e appartiene al giorno di apertura.
   const late = t => { const m = String(t || '').match(/^(\d{2}:\d{2})\s*[-–]\s*(\d{2}:\d{2})$/); return m && m[2] <= m[1] ? m : null; };
-  const clock = t => late(t) ? `${t} del giorno dopo` : t;
+  const clock = x => late(x) ? _t('motore.del-giorno-dopo', { a: Lingua.ora(x) }) : Lingua.ora(x);
   // L’ora in cui finisce la notte cominciata il giorno prima, se la festa è ancora in corso.
   function overnight(e, d, now) {
     if (!e.start || e.state === 'annullata') return ''; const eve = prevDay(d); if (eve < e.start || eve > e.end) return '';
@@ -138,7 +140,7 @@ const Motore = (() => {
   /* ---- filtro pubblico delle festività civili: una stima non passa mai ---- */
   const publicCivil = v => !!(v && /^\d{4}-\d{2}-\d{2}$/.test(v.d || '') && v.n && v.cc && /^https:\/\/\S+$/.test(v.src || '') && v.who && v.checked && !(v.c || []).includes('workday'));
   const prevDay = s => { const d = new Date(s + 'T12:00'); d.setDate(d.getDate() - 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
-  const missing = e => { const h = !!(e.hours || e.time || e.timeNote || (e.sessions || []).some(z => z.time)), p = !!((e.program && e.program.length) || (e.sessions && e.sessions.length)); return h && p ? '' : h ? 'Programma in aggiornamento' : p ? 'Orari in aggiornamento' : 'Orari e programma in aggiornamento'; };
+  const missing = e => { const h = !!(e.hours || e.time || e.timeNote || (e.sessions || []).some(z => z.time)), p = !!((e.program && e.program.length) || (e.sessions && e.sessions.length)); return h && p ? '' : h ? _t('motore.programma-in-aggiornamento') : p ? _t('motore.orari-in-aggiornamento') : _t('motore.orari-e-programma-in-aggiornamento'); };
 
   /* ---- moderazione preventiva: giudica la condotta scritta, non la fede o l'opinione ---- */
   const R = {
@@ -152,18 +154,18 @@ const Motore = (() => {
   };
   const CTX = /[«"“][^»"”]{3,}[»"”]|\b(scritta|striscione|citat\w*|ha detto|diceva|denunci\w*|condann\w*|contro (chi|l'odio)|segnal\w*|a spus|citez|condamn\w*|the sign|quoted?)\b/;
   const lang = t => { const p = ' ' + plain(t) + ' ', n = l => l.reduce((a, w) => a + (p.split(` ${w} `).length - 1), 0), s = { it: n(['di', 'che', 'il', 'la', 'e', 'per', 'non', 'della', 'sono', 'vi']), ro: n(['si', 'de', 'la', 'sunt', 'nu', 'cu', 'pentru', 'este', 'din', 'toti', 'o', 'sa']) + (/[șțăşţ]/i.test(t) ? 3 : 0), en: n(['the', 'and', 'is', 'of', 'to', 'are', 'you', 'will']) }; const b = Object.entries(s).sort((a, c) => c[1] - a[1])[0]; return b[1] ? b[0] : 'altro'; };
-  const TESTO = { minaccia: 'contiene una minaccia', incitamento: 'incita alla violenza', reclutamento: 'invita ad arruolarsi in un gruppo violento', molestia: 'organizza molestie contro una persona', privati: 'contiene dati personali', insulto: 'contiene un insulto', stereotipo: 'attribuisce una colpa a un intero gruppo', ripetuto: 'più testi trattenuti in poco tempo' };
+  const TESTO = { minaccia: _tl('motore.contiene-una-minaccia'), incitamento: _tl('motore.incita-alla-violenza'), reclutamento: _tl('motore.invita-ad-arruolarsi-in-un'), molestia: _tl('motore.organizza-molestie-contro-una-persona'), privati: _tl('motore.contiene-dati-personali'), insulto: _tl('motore.contiene-un-insulto'), stereotipo: _tl('motore.attribuisce-una-colpa-a-un'), ripetuto: _tl('motore.piu-testi-trattenuti-in-poco') };
   // publicPoster: su una locandina il recapito dell'organizzatore è legittimo; altrove un numero privato si corregge.
   function moderate(text, { poster = false, recent = 0 } = {}) {
     const p = plain(text), found = Object.entries(R).filter(([, r]) => r.re.some(x => x.test(p))).map(([k]) => k), language = lang(text);
     if (!poster && /(?:\+?\d[\s.-]?){9,13}/.test(p.replace(/\d{4}-\d{2}-\d{2}/g, '')) && !found.includes('privati')) found.push('telefono');
     const out = (outcome, reason, msg) => ({ outcome, reason, language, message: msg });
     if (!found.length) return out('passa', '', '');
-    const why = k => TESTO[k] || 'contiene un numero di telefono', hard = found.find(k => R[k]?.act === 'blocca'), quoted = CTX.test(p) || CTX.test(text.toLowerCase());
-    if (hard && !(quoted && ['minaccia', 'incitamento'].includes(hard))) return out('bloccato', hard, `Il testo ${why(hard)}. Non è visibile a nessuno e va in revisione prioritaria.`);
-    if (hard || quoted) return out('in revisione umana', hard || found[0], `Il testo ${why(hard || found[0])}, ma sembra una citazione o una critica. Lo valuta una persona, prima che si veda.`);
-    if (recent >= 3) return out('bloccato', 'ripetuto', 'Tre testi trattenuti nelle ultime 24 ore: l’invio riapre domani. Puoi chiedere un riesame.');
-    return out('da correggere', found[0], `Il testo ${why(found[0])}. Correggilo e invialo di nuovo, oppure chiedi un riesame.`);
+    const why = k => TESTO[k] || _t('motore.contiene-un-numero-di-telefono'), hard = found.find(k => R[k]?.act === 'blocca'), quoted = CTX.test(p) || CTX.test(text.toLowerCase());
+    if (hard && !(quoted && ['minaccia', 'incitamento'].includes(hard))) return out('bloccato', hard, `${_t('motore.il-testo-non-e-visibile', { a: why(hard) })}`);
+    if (hard || quoted) return out('in revisione umana', hard || found[0], `${_t('motore.il-testo-ma-sembra-una', { a: why(hard || found[0]) })}`);
+    if (recent >= 3) return out('bloccato', 'ripetuto', _t('motore.tre-testi-trattenuti-nelle-ultime'));
+    return out('da correggere', found[0], `${_t('motore.il-testo-correggilo-e-invialo', { a: why(found[0]) })}`);
   }
   const domain = u => { try { const x = new URL(u); return x.protocol === 'https:' || x.protocol === 'http:' ? x.hostname.replace(/^www\./, '') : ''; } catch { return ''; } };
   return { clock, overnight, publicCivil, plain, dates, yearsFor, check, times, read, places, match, hoursOn, missing, moderate, isoOf, weekday, nextDay, domain, words };

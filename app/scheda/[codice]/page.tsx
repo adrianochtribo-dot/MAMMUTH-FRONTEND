@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import Cornice from '@/components/Cornice'
+import { T } from '@/lib/testi'
 import Mammuth from '@/components/Mammuth'
 import { schede } from '@/lib/schede'
 
@@ -28,14 +29,14 @@ export default function PaginaScheda({ params }: Props) {
   return (
     <Cornice>
       {s.eventi.length > 0 && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(s.eventi).replace(/</g, '\\u003c') }} />}
-      <main id="view">
+      <main id="view" data-originale>
         <div className="wrap pad">
           <h1>{s.titolo}</h1>
           <p className="lead">{s.quando}</p>
           <p>{s.dove}</p>
-          <section><h2>Perché vale la visita</h2><p className="why">{s.perche}</p></section>
-          {s.date.length > 0 && <section><h2>Tutte le date</h2><ul>{s.date.map(d => <li key={d.codice} id={d.codice}><b>{d.quando}</b>, {d.titolo}. {d.dove}</li>)}</ul></section>}
-          <section><h2>Fonti</h2><ul className="src">{s.fonti.map(f => <li key={f.url}><a href={f.url}>{f.name}</a></li>)}</ul></section>
+          <section><h2 {...T('pagine.perche')} /><p className="why">{s.perche}</p></section>
+          {s.date.length > 0 && <section><h2 {...T('pagine.date')} /><ul>{s.date.map(d => <li key={d.codice} id={d.codice}><b>{d.quando}</b>, {d.titolo}. {d.dove}</li>)}</ul></section>}
+          <section><h2 {...T('pagine.fonti')} /><ul className="src">{s.fonti.map(f => <li key={f.url}><a href={f.url}>{f.name}</a></li>)}</ul></section>
         </div>
       </main>
       <Mammuth scheda={s.codice} />

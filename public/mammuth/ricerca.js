@@ -99,7 +99,7 @@ isola|isole|island|islands|isla|islas|iles|insel|insula`.trim().split('\n').map(
   };
   const termini = GRUPPI.flat().filter(t => !t.includes(' ') && t.length > 3);
 
-  const LINGUE = ['it', 'en', 'es', 'fr', 'de', 'pt', 'ro'], NOMI = new Map();
+  const LINGUE = ['it', 'en', 'es', 'fr', 'de', 'pt', 'ro', 'ko', 'ja', 'zh', 'ar'], NOMI = new Map();
   const nazione = cc => { if (!NOMI.has(cc)) NOMI.set(cc, LINGUE.map(l => { try { return new Intl.DisplayNames([l], { type: 'region', fallback: 'none' }).of(cc.toUpperCase()) || ''; } catch { return ''; } }).filter(Boolean)); return NOMI.get(cc); };
   return { piega, parole, criterio, simile, termini, nazione };
 })();

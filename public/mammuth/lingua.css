@@ -1,0 +1,49 @@
+/* Scelta della lingua nel piede e correzioni per le lingue che si leggono da destra. */
+.lingue{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:10px}
+.lingue button{min-height:44px;padding:0;border:0;background:none;color:inherit;font:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.lingue button[aria-checked=true]{font-weight:700;text-decoration:none}
+
+/* Il testo della scheda arriva dal server in italiano, per chi condivide e per i motori di ricerca: in un'altra lingua resta nascosto finché l'app non lo riscrive. */
+html[data-lingua]:not([data-lingua="it"]) body:not([data-view]) [data-originale] { visibility: hidden; }
+
+/* Da destra a sinistra. Vale solo con dir=rtl: le altre lingue non cambiano di un punto. */
+[dir=rtl] :is(#aspetti button,.opts button,.cover,.vicino,.cb .cb-nav button,.cb-pannello,.lettore .dato>button){text-align:right}
+[dir=rtl] :is(#sugg span,.areas span,.riga em){text-align:left}
+[dir=rtl] .aspetto{margin:0 0 0 -10px}
+[dir=rtl] #aspetti{right:auto;left:0}
+[dir=rtl] #aspetti button{padding:8px 38px 8px 12px}
+[dir=rtl] #aspetti [aria-checked=true]::before{left:auto;right:15px}
+[dir=rtl] .tag{left:auto;right:8px}
+[dir=rtl] .hero .tag{right:auto;left:12px}
+[dir=rtl] .heart{right:auto;left:6px}
+[dir=rtl] .grid .heart{left:auto;right:78px}
+[dir=rtl] .grid .card.plain .heart{right:auto;left:6px}
+[dir=rtl] .rail{scroll-padding:0 16px 0 0}
+[dir=rtl] :is(.names a){margin:0 0 0 14px}
+[dir=rtl] .names small{margin:0 4px 0 0}
+[dir=rtl] .chips select{padding-right:14px;padding-left:32px}
+[dir=rtl] .filtri select{padding-right:14px;padding-left:34px;background-position:left 14px center}
+[dir=rtl] .filtri b{margin:0 6px 0 0}
+[dir=rtl] del{margin:0 0 0 8px}
+[dir=rtl] ul{padding-left:0}
+[dir=rtl] ul:not([class]){padding-right:20px}
+[dir=rtl] .log li{border-left:0;border-right:2px solid var(--line);padding:0 14px 14px 0}
+[dir=rtl] .mini b{margin:0 0 0 6px}
+[dir=rtl] .dates li>a[aria-current]{border-left:0;border-right:4px solid var(--act);padding-left:0;padding-right:12px}
+[dir=rtl] .campo>svg{left:auto;right:14px}
+[dir=rtl] .campo button{right:auto;left:4px}
+[dir=rtl] .campo input{padding-inline:46px}
+[dir=rtl] .riga>svg:last-child{scale:-1 1}
+[dir=rtl] #cb-comandi{margin:0 auto 0 0}
+[dir=rtl] .cb-nav .on::after{right:auto;left:10px}
+[dir=rtl] .cb-nav .on::before{left:14px;right:10px}
+[dir=rtl] .cb-parti li{padding:0 14px 0 0;border-left:0;border-right:1.5px solid var(--cb-gold)}
+[dir=rtl] .cb-testo>div{border-left:0;border-right:2px solid var(--cb-gold);padding-left:0;padding-right:20px}
+[dir=rtl] .cb-zanna b{right:auto;left:-4px}
+[dir=rtl] .lettore .attr{right:auto;left:8px}
+[dir=rtl] .lettore summary::after{margin:0 auto 0 0}
+[dir=rtl] .lettore .elenco li>.fa{padding-left:0;padding-right:62px}
+[dir=rtl] .tasto-badge{margin:0 auto 0 0}
+[dir=rtl] .tasto[data-senza-rete] .tasto-ora>span::after{margin:0 8px 0 0}
+/* Telefoni, indirizzi e orari restano nell'ordine in cui si scrivono. */
+[dir=rtl] :is(a[href^="tel:"],a[href^="mailto:"],input[type=tel],input[type=email],input[type=url]){direction:ltr;unicode-bidi:isolate;text-align:right}
