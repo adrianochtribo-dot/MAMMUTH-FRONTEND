@@ -162,7 +162,8 @@ function mapView({ w, h, paths, labels = [], pins, r, wide }) {
 }
 const AREE = { Europa: _tl('app.europa'), Americhe: _tl('app.americhe'), Asia: _tl('app.asia'), Africa: _tl('app.africa'), Oceania: _tl('app.oceania'), Antartide: _tl('app.antartide') };
 const covered = () => S.countries.filter(c => destsOf(c.cc).length);
-const worldMap = () => mapView({ w: S.world.w, h: S.world.h, wide: true, r: innerWidth < 700 ? 30 : 17, paths: S.world.shapes.map(s => ({ d: s.d, on: destsOf(s.cc).length })), pins: covered().map(c => ({ xy: c.xy, href: `#paese-${c.cc}`, n: destsOf(c.cc).flatMap(t => t.traditions).length, label: c.name })) });
+// I segnaposto si raggruppano nell'ordine del catalogo, non in quello alfabetico della lingua: la mappa è la stessa per tutti.
+const worldMap = () => mapView({ w: S.world.w, h: S.world.h, wide: true, r: innerWidth < 700 ? 30 : 17, paths: S.world.shapes.map(s => ({ d: s.d, on: destsOf(s.cc).length })), pins: covered().sort((a, b) => a.posto - b.posto).map(c => ({ xy: c.xy, href: `#paese-${c.cc}`, n: destsOf(c.cc).flatMap(t => t.traditions).length, label: c.name })) });
 // La mappa di dettaglio si scarica solo quando serve: l'elenco generale resta leggero.
 const MAPS = {};
 const mapWait = t => {
@@ -627,7 +628,7 @@ const WAIT = $('view').innerHTML;
 let GREZZI = null;
 function inLingua() {
   const { idx, photos, civ, terre, list } = GREZZI, C = Lingua.contenuti;
-  Object.assign(S, { countries: idx.countries.map(c => ({ ...c, name: Lingua.paese(c.cc, c.name) })).sort((a, b) => a.name.localeCompare(b.name, Lingua.tag)), themes: C(idx.themes), photos: C(photos), civil: C(civ.voci), terre: C(terre), terr: Object.fromEntries(C(list).map(t => [t.id, t])) });
+  Object.assign(S, { countries: idx.countries.map((c, posto) => ({ ...c, posto, name: Lingua.paese(c.cc, c.name) })).sort((a, b) => a.name.localeCompare(b.name, Lingua.tag)), themes: C(idx.themes), photos: C(photos), civil: C(civ.voci), terre: C(terre), terr: Object.fromEntries(C(list).map(t => [t.id, t])) });
   HAY.clear(); VOCI.clear();
 }
 Lingua.cambia(() => { if (!GREZZI) return; inLingua(); const y = scrollY; draw(); scrollTo(0, y); });
