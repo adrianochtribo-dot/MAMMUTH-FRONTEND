@@ -33,6 +33,7 @@ export default function Privacy() {
               <li {...T('pagine.privacy-14')} />
               <li {...T('pagine.privacy-15')} />
               {process.env.VERCEL_ENV !== 'production' && <li {...T('pagine.privacy-16')} />}
+              {process.env.VERCEL_ENV !== 'production' && <li {...T('pagine.privacy-26')} />}
               <li {...T('pagine.privacy-24')} />
               <li {...T('pagine.privacy-25')} />
               <li {...T('pagine.privacy-17')} />

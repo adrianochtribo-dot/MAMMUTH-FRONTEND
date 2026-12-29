@@ -14,3 +14,7 @@ self.addEventListener('fetch', e => {
   const rete = fetch(q).then(r => metti(k, r)); e.waitUntil(rete.catch(() => {}));
   e.respondWith(caches.match(k).then(c => c ? Promise.race([rete.catch(() => c), new Promise(ok => setTimeout(() => ok(c), ATTESA))]) : rete.catch(async err => { if (q.mode !== 'navigate') throw err; const casa = await caches.match(location.origin + '/'); if (!casa) throw err; return casa; })));
 });
+
+// Avvisi dell'organizzatore: si mostrano sempre, come chiede Safari, e aprono la pagina della festa.
+self.addEventListener('push', e => { let d = {}; try { d = e.data.json(); } catch { /* messaggio illeggibile */ } e.waitUntil(self.registration.showNotification(d.titolo || 'Mammuth', { body: d.testo || '', icon: '/icone/icona-192.png', data: d.ed, tag: d.ed && `${d.ed}-${Date.now()}` })); });
+self.addEventListener('notificationclick', e => { e.notification.close(); const u = new URL(e.notification.data ? `/#e-${e.notification.data}` : '/', location.origin).href; e.waitUntil(clients.matchAll({ type: 'window' }).then(l => l[0] ? l[0].navigate(u).then(c => c?.focus()) : clients.openWindow(u))); });

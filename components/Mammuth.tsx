@@ -5,7 +5,7 @@ import { WHATSAPP } from '@/lib/contatti'
 import { T } from '@/lib/testi'
 
 // L'ordine conta: sito.js corregge ciò che gli altri definiscono e deve arrivare prima dell'avvio.
-const FILE = ['motore', 'ricerca', 'app', 'raccolte', 'community', 'luoghi', 'atlante', 'belfort', 'strumenti', 'regia', 'porte', 'sito']
+const FILE = ['motore', 'ricerca', 'app', 'raccolte', 'community', 'luoghi', 'atlante', 'belfort', 'strumenti', 'regia', 'porte', ...(process.env.VIVO ? ['vivo'] : []), 'sito']
 let avviata = false
 
 const carica = (nome: string) =>
@@ -29,7 +29,7 @@ export default function Mammuth({ scheda }: { scheda?: string }) {
     document.addEventListener('touchstart', () => {}, { passive: true })
     // Dentro l'app i passaggi usano il frammento: l'indirizzo della scheda diventa /#e-… senza ricaricare.
     if (scheda) history.replaceState(null, '', `/${location.hash || `#${scheda}`}`)
-    ;(window as unknown as { Sito: { numero: string } }).Sito = { numero: WHATSAPP }
+    ;(window as unknown as { Sito: { numero: string; vivo: boolean } }).Sito = { numero: WHATSAPP, vivo: !!process.env.VIVO }
     Promise.all(FILE.map(carica)).catch(() => setGuasto(true))
   }, [scheda])
 
