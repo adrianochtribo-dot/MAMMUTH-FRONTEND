@@ -39,12 +39,15 @@ export default function Privacy() {
               <li {...T('pagine.privacy-17')} />
               <li {...T('pagine.privacy-18')} />
               <li {...T('pagine.privacy-19')} />
+              <li {...T('pagine.privacy-29')} />
               <li {...T('pagine.privacy-20')} />
             </ul>
           </section>
           <section>
             <h2 {...T('pagine.privacy-21')} />
             <p style={{ marginTop: 8 }} {...T('pagine.privacy-22')} />
+            <p style={{ marginTop: 8 }} {...T('pagine.privacy-27')} />
+            <p style={{ marginTop: 8 }} {...T('pagine.privacy-28')} />
           </section>
           <p className="note" {...T('pagine.privacy-23')} />
         </div>

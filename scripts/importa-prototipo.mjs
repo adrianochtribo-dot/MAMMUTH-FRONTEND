@@ -5,6 +5,7 @@ import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } f
 import { join } from 'node:path'
 import { pubblica as pubblicaFoto } from '../diritti/pubblica.mjs'
 import { apri } from '../diritti/registro.mjs'
+import { senzaCellulare } from './recapiti.mjs'
 
 const src = process.argv[2]
 if (!src) throw Error('Indica la cartella del prototipo')
@@ -103,7 +104,7 @@ const GIORNO = /20(2[7-9]|3\d)-\d\d-\d\d|\d°? (gennaio|febbraio|marzo|aprile|ma
 const senzaDate = v => typeof v === 'string' ? v.split(/(?<=[.!?]) /).filter(x => !GIORNO.test(x)).join(' ') : Array.isArray(v) ? v.map(senzaDate) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, k === 'url' ? x : senzaDate(x)])) : v
 const attesa = e => e.status === 'attesa' || e.status === 'annunciata' && e.end >= oggi
 const pubblica = ({ lotto, da, ...e }) => attesa(e) ? { ...senzaDate({ ...e, toCheck: undefined, evidence: undefined, conflicts: undefined }), start: '', end: '', time: '', hours: null, sessions: null, status: 'attesa', sources: e.sources.map(({ says, ...f }) => f) } : e
-const tutte = json('data/tutte.json').map(({ photos, ...t }) => ({ ...t, traditions: t.traditions.map(({ lotto, ...x }) => x), editions: t.editions.filter(e => !e.withdrawn).map(pubblica) }))
+const tutte = json('data/tutte.json').map(({ photos, ...t }) => ({ ...t, traditions: t.traditions.map(({ lotto, ...x }) => senzaCellulare(x)), editions: t.editions.filter(e => !e.withdrawn).map(pubblica) }))
 
 for (const e of tutte.flatMap(t => t.editions)) if (e.status === 'attesa' && JSON.stringify(senzaDate(e)) !== JSON.stringify(e)) throw Error(`data/tutte.json: ${e.id} contiene una data non ufficiale`)
 

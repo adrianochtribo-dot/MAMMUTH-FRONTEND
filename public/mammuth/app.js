@@ -26,12 +26,16 @@ const stamp = t => new Date(t).toLocaleString(Lingua.tag, { day: 'numeric', mont
 
 const STATI = {
   confermata: [_tl('app.data-confermata'), _tl('app.pubblicata-da-chi-organizza-o'), `<circle cx="8" cy="8" r="7" fill="currentColor"/><path d="m4.5 8 2.5 2.6L11.6 6" stroke="var(--bg)" stroke-width="2" fill="none"/>`],
+  organizzatore: [_tl('app.data-da-organizza'), _tl('app.letta-da-organizza'), `<circle cx="8" cy="8" r="7" fill="currentColor"/><path d="m4.5 8 2.5 2.6L11.6 6" stroke="var(--bg)" stroke-width="2" fill="none"/>`],
   annunciata: [_tl('app.data-annunciata'), _tl('app.riportata-da-stampa-o-portali'), `<circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 2a6 6 0 0 1 0 12z" fill="currentColor"/>`],
   attesa: [_tl('app.in-attesa-del-programma'), _tl('app.nessuna-fonte-locale-ha-ancora'), `<circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3 2.6"/>`],
   spostata: [_tl('app.spostata'), _tl('app.modifica-verificata-dalla-redazione'), `<path d="M2 8h11M9 3.5 13.5 8 9 12.5" stroke="currentColor" stroke-width="2.4" fill="none"/>`],
   annullata: [_tl('app.annullata'), _tl('app.annullamento-verificato-dalla-redazione'), `<path d="m3 3 10 10M13 3 3 13" stroke="currentColor" stroke-width="2.8"/>`],
   conclusa: [_tl('app.conclusa'), _tl('app.edizione-passata'), `<rect x="2.5" y="2.5" width="11" height="11" fill="currentColor"/>`]
 };
+// Una data confermata dice da chi arriva: da chi organizza oppure da un ente. Il tipo di fonte può essere già tradotto.
+const ORGANIZZA = ['organizzatore', 'annuncio di chi organizza'];
+const voceDi = e => e.state === 'confermata' && (e.sources || []).some(s => ORGANIZZA.some(o => s.type === o || s.type === Lingua.nome(o))) ? 'organizzatore' : e.state;
 const badge = s => `<span class="st"><svg viewBox="0 0 16 16" aria-hidden="true">${STATI[s][2]}</svg>${STATI[s][0]}</span>`;
 
 /* ---- dati: base della destinazione + modifica confermata ---- */
@@ -112,7 +116,7 @@ const sameEvent = (a, b) => a.terr.id === b.terr.id && a.trad === b.trad;
 const groups = l => l.reduce((o, e) => { const g = o.find(x => sameEvent(x[0], e)); g ? g.push(e) : o.push([e]); return o; }, []);
 const once = l => groups(l).map(g => g[0]);
 const others = e => all(e.terr).filter(y => y.trad === e.trad && y.id !== e.id && y.start).length;
-const card = e => { const pic = picture(e.terr, e.trad), n = e.pick ? 0 : others(e), one = e.pick || e.sub; return `<div class="card${pic ? '' : ' plain'}"><a href="#${page(e)}">${pic}<div class="body"><p class="over">${e.pick ? esc(e.whole.title) : KIND[trad(e).kind] + ' · ' + esc(city(e))}</p><h3>${esc(e.pick ? e.title : trad(e).name)}</h3><p>${esc(e.start ? short(e) + (e.start.slice(0, 4) !== today().slice(0, 4) && !/\d{4}/.test(short(e)) ? ' ' + e.start.slice(0, 4) : '') : trad(e).usual)}${e.time ? ' · ' + esc(e.time) : ''}${one && !e.pick && e.stop ? ' · ' + esc(e.stop) : ''}</p>${badge(e.state)}${nowLine(e)}${n ? `<p class="n">${_t('n.other-2', { n: n })}</p>` : ''}${e.state === 'conclusa' || !e.start || e.price.mode === 'nd' ? '' : `<p class="price">${esc(priceShort(e))}</p>`}</div></a>${heart(e.id)}</div>`; };
+const card = e => { const pic = picture(e.terr, e.trad), n = e.pick ? 0 : others(e), one = e.pick || e.sub; return `<div class="card${pic ? '' : ' plain'}"><a href="#${page(e)}">${pic}<div class="body"><p class="over">${e.pick ? esc(e.whole.title) : KIND[trad(e).kind] + ' · ' + esc(city(e))}</p><h3>${esc(e.pick ? e.title : trad(e).name)}</h3><p>${esc(e.start ? short(e) + (e.start.slice(0, 4) !== today().slice(0, 4) && !/\d{4}/.test(short(e)) ? ' ' + e.start.slice(0, 4) : '') : trad(e).usual)}${e.time ? ' · ' + esc(e.time) : ''}${one && !e.pick && e.stop ? ' · ' + esc(e.stop) : ''}</p>${badge(voceDi(e))}${nowLine(e)}${n ? `<p class="n">${_t('n.other-2', { n: n })}</p>` : ''}${e.state === 'conclusa' || !e.start || e.price.mode === 'nd' ? '' : `<p class="price">${esc(priceShort(e))}</p>`}</div></a>${heart(e.id)}</div>`; };
 const priceShort = e => e.price.mode === 'libero' ? _t('app.gratis') : e.price.mode === 'biglietto' ? _t('app.con-biglietto') : _t('app.prezzo-non-pubblicato');
 const row = card;
 const rail = (l, f) => `<div class="rail">${l.map(f).join('')}</div>`;
@@ -247,7 +251,7 @@ const source = s => /^https:\/\/\S+$/.test(s) ? `<a target="_blank" rel="noopene
 const mapsLink = q => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
 const osmLink = p => `https://www.openstreetmap.org/?mlat=${p.ll[0]}&mlon=${p.ll[1]}#map=15/${p.ll[0]}/${p.ll[1]}`;
 const eventMaps = e => mapsLink(e.spot.split(/,| e /)[0] + ' ' + city(e));
-const invite = e => !e.start ? `${_t('app.periodo-abituale-stato-la-data', { a: e.title, b: city(e), c: trad(e).usual, d: senzaData(e), e: link(e) })}` : `${_t('app.stato-per-partecipare-qui-trovi', { a: e.title, b: span(e), c: timeText(e), d: e.timeNote ? ` (${e.timeNote})` : '', e: where(e), f: city(e), g: STATI[e.state][0], h: e.price.text, i: link(e) })}`;
+const invite = e => !e.start ? `${_t('app.periodo-abituale-stato-la-data', { a: e.title, b: city(e), c: trad(e).usual, d: senzaData(e), e: link(e) })}` : `${_t('app.stato-per-partecipare-qui-trovi', { a: e.title, b: span(e), c: timeText(e), d: e.timeNote ? ` (${e.timeNote})` : '', e: where(e), f: city(e), g: STATI[voceDi(e)][0], h: e.price.text, i: link(e) })}`;
 const waLink = text => `https://wa.me/?text=${encodeURIComponent(text)}`;
 const calendarLink = e => `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(e.title + (e.state === 'attesa' ? ` ${_t('app.data-attesa')}` : ''))}&dates=${e.start.replace(/-/g, '')}/${addDays(e.end, 1).replace(/-/g, '')}&location=${encodeURIComponent(where(e) + ', ' + city(e))}&details=${encodeURIComponent(timeText(e) + `${_t('app.controlla-la-scheda-prima-di')} ` + link(e))}`;
 
@@ -289,7 +293,7 @@ const clash = l => (l || []).map(k => `<div class="alert"><p><strong>${_t('app.l
 function scelta(e, x, at) {
   const c = e.change, b = e.base, over = ['conclusa', 'annullata'].includes(e.state), was = (k, now, old) => c?.set && k in c.set && old !== now ? `<del>${esc(old)}</del>` : '';
   const info = [...e.info, ...(over || !e.start ? [] : [_t('app.accessibilita-parcheggio-e-passeggini-non')])];
-  return `<section id="scelta" tabindex="-1"><h2>${esc([at, e.start ? '' : e.year].filter(Boolean).join(', ') || _t('app.la-data-scelta'))}</h2><p style="margin-top:10px">${badge(e.state)}</p>
+  return `<section id="scelta" tabindex="-1"><h2>${esc([at, e.start ? '' : e.year].filter(Boolean).join(', ') || _t('app.la-data-scelta'))}</h2><p style="margin-top:10px">${badge(voceDi(e))}</p>
       ${c ? `<div class="alert" id="changed"><p><strong>${esc(c.text)}</strong></p><p>${_t('app.verificato-il-fonte', { a: stamp(c.at), b: esc(c.src) })}</p></div>` : ''}
       ${e.start ? `${nowLine(e)}<dl class="facts"><div><dt>${_t('app.quando')}</dt><dd>${b.start && was('start', e.start, b.start) ? `<del>${esc(span(b))}</del>` : ''}${esc(span(e))}</dd></div>
       <div><dt>${_t('app.orario')}</dt><dd><span id="orario">${b.start && was('time', e.time, b.time) ? `<del>${esc(b.time ? Motore.clock(b.time) : _t('app.non-pubblicato'))}</del>` : ''}${esc(timeText(e))}</span>${e.timeNote && !(c?.set && 'time' in c.set) ? `<small>${esc(e.timeNote)}</small>` : ''}</dd></div>
@@ -300,7 +304,7 @@ function scelta(e, x, at) {
       ${e.start ? `<div id="program"><h3 class="year">${_t('app.programma')}</h3>${e.sessions ? programma(e) : e.program?.length ? `<ul>${e.program.map(i => `<li>${esc(i)}</li>`).join('')}</ul>` : over ? `<p>${_t('app.programma-non-trovato')}</p>` : ''}${over ? '' : Motore.missing(e) ? `<p id="missing">${_t('app.completiamo-questa-pagina-quando-una', { a: Motore.missing(e) })}</p>` : ''}</div>` : ''}
       ${info.length ? `<h3 class="year">${_t('app.prima-di-partire')}</h3><ul>${info.map(i => `<li>${esc(i)}</li>`).join('')}</ul>` : ''}
       ${e.toCheck?.length ? `<div id="tocheck"><h3 class="year">${_t('app.ancora-da-verificare')}</h3><ul>${e.toCheck.map(i => `<li>${esc(i)}</li>`).join('')}</ul></div>` : ''}${posterBox(e)}
-      <div id="sicura"><h3 class="year">${_t('app.quanto-e-sicura-questa-data')}</h3><p>${esc(STATI[e.state][1])}.${e.start ? ' ' + esc(e.statusWhy) : ''}</p>${srcList(e.sources)}<p class="note" id="checked">${_t('app.fonti-controllate-il-edizione', { a: fmt(e.checked || e.terr.checked, { day: 'numeric', month: 'long', year: 'numeric' }), b: esc(e.id), c: e.version ? `${_t('app.versione', { a: e.version })}` : '' })}</p>${clash(e.conflicts)}</div>
+      <div id="sicura"><h3 class="year">${_t('app.quanto-e-sicura-questa-data')}</h3><p>${esc(STATI[voceDi(e)][1])}.${e.start ? ' ' + esc(e.statusWhy) : ''}</p>${srcList(e.sources)}<p class="note" id="checked">${_t('app.fonti-controllate-il-edizione', { a: fmt(e.checked || e.terr.checked, { day: 'numeric', month: 'long', year: 'numeric' }), b: esc(e.id), c: e.version ? `${_t('app.versione', { a: e.version })}` : '' })}</p>${clash(e.conflicts)}</div>
       ${e.history?.length ? `<div id="history"><h3 class="year">${_t('app.come-e-cambiata-questa-data')}</h3><ol class="log">${e.history.slice().reverse().map(h => `<li><small>${h.giorno ? `${_t('app.registrata-il', { a: fmt(h.giorno, { day: 'numeric', month: 'long', year: 'numeric' }) })}` : `${_t('app.versione-2', { a: esc(stamp(h.at)), b: h.v })}`}</small><p>${_t('app.fonte-2', { a: esc(h.text), b: source(h.src) })}</p></li>`).join('')}</ol></div>` : ''}</section>`;
 }
 /* ---- scorciatoie, tre passi, organizzatori, lista d'attesa ---- */
@@ -336,7 +340,7 @@ const V = {
       <div class="filters"><div><label for="where">${_t('app.dove')}</label><select id="where">${scopeOptions()}</select></div><div><label for="when">${_t('app.quando')}</label><select id="when">${options(QUANDO, S.when)}</select></div>
       <div><label for="faith">${_t('app.comunita')}</label><select id="faith">${options([['', _t('app.tutte')], ...Object.entries(FEDI).map(([k, l]) => { const n = dests().flatMap(t => t.traditions).filter(x => (x.facets || []).some(f => f.f === k)).length; return [k, n ? l : l + _t('app.nessuna-ancora')]; })], S.faith)}</select></div><div><label for="cal">${_t('app.calendario')}</label><select id="cal">${options([['', _t('app.tutti')], ...Object.entries(CALENDARI)], S.cal)}</select></div>
       <div id="datebox"${S.when === 'data' ? '' : ' hidden'}><label for="onday">${_t('app.giorno')}</label><input id="onday" type="date" value="${esc(S.date)}"></div></div>
-      <div class="chips"><button data-flag="free" id="f-free" aria-pressed="${S.free}">${_t('app.gratis')}</button><button data-flag="sure" id="f-sure" aria-pressed="${S.sure}">${_t('app.data-confermata')}</button><select id="order" aria-label="${_t('app.ordina-per')}">${options([['data', _t('app.per-data')], ['nome', _t('app.per-nome')]], S.order)}</select></div><div id="results" aria-live="polite">${results()}</div></div>`;
+      <div class="chips"><button data-flag="free" id="f-free" aria-pressed="${S.free}">${_t('app.gratis')}</button><button data-flag="sure" id="f-sure" aria-pressed="${S.sure}">${_t('app.data-pubblicata')}</button><select id="order" aria-label="${_t('app.ordina-per')}">${options([['data', _t('app.per-data')], ['nome', _t('app.per-nome')]], S.order)}</select></div><div id="results" aria-live="polite">${results()}</div></div>`;
   },
   mappa() {
     const areas = ['Europa', 'Americhe', 'Asia', 'Africa', 'Oceania', 'Antartide'], on = covered();
@@ -381,7 +385,7 @@ const V = {
     const text = `${_t('app.il-mio-weekend-nei-borghi', { a: l.events.map(e => `
 ${e.title} (${city(e)})
 ${span(e)}, ${timeText(e)}
-${STATI[e.state][0]}`).join('\n'), b: l.places.length ? _t('app.luoghi-elenco', { a: l.places.map(p => p.name).join('; ') }) : '', c: url })}`;
+${STATI[voceDi(e)][0]}`).join('\n'), b: l.places.length ? _t('app.luoghi-elenco', { a: l.places.map(p => p.name).join('; ') }) : '', c: url })}`;
     return `<div class="wrap pad"><h1>${_t('app.il-mio-weekend-nei-borghi-2')}</h1>${savedList(l) || `<p class="empty">${_t('app.tocca-il-cuore-su-una')}</p>`}${l.events.length || l.places.length ? `<div class="row"><a class="btn" id="walist" target="_blank" rel="noopener" href="${waLink(text)}">${_t('app.manda-su-whatsapp')}</a><button class="btn alt" id="copylist" data-copy="${esc(text)}">${_t('app.copia-la-lista')}</button></div>` : `<div class="row"><a class="btn" href="#cerca">${_t('app.trova-una-festa')}</a></div>`}</div>`;
   },
   lista(ids) {
@@ -393,7 +397,7 @@ ${STATI[e.state][0]}`).join('\n'), b: l.places.length ? _t('app.luoghi-elenco', 
     if (off) return `<div class="wrap" style="padding-top:12px"><a class="back" href="#e-${e.id}">${_t('app.torna-alla-scheda')}</a><h1>${e.state === 'annullata' ? _t('app.questa-edizione-e-annullata') : _t('app.questa-edizione-e-conclusa')}</h1><div class="row"><a class="btn" href="#cerca">${_t('app.trova-un-altra-festa')}</a></div></div>`;
     const sure = ['confermata', 'spostata'].includes(e.state);
     return `<div class="wrap" style="padding-top:12px"><a class="back" href="#e-${e.id}">${_t('app.torna-alla-scheda')}</a><h1>${_t('app.come-partecipare')}</h1><p style="margin-top:8px">${esc(e.title)}</p><ol class="steps">
-      <li><h2>${_t('app.controlla-la-data')}</h2><p>${badge(e.state)}</p><p><strong>${esc(span(e))}</strong></p><p>${sure ? esc(e.statusWhy) : `${_t('app.aspetta-la-conferma-prima-di')} ` + esc(e.statusWhy)}</p>${host.contact ? `<p>${_t('app.chiedi-a', { a: esc(host.name), b: esc(host.contact) })}</p>` : `<p>${_t('app.chi-organizza-nessun-recapito-verificato', { a: esc(host.name) })}</p>`}</li>
+      <li><h2>${_t('app.controlla-la-data')}</h2><p>${badge(voceDi(e))}</p><p><strong>${esc(span(e))}</strong></p><p>${sure ? esc(e.statusWhy) : `${_t('app.aspetta-la-conferma-prima-di')} ` + esc(e.statusWhy)}</p>${host.contact ? `<p>${_t('app.chiedi-a', { a: esc(host.name), b: esc(host.contact) })}</p>` : `<p>${_t('app.chi-organizza-nessun-recapito-verificato', { a: esc(host.name) })}</p>`}</li>
       <li><h2>${_t('app.prevedi-il-costo')}</h2><p><strong>${esc(e.price.text)}</strong></p>${e.price.url ? `<a class="btn" id="tickets" target="_blank" rel="noopener" href="${esc(e.price.url)}">${_t('app.biglietti-dall-organizzatore')}</a>` : `<p>${_t('app.mammuth-non-vende-biglietti-e')}</p>`}</li>
       <li><h2>${_t('app.arriva-sul-posto')}</h2><p><strong>${esc(timeText(e))}</strong>${e.timeNote && !(e.change?.set && 'time' in e.change.set) ? '. ' + esc(e.timeNote) : ''}</p><p>${esc(where(e))}</p>${e.info.map(i => `<p>${esc(i)}</p>`).join('')}<a class="btn alt" target="_blank" rel="noopener" href="${esc(eventMaps(e))}">${_t('app.indicazioni')}</a></li>
       <li><h2>${_t('app.porta-qualcuno')}</h2><p>${_t('app.il-messaggio-contiene-luogo-orario')}</p><div class="row"><a class="btn" target="_blank" rel="noopener" href="${waLink(invite(e))}">${_t('app.invita-su-whatsapp')}</a><button class="btn alt" id="copy" data-copy="${esc(invite(e))}">${_t('app.copia-invito')}</button><a class="btn alt" id="gcal" target="_blank" rel="noopener" href="${esc(calendarLink(e))}">${_t('app.aggiungi-a-google-calendar')}</a></div></li></ol></div>`;

@@ -1,6 +1,7 @@
 // Aggiunge al catalogo le feste di scripts/aggiunte/, approvate da Leonardo e non presenti nel prototipo.
 // Ripetibile: le stesse feste sostituiscono sé stesse. Lo richiama anche importa-prototipo.mjs, così una nuova importazione non le perde.
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { senzaCellulare } from './recapiti.mjs'
 const out = new URL('../public/mammuth/', import.meta.url).pathname, qui = new URL('./aggiunte/', import.meta.url).pathname
 const leggi = f => JSON.parse(readFileSync(out + f, 'utf8')), scrivi = (f, v) => writeFileSync(out + f, JSON.stringify(v))
 const tutte = leggi('data/tutte.json'), lens = leggi('lens/catalogo.json'), territori = leggi('data/territori.json'), indice = leggi('data/indice.json'), punti = leggi('geo/coordinate.json')
@@ -23,5 +24,6 @@ for (const f of readdirSync(qui).filter(f => f.endsWith('.json'))) {
     for (const x of t.traditions.filter(x => mie.has(x.id))) { const n = [x.id, x.name, x.kind, t.editions.filter(e => e.trad === x.id && e.start).map(perLens)], i = voce[2].findIndex(v => v[0] === x.id); if (i < 0) voce[2].push(n); else voce[2][i] = n }
   }
 }
+for (const t of tutte) t.traditions = t.traditions.map(senzaCellulare)
 scrivi('data/tutte.json', tutte); scrivi('lens/catalogo.json', lens); scrivi('data/territori.json', territori); scrivi('data/indice.json', indice); scrivi('geo/coordinate.json', punti)
 console.log(`Con le aggiunte: ${tutte.length} destinazioni, ${tutte.flatMap(t => t.traditions).length} feste, ${tutte.flatMap(t => t.editions).length} edizioni`)
