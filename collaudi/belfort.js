@@ -14,6 +14,7 @@ const { chromium } = require('playwright'); const B = process.env.B || 'http://l
     t('pallini oro', await p.evaluate(() => [...document.querySelectorAll('.cb-fascia i')].every(e => getComputedStyle(e).backgroundColor === 'rgb(201, 154, 60)')));
     t('una navigazione alla volta', !await p.locator('#tasto').isVisible() && !await p.locator('body>header').isVisible());
     t('niente scorrimento laterale', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    t('barra in alto intera', await p.evaluate(() => { const k = document.querySelector('.cb-scheda').getBoundingClientRect(), g = document.querySelector('#cb-comandi').getBoundingClientRect(), q = document.createRange(); q.selectNodeContents(document.querySelector('.cb-barra>p')); return g.right <= k.right - 8 && [...q.getClientRects()].every(r => r.right <= g.left + 1); }));
     t('niente raccolta dati', !await p.locator('input[type=email]').count());
     const usa = async id => { if (tel) { await p.click('[data-cb=foglio]'); await p.waitForTimeout(80); await p.click(`.cb-foglio [data-cb-tool=${id}]`); } else await p.click(`.cb-dock [data-cb-tool=${id}]`); await p.waitForTimeout(80); };
     const pan = `.cb-pannello:visible`, fai = async () => { await p.locator(pan).locator('[data-cb=fai]').click(); await p.waitForTimeout(350); };
