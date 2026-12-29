@@ -1839,5 +1839,6 @@
  "porte.nessuna": "No country matching “{a}” on this page.",
  "porte.definizione": "Each festival counts once, even when it has several editions or belongs to a collection.",
  "porte.mancanti-nota": "Mammuth has no festivals with a checkable source here yet. Open a country to suggest one.",
- "porte.aggiornato": "Count updated on {a}."
+ "porte.aggiornato": "Count updated on {a}.",
+ "belfort.scrivi-luogo": "Type a place or a festival."
 }

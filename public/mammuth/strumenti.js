@@ -347,7 +347,9 @@ const Strumenti = (() => {
     const g = guida = { ...guida, on: true, k: c.key }, u = new SpeechSynthesisUtterance(l[g.i]); u.lang = Lingua.tag; u.rate = +F?.d.vel || 1; u.onend = () => { if (guida !== g || !g.on) return; guida = { ...g, i: g.i + 1 }; if (guida.i < l.length) leggi(); else { guida = { on: false, i: 0, k: g.k }; segnaFrase(); } }; u.onerror = ev => { if (guida === g && !['canceled', 'interrupted'].includes(ev.error)) { guida = { ...g, on: false }; segnaFrase(); } }; speechSynthesis.speak(u); segnaFrase();
   }
   const zitta = () => { guida = { ...guida, on: false }; try { speechSynthesis.cancel(); } catch { /* voce non disponibile */ } };
-  const segnaFrase = () => { if (F?.id !== 'ascolta') return; const t = $('st-suona'); if (t) { t.textContent = guida.on ? _t('st.pausa') : _t('st.ascolta-guida'); t.setAttribute('aria-pressed', guida.on); } box.querySelectorAll('.st-testo span').forEach((e, i) => { const q = i === guida.i; e.classList.toggle('on', q); if (q && guida.on) e.scrollIntoView({ block: 'nearest', behavior: fermo.matches ? 'auto' : 'smooth' }); }); };
+  // Alla prima e all'ultima frase il comando si spegne; se aveva il fuoco, passa all'altro.
+  const limiti = () => { const n = box.querySelectorAll('.st-testo span').length, su = box.querySelector('[data-st="frase-"]'), giu = box.querySelector('[data-st="frase+"]'); if (!su) return; const f = document.activeElement; su.disabled = guida.i <= 0; giu.disabled = guida.i >= n - 1; if (f?.disabled && (f === su || f === giu)) (f === su ? giu : su).focus({ preventScroll: true }); };
+  const segnaFrase = () => { if (F?.id !== 'ascolta') return; const t = $('st-suona'); if (t) { t.textContent = guida.on ? _t('st.pausa') : _t('st.ascolta-guida'); t.setAttribute('aria-pressed', guida.on); } limiti(); box.querySelectorAll('.st-testo span').forEach((e, i) => { const q = i === guida.i; e.classList.toggle('on', q); if (q && guida.on) e.scrollIntoView({ block: 'nearest', behavior: fermo.matches ? 'auto' : 'smooth' }); }); };
   // Sottofondo generato: vento e rintocchi. Si dichiara, perché non è una registrazione del luogo.
   function sottofondo() {
     if (fondo) { fondo.close(); fondo = null; return ridisegna(); } const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return toast(_t('st.audio-assente'));
@@ -371,7 +373,7 @@ const Strumenti = (() => {
   /* ================= ALTRO, Zanna Personale ================= */
   function altro(d) {
     const l = dock(); return `<div class="cb-griglia${d.scegli ? ' scegli' : ''}">${ORDINE.map(id => d.scegli ? `<button type="button" class="cb-t" data-st-fissa="${id}" aria-pressed="${l.includes(id)}" aria-label="${_t('st.fissa', { a: String(NOMI[id]) })}">${Belfort.zanna(id, l.includes(id))}<span class="cb-nome">${NOMI[id]}</span></button>` : Belfort.tasto(id)).join('')}</div>
-      <div class="st-az">${b('scegli', d.scegli ? _t('st.fatto') : _t('st.personalizza'), d.scegli ? 'oro' : '', ' id="st-scegli"')}${d.scegli ? b('dock-base', _t('st.dock-base')) : ''}</div><p class="st-nota" role="status">${d.scegli ? _t('st.scegli-cinque', { a: l.length, b: MAX }) : _t('st.nel-dock', { a: Lingua.lista(l.map(x => NOMI[x])) })}</p>${codaBox()}
+      <div class="st-az">${b('scegli', d.scegli ? _t('st.fatto') : _t('st.personalizza'), d.scegli ? 'oro' : '', ' id="st-scegli"')}${d.scegli ? b('dock-base', _t('st.dock-base'), '', String(l) === String(BASE) ? ' disabled' : '') : ''}</div><p class="st-nota" role="status">${d.scegli ? _t('st.scegli-cinque', { a: l.length, b: MAX }) : _t('st.nel-dock', { a: Lingua.lista(l.map(x => NOMI[x])) })}</p>${codaBox()}
       <p class="st-nota">${pronta ? _t('st.pronta-offline') : _t('st.offline-dopo')}</p>`;
   }
   const lens = () => ''; // Mammuth Lens ha la sua pagina
@@ -403,7 +405,7 @@ const Strumenti = (() => {
     crea: () => { F.via = true; Regia.nuova(); }, rivendica: () => { const k = qui().key; vibra(10); F.via = true; Regia.nuova('rivendica', k); }, regia: () => { F.via = true; location.hash = 'regia'; },
     voce: registra, capsula: chiudiCapsula, 'manda-capsula': x => mandaCapsula(x.dataset.c), 'butta-capsula': x => { if (!x.dataset.sure) { x.dataset.sure = 1; x.textContent = _t('raccolte.tocca-ancora-per-eliminare'); return; } conCassa('readwrite', s => s.delete(x.dataset.c)).then(leggiCapsule, leggiCapsule); },
     guida: () => { if (guida.on) { zitta(); segnaFrase(); } else leggi(); }, 'frase-': () => muovi(-1), 'frase+': () => muovi(1), fondo: sottofondo, sub: sottotitoli,
-    scegli: () => { metti({ scegli: !F.d.scegli }); ridisegna(); $('st-scegli').focus({ preventScroll: true }); }, 'dock-base': () => { store.set('dock', BASE); Belfort.dock(); ridisegna(); }
+    scegli: () => { metti({ scegli: !F.d.scegli }); ridisegna(); $('st-scegli').focus({ preventScroll: true }); }, 'dock-base': () => { store.set('dock', BASE); Belfort.dock(); ridisegna(); $('st-scegli').focus({ preventScroll: true }); }
   };
   const vuoto = () => { toast(_t('st.scrivi-prima')); $('st-msg')?.focus(); }, muovi = n => { const l = testiGuida(qui()).length, on = guida.on; zitta(); guida.i = Math.max(0, Math.min(l - 1, guida.i + n)); if (on) leggi(); else segnaFrase(); };
   document.addEventListener('click', ev => {

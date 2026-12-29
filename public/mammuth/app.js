@@ -158,7 +158,7 @@ function mapView({ w, h, paths, labels = [], pins, r, wide }) {
   return `<div class="mapbox"><svg class="map${wide ? ' wide' : ''}" viewBox="${b.join(' ')}" preserveAspectRatio="xMidYMid meet">${paths.map(p => `<path class="shape${p.on ? ' main' : ''}" d="${p.d}"/>`).join('')}
     ${free.map(l => `<text class="mlab" x="${l.x}" y="${l.y}" font-size="${30 * k}">${esc(l.n)}</text>`).join('')}
     ${pts.map(p => `<a ${p.in ? `href="#mappa" role="button" data-vista="${p.box}" class="pin gruppo"` : `href="${p.href}" class="pin"`} aria-label="${esc(p.label)}"><circle class="touch" cx="${p.x}" cy="${p.y}" r="${touch(p)}"/>${p.in ? `<circle class="alone" cx="${p.x}" cy="${p.y}" r="${r * 1.28 * k}"/>` : ''}<circle cx="${p.x}" cy="${p.y}" r="${r * k}"/><text x="${p.x}" y="${p.y + r * k * (p.n > 99 ? .27 : .34)}" font-size="${r * k * (p.n > 99 ? .78 : 1)}">${p.n}</text></a>`).join('')}</svg>
-    <div class="zoom${side}"><button data-zoom="0.6" id="zin" aria-label="${_t('app.ingrandisci')}">+</button><button data-zoom="1.67" id="zout" aria-label="${_t('app.riduci')}">−</button></div></div>`;
+    <div class="zoom${side}"><button data-zoom="0.6" id="zin"${b[2] <= w * .1501 ? ' disabled' : ''} aria-label="${_t('app.ingrandisci')}">+</button><button data-zoom="1.67" id="zout"${b[2] >= w ? ' disabled' : ''} aria-label="${_t('app.riduci')}">−</button></div></div>`;
 }
 const AREE = { Europa: _tl('app.europa'), Americhe: _tl('app.americhe'), Asia: _tl('app.asia'), Africa: _tl('app.africa'), Oceania: _tl('app.oceania'), Antartide: _tl('app.antartide') };
 const covered = () => S.countries.filter(c => destsOf(c.cc).length);
@@ -577,7 +577,7 @@ document.addEventListener('click', ev => {
   else if (d.clear) { Object.assign(S, { q: '', when: 'sempre', kind: 'tutte', scope: 'mondo', free: false, sure: false, faith: '', cal: '' }); draw(); }
   else if (d.savelist) { S.saved = [...new Set([...S.saved, ...d.savelist.split('--')])]; store.set('saved', S.saved); location.hash = 'salvate'; toast(_t('app.lista-aggiunta-alle-tue')); }
   else if (d.vista) { ev.preventDefault(); S.box = d.vista.split(',').map(Number); refresh(); $('zout')?.focus({ preventScroll: true }); }
-  else if (d.zoom) { const [W, H] = S.dim, o = S.box || [0, 0, W, H], w = Math.max(W * .15, Math.min(W, o[2] * d.zoom)), h = w * H / W, c = [o[0] + o[2] / 2, o[1] + o[3] / 2], f = !S.box && route().v === 'mappa' ? [490, 190] : c; S.box = [Math.max(0, Math.min(W - w, f[0] - w / 2)), Math.max(0, Math.min(H - h, f[1] - h / 2)), w, h]; refresh(); }
+  else if (d.zoom) { const [W, H] = S.dim, o = S.box || [0, 0, W, H], w = Math.max(W * .15, Math.min(W, o[2] * d.zoom)), h = w * H / W, c = [o[0] + o[2] / 2, o[1] + o[3] / 2], f = !S.box && route().v === 'mappa' ? [490, 190] : c; S.box = [Math.max(0, Math.min(W - w, f[0] - w / 2)), Math.max(0, Math.min(H - h, f[1] - h / 2)), w, h]; refresh(); const z = $(+d.zoom < 1 ? 'zin' : 'zout'); (z?.disabled ? $(+d.zoom < 1 ? 'zout' : 'zin') : z)?.focus({ preventScroll: true }); }
   else if (d.month) { const x = day(S.month + '-01'); x.setMonth(x.getMonth() + +d.month); S.month = iso(x).slice(0, 7); S.day = null; draw(); }
   else if (d.day) { S.day = S.day === d.day ? null : d.day; refresh(); }
   else if (d.pd) { S.pd = d.pd; S.pick = d.app || null; refresh(); if (d.app) toPick(); }

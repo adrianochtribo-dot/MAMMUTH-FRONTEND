@@ -5,7 +5,7 @@ const apriWhatsApp = testo => `https://wa.me/${Sito.numero}?text=${encodeURIComp
 connect = async () => { S.sync = 'locale'; S.curator = false; S.uid = null; };
 
 // Le pagine della redazione non fanno parte dell'app pubblica. La lettura delle locandine ha una pagina sua, /lens.
-for (const v of ['verifica', 'locandina', 'atlante', 'sentinelle']) V[v] = V.scopri;
+for (const v of ['verifica', 'locandina', 'atlante', 'area', 'sentinelle']) V[v] = V.scopri;
 
 const righe = l => l.filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`).join('\n');
 function testoInvio(d) {

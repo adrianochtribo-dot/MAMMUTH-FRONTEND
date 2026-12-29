@@ -118,7 +118,7 @@ const Belfort = (() => {
     if (d.cbCitta) return cerca(String(CITTA[d.cbCitta]));
     AZIONI[d.cb]?.();
   });
-  document.addEventListener('submit', e => { if (e.target.id !== 'cb-cerca') return; e.preventDefault(); e.stopImmediatePropagation(); const q = $('cb-q').value.trim(); if (!q) return $('cb-q').focus(); st.cerca = false; cerca(q); }, true);
+  document.addEventListener('submit', e => { if (e.target.id !== 'cb-cerca') return; e.preventDefault(); e.stopImmediatePropagation(); const q = $('cb-q').value.trim(); if (!q) { toast(_t('belfort.scrivi-luogo')); return $('cb-q').focus(); } st.cerca = false; cerca(q); }, true);
   // Pressione lunga o tasto destro: le azioni rapide dello strumento.
   document.addEventListener('pointerdown', e => { tenuto = false; const b = e.target.closest?.('[data-cb-tool]'); if (!b || e.button) return; clearTimeout(lungo); lungo = setTimeout(() => { apri(b.dataset.cbTool, true); tenuto = true; }, 520); });
   for (const n of ['pointerup', 'pointercancel', 'scroll']) addEventListener(n, () => clearTimeout(lungo), { passive: true, capture: true });

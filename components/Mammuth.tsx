@@ -25,6 +25,8 @@ export default function Mammuth({ scheda }: { scheda?: string }) {
   useEffect(() => {
     if (avviata) return
     avviata = true
+    // Safari su iPhone mostra lo stato premuto solo se la pagina ascolta il tocco.
+    document.addEventListener('touchstart', () => {}, { passive: true })
     // Dentro l'app i passaggi usano il frammento: l'indirizzo della scheda diventa /#e-… senza ricaricare.
     if (scheda) history.replaceState(null, '', `/${location.hash || `#${scheda}`}`)
     ;(window as unknown as { Sito: { numero: string } }).Sito = { numero: WHATSAPP }

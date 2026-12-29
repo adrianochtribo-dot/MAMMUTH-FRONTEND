@@ -1839,5 +1839,6 @@
  "porte.nessuna": "이 페이지에 ‘{a}’에 맞는 나라가 없어요.",
  "porte.definizione": "축제는 회차가 여러 번이거나 컬렉션에 들어 있어도 한 번만 세요.",
  "porte.mancanti-nota": "아직 확인할 수 있는 출처가 있는 축제가 없어요. 나라를 열어 축제를 제안해 주세요.",
- "porte.aggiornato": "집계 기준일: {a}."
+ "porte.aggiornato": "집계 기준일: {a}.",
+ "belfort.scrivi-luogo": "장소나 축제 이름을 입력해 주세요."
 }
