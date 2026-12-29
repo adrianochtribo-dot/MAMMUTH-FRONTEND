@@ -102,7 +102,9 @@ const GIORNO = /20(2[7-9]|3\d)-\d\d-\d\d|\d°? (gennaio|febbraio|marzo|aprile|ma
 const senzaDate = v => typeof v === 'string' ? v.split(/(?<=[.!?]) /).filter(x => !GIORNO.test(x)).join(' ') : Array.isArray(v) ? v.map(senzaDate) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, k === 'url' ? x : senzaDate(x)])) : v
 const attesa = e => e.status === 'attesa' || e.status === 'annunciata' && e.end >= oggi
 const pubblica = ({ lotto, da, ...e }) => attesa(e) ? { ...senzaDate({ ...e, toCheck: undefined, evidence: undefined, conflicts: undefined }), start: '', end: '', time: '', hours: null, sessions: null, status: 'attesa', sources: e.sources.map(({ says, ...f }) => f) } : e
-const tutte = json('data/tutte.json').map(t => ({ ...t, ...(t.photos && { photos: foto(t.photos) }), traditions: t.traditions.map(({ lotto, ...x }) => x), editions: t.editions.filter(e => !e.withdrawn).map(pubblica) }))
+// Un numero di cellulare può essere di una persona: resta fuori finché non risulta il recapito ufficiale dell'associazione.
+const senzaCellulare = x => /(^|\D)3\d{2}[ .]?\d{3}/.test(x.host?.contact || '') && !/\b0\d/.test(x.host.contact) ? { ...x, host: { ...x.host, contact: '' } } : x
+const tutte = json('data/tutte.json').map(t => ({ ...t, ...(t.photos && { photos: foto(t.photos) }), traditions: t.traditions.map(({ lotto, ...x }) => senzaCellulare(x)), editions: t.editions.filter(e => !e.withdrawn).map(pubblica) }))
 
 for (const e of tutte.flatMap(t => t.editions)) if (e.status === 'attesa' && JSON.stringify(senzaDate(e)) !== JSON.stringify(e)) throw Error(`data/tutte.json: ${e.id} contiene una data non ufficiale`)
 

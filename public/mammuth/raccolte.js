@@ -32,7 +32,7 @@ const sections = b => {
 const srcLine = e => { const s = (e.whole || e).sources?.[0]; return s ? `<p class="note">${_t('raccolte.fonte')} <a target="_blank" rel="noopener" href="${esc(s.url)}">${esc(s.name)}</a></p>` : ''; };
 const boardText = b => `${_t('raccolte.raccolta-con-orari-aggiornati', { a: b.title, b: sections(b).map(s => `
 ${s.n}
-${s.l.map(([, x]) => x.luogo ? x.name : `${x.title}, ${timeText(x)}, ${where(x)}. ${STATI[x.state][0]}`).join('\n')}`).join('\n'), c: URL_APP, d: boardHash(b) })}`;
+${s.l.map(([, x]) => x.luogo ? x.name : `${x.title}, ${timeText(x)}, ${where(x)}. ${STATI[voceDi(x)][0]}`).join('\n')}`).join('\n'), c: URL_APP, d: boardHash(b) })}`;
 
 V.raccolta = ({ id, name, refs }) => {
   const own = ownBoard(id), b = own || sharedBoard(id) || (refs.length ? { id, title: '', by: 'giorno', items: refs.map(ref => ({ ref })), link: true } : null);
