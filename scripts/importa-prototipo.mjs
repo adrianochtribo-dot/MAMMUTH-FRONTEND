@@ -139,8 +139,9 @@ cpSync(join(src, 'img/mammuth.png'), join(out, 'img/mammuth.png'))
 for (const dir of ['img/foto', 'img/foto/s']) {
   for (const f of readdirSync(join(src, dir)).filter(f => f.endsWith('.webp'))) cpSync(join(src, dir, f), join(out, dir, f))
 }
+await import('./aggiungi.mjs')
 // Le posizioni per la ricerca a distanza (geo/) si generano a parte: qui si dice solo quali mancano. Un luogo senza posizione resta cercabile per nome.
-const note = JSON.parse(readFileSync(join(out, 'geo/coordinate.json'), 'utf8')), senza = Object.values(territori).filter(n => n.dest && !note[n.id])
+const note = JSON.parse(readFileSync(join(out, 'geo/coordinate.json'), 'utf8')), senza = Object.values(JSON.parse(readFileSync(join(out, 'data/territori.json'), 'utf8'))).filter(n => n.dest && !note[n.id])
 console.log(`${senza.length} destinazioni senza posizione: ${senza.map(n => n.nome).join(', ')}`)
 console.log(`${tutte.length} destinazioni, ${tutte.flatMap(t => t.traditions).length} feste, ${tutte.flatMap(t => t.editions).length} edizioni`)
 console.log('Ora: node scripts/lingue/compila.mjs, che elenca i testi nuovi ancora da tradurre')
