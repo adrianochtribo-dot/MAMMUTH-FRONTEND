@@ -75,7 +75,7 @@ const Tasto = (() => {
   }
 
   /* ---- Altro: le pagine, l'aspetto e la lingua. Nell'app il foglio è quello degli strumenti; nelle pagine a sé lo disegna questo file. ---- */
-  const righe = l => l.map(p => `<a class="st-b st-pagina" href="${app && !p.fuori && p.id !== 'lens' ? p.href.slice(1) : p.href}"${p.id === vista ? ' aria-current="page"' : ''}${p.fuori && !navigator.onLine ? ' aria-disabled="true"' : ''}>${icona(p.d)}<span>${p.nome}</span></a>`).join('');
+  const righe = l => l.map(p => `<a class="st-b st-pagina" href="${app ? p.href.replace(/^\/#/, '#') : p.href}"${p.id === vista ? ' aria-current="page"' : ''}${p.fuori && !navigator.onLine ? ' aria-disabled="true"' : ''}>${icona(p.d)}<span>${p.nome}</span></a>`).join('');
   const gruppo = (nome, dentro) => `<div class="st-pref"><h3 id="st-pref-${nome.k.replace(/\W/g, '-')}">${nome}</h3><div class="st-scelte" role="radiogroup" aria-labelledby="st-pref-${nome.k.replace(/\W/g, '-')}">${dentro}</div></div>`;
   const altro = () => `<nav class="st-pagine" aria-label="${_t('tasto.sezioni')}">${righe(app ? PAGINE : [...PAGINE, ...PONTE])}</nav>
     ${gruppo(_tl('pagine.aspetto'), [['auto', 'pagine.automatico'], ['chiaro', 'pagine.chiaro'], ['scuro', 'pagine.scuro']].map(([k, n]) => `<button type="button" role="radio" id="st-aspetto-${k}" data-aspetto="${k}" aria-checked="${Tema.scelta === k}">${_t(n).replace(/<small>.*/, '')}</button>`).join(''))}

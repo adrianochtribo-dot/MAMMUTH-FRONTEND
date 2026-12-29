@@ -9,7 +9,7 @@ const P = ['', '#cerca', '#cerca-intorno-it-059011', '#cerca-livello-it-lt', '#m
       document.querySelectorAll('main p').forEach(e => { const b = e.getBoundingClientRect(), f = parseFloat(getComputedStyle(e).fontSize); if (b.width / f > 48 && e.textContent.length > 160) x.push('riga lunga ' + Math.round(b.width / f) + 'em'); });
       const h1 = document.querySelector('main h1'), r = h1.getBoundingClientRect(); if (r.top > innerHeight * .95) x.push('titolo sotto la piega ' + Math.round(r.top) + '/' + innerHeight);
       if (/^#?(scopri)?$/.test(location.hash) && location.pathname === '/') { const k = document.querySelector('.claim'), q = k && k.getBoundingClientRect(); if (!k || k.textContent !== 'FOLKLORE E TRADIZIONI DEL MONDO - Dove le comunità prendono vita') x.push('claim assente'); }
-      const lg = document.querySelector('.logo'), pr = document.querySelector('.tools-top'); if (lg.offsetParent && (pr.getBoundingClientRect().left - lg.getBoundingClientRect().right < 8 || pr.offsetHeight > 48)) x.push('intestazione stretta');
+      const lg = document.querySelector('.logo'), pr = [...document.querySelectorAll('.tools-top,.lf-barra>:first-child')].find(e => e.offsetParent || e.getBoundingClientRect().width); if (lg.offsetParent && (pr.getBoundingClientRect().left - lg.getBoundingClientRect().right < 8 || pr.offsetHeight > 48)) x.push('intestazione stretta');
       return [...new Set(x)].slice(0, 5); }); if (r.length) { ko++; o.push((u || 'home') + ': ' + r.join(', ')); }
     if (process.env.FOTO && ['', '#cerca', '#e-polenta-2027', '#mappa'].includes(u)) await p.screenshot({ path: `${process.env.FOTO}/d-${w}-${u.replace(/\W/g, '') || 'home'}.png` }); }
   console.log(n, w + 'x' + h, o.length ? o : 'ok'); await c.close(); };

@@ -60,10 +60,10 @@ body[data-view=scopri] :is(#aspetti,#lingue){color:var(--ink);background:var(--b
 .lf .heart[aria-pressed=true] svg{fill:#c98a2e;stroke:#80560f}.lf .lf-barra .heart[aria-pressed=true] svg{fill:#e6bc5e;stroke:#e6bc5e}
 /* Il tasto sta sotto la data e scorre con la pagina: nella prima schermata la data si vede tutta, sopra la barra. */
 .lf .cta{position:static;border:0;padding:14px 0 0;background:none}.lf .cta .wrap{padding:0;max-width:none}
-@media(max-width:999.98px),(max-height:500.98px){.lf-testa{min-height:min(66svh,calc(100svh - 332px))}}
+@media(max-width:999.98px),(max-height:500.98px){.lf-testa{min-height:min(66svh,calc(100svh - 346px))}}
 @media(max-width:359.98px){.lf-titolo h1{font-size:34px}.lf-data>b{font-size:108px}}
-/* Telefoni bassi: la testata si stringe, così la data resta nella prima schermata. */
-@media(max-height:600px) and (orientation:portrait){.lf-titolo{padding-top:72px;padding-bottom:16px}.lf-corpo>.lf-quando{padding-top:16px}}
+/* Telefoni bassi: con un titolo lungo la testata si stringe, così la data resta nella prima schermata. */
+@media(max-width:699.98px) and (max-height:700px) and (orientation:portrait){.lf-titolo{padding-top:72px;padding-bottom:16px;gap:6px}.lf-titolo h1{font-size:33px}.lf-corpo>.lf-quando{padding-top:16px}}
 @media(max-height:500px) and (orientation:landscape){.lf-testa img.lf-foto{max-height:none}.lf-titolo{padding-top:70px}}
 
 @media(min-width:700px){.lf-titolo h1{font-size:clamp(44px,7vw,92px);line-height:.99;letter-spacing:-.025em;max-width:11em}.lf-titolo{padding-bottom:32px;gap:12px}.lf-titolo .over{font-size:18px}}
