@@ -478,8 +478,8 @@ const route = () => {
   return { v: ['scopri', 'cerca', 'mappa', 'calendario', 'salvate', 'sentinelle', 'proponi', 'verifica', 'locandina', 'atlante'].includes(h) ? h : /^cerca-/.test(h) ? 'cerca' : h === 'weekend' ? 'salvate' : 'scopri' };
 };
 const PARENT = { regia: 'scopri', mondo: 'mappa', atlante: 'scopri', area: 'scopri', locandina: 'scopri', revisiona: 'scopri', festa: 'cerca', modifica: 'cerca', paese: 'mappa', meta: 'mappa', terra: 'mappa', luogo: 'mappa', tema: 'scopri', lista: 'salvate', raccolta: 'salvate', raccogli: 'salvate', chiedi: 'cerca', consiglio: 'cerca', sentinelle: 'scopri', partecipa: 'cerca' };
-// Pagine che seguono pagine.css: Cerca, Mappa, Calendario, Salvate e quelle che si aprono da lì.
-const LUCE = ['cerca', 'mappa', 'mondo', 'paese', 'meta', 'terra', 'luogo', 'tema', 'calendario', 'salvate', 'lista', 'raccolta', 'raccogli', 'proponi'];
+// Pagine che seguono pagine.css: tutte tranne Scopri e la pagina di una festa, che hanno il loro foglio.
+const LUCE = ['cerca', 'mappa', 'mondo', 'paese', 'meta', 'terra', 'luogo', 'tema', 'calendario', 'salvate', 'lista', 'raccolta', 'raccogli', 'proponi', 'partecipa', 'segnala', 'chiedi', 'consiglio', 'regia'];
 let draw = function (top) {
   const { v, arg } = route(), at = PARENT[v] || v;
   Tasto.pagina(v, at);

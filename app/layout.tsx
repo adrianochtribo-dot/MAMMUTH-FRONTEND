@@ -41,7 +41,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="it" className={`${figtree.variable} ${archivo.variable} ${anton.variable}`} suppressHydrationWarning>
       {/* Prima dello stile e senza attesa, così la pagina non lampeggia. */}
       <head><script src="/mammuth/lingua.js" /><script src="/mammuth/tema.js" /><script defer src="/mammuth/tasto.js" /></head>
-      <body>{children}</body>
+      {/* data-luce: l'aspetto di pagine.css. Le pagine fisse lo tengono, app.js lo toglie a Scopri e alla pagina di una festa. */}
+      <body data-luce="" suppressHydrationWarning>{children}</body>
     </html>
   )
 }
