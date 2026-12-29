@@ -23,7 +23,7 @@ const lingua = { ko: 'ko', en: 'en', it: 'it', rtl: 'ar-XB' }[caso];
   const altri = new Set(), valori = c => [...Object.values(pacchetti[c].ui), ...orig.map(o => pacchetti[c].dati?.[Lingua.impronta(o)] ?? o)].map(s => nudi(s).replace(/&nbsp;/g, ' ').trim());
   const miei = new Set(valori(lingua)); for (const c of ['it', 'en']) if (c !== lingua) valori(c).forEach(s => { if (s.length > 3 && !miei.has(s) && !/[{}]/.test(s)) altri.add(s); });
   const br = await chromium.launch(), err = [];
-  const ctx = await br.newContext({ ...devices['iPhone 13'], defaultBrowserType: undefined, locale: caso === 'ko' ? 'ko-KR' : 'it-IT', timezoneId: caso === 'ko' ? 'Asia/Seoul' : 'Europe/Rome' });
+  const ctx = await br.newContext({ serviceWorkers: 'block', ...devices['iPhone 13'], defaultBrowserType: undefined, locale: caso === 'ko' ? 'ko-KR' : 'it-IT', timezoneId: caso === 'ko' ? 'Asia/Seoul' : 'Europe/Rome' });
   const apri = async u => { const p = await ctx.newPage(); p.on('pageerror', e => err.push(p.url() + ' ' + e.message)); await p.goto(B + u); return p; };
   const pronta = p => p.waitForSelector('body[data-view]', { state: 'attached', timeout: 15000 });
   // La raccolta dei testi gira nella pagina e restituisce solo quelli mai visti: così centinaia di rotte costano pochi secondi.

@@ -271,5 +271,8 @@ const Luoghi = (() => {
   }, true);
   let vaiAlCampo = false; addEventListener('hashchange', () => { if (vaiAlCampo && location.hash === '#cerca') $('q')?.focus({ preventScroll: true }); vaiAlCampo = false; });
   largo.addEventListener('change', ridisegna);
-  return { contesto, km };
+  // Per gli strumenti: stessa posizione arrotondata, stesse coordinate, chieste solo al tocco.
+  const coordinate = () => new Promise(ok => { const v = () => prendi('coordinate') || guasto('coordinate') ? ok() : setTimeout(v, 60); v(); });
+  const chiedi = () => new Promise((ok, ko) => { if (!navigator.geolocation) return ko(); navigator.geolocation.getCurrentPosition(p => { io = { lat: +p.coords.latitude.toFixed(2), lon: +p.coords.longitude.toFixed(2) }; coordinate().then(() => ok(io)); }, ko, { enableHighAccuracy: false, timeout: 12000, maximumAge: 60000 }); });
+  return { contesto, km, posto, coordinate, chiedi, posizione: () => io };
 })();

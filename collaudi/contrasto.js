@@ -4,7 +4,7 @@ const { chromium, devices } = require('playwright'); const fs = require('fs'); c
 const svg = c => `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="900"><rect width="1200" height="900" fill="${c}"/></svg>`;
 (async () => { const br = await chromium.launch(); 
  const uno = async (tema, forma, foto) => {
-  const c = await br.newContext(forma === 'tel' ? { locale: 'it-IT', ...devices['iPhone 13'], defaultBrowserType: undefined, deviceScaleFactor: 1, colorScheme: tema } : { locale: 'it-IT', viewport: { width: 1280, height: 800 }, colorScheme: tema });
+  const c = await br.newContext(forma === 'tel' ? { serviceWorkers: 'block', locale: 'it-IT', ...devices['iPhone 13'], defaultBrowserType: undefined, deviceScaleFactor: 1, colorScheme: tema } : { locale: 'it-IT', viewport: { width: 1280, height: 800 }, colorScheme: tema });
   const p = await c.newPage(); await p.route('**/img/foto/**', r => r.fulfill({ contentType: 'image/svg+xml', body: svg(foto) }));
   for (const [n, h] of [['home', 'scopri'], ['mappa', 'mappa'], ['meta', 'meta-sermoneta'], ['evento', 'e-polenta-2027'], ['cerca', 'cerca'], ['vicino', 'cerca-intorno-it-059011'], ['cal', 'calendario'], ['mercato', 'e-natale-trento-2026'], ['paese', 'paese-it']]) {
    await p.goto(B + '/#' + h); await p.reload(); await p.waitForSelector('body[data-view]', { state: 'attached' }); await p.waitForSelector('#view h1'); await p.waitForTimeout(350);
@@ -20,5 +20,5 @@ const svg = c => `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="9
   } await c.close(); };
  const giri = []; for (const t of ['light', 'dark']) for (const f of ['tel', 'desk']) for (const c of ['#fff', '#000']) giri.push(uno(t, f, c));
  await Promise.all(giri);
- for (const [t, f] of [['light', 'tel'], ['dark', 'tel'], ['dark', 'desk']]) { const c = await br.newContext(f === 'tel' ? { locale: 'it-IT', ...devices['iPhone 13'], defaultBrowserType: undefined, deviceScaleFactor: 1, colorScheme: t } : { locale: 'it-IT', viewport: { width: 1280, height: 800 }, colorScheme: t }); const p = await c.newPage(); for (const h of ['scopri', 'mappa', 'meta-sermoneta', 'paese-it']) { await p.goto(B + '/#' + h); await p.reload(); await p.waitForTimeout(700); if (h === 'paese-it') await p.evaluate(() => [...document.querySelectorAll('h2')].find(x => x.textContent === 'In arrivo').scrollIntoView()); await p.screenshot({ path: `/tmp/shot/${t}-${f}-${h}.png` }); } }
+ for (const [t, f] of [['light', 'tel'], ['dark', 'tel'], ['dark', 'desk']]) { const c = await br.newContext(f === 'tel' ? { serviceWorkers: 'block', locale: 'it-IT', ...devices['iPhone 13'], defaultBrowserType: undefined, deviceScaleFactor: 1, colorScheme: t } : { locale: 'it-IT', viewport: { width: 1280, height: 800 }, colorScheme: t }); const p = await c.newPage(); for (const h of ['scopri', 'mappa', 'meta-sermoneta', 'paese-it']) { await p.goto(B + '/#' + h); await p.reload(); await p.waitForTimeout(700); if (h === 'paese-it') await p.evaluate(() => [...document.querySelectorAll('h2')].find(x => x.textContent === 'In arrivo').scrollIntoView()); await p.screenshot({ path: `/tmp/shot/${t}-${f}-${h}.png` }); } }
  await br.close(); })();

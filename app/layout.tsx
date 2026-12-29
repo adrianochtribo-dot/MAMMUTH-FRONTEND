@@ -5,6 +5,7 @@ import '../public/mammuth/app.css'
 import '../public/mammuth/tasto.css'
 import '../public/mammuth/luoghi.css'
 import '../public/mammuth/belfort.css'
+import '../public/mammuth/strumenti.css'
 import '../public/mammuth/lingua.css'
 import './sito.css'
 

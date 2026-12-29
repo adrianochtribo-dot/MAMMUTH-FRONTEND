@@ -57,12 +57,16 @@ const Tasto = (() => {
     VOCI.forEach((v, i) => { if (v.id === sezione) voci[i].setAttribute('aria-current', vista === sezione ? 'page' : 'true'); else voci[i].removeAttribute('aria-current'); });
     nome = VOCI.find(v => v.id === sezione)?.nome || (location.pathname === '/privacy' ? _t('tasto.privacy') : '');
     attesa(false); conta(); scrivi(); requestAnimationFrame(posto);
+    if (ritorno) { const y = ritorno; ritorno = 0; requestAnimationFrame(() => scrollTo(0, y)); setTimeout(() => scrollTo(0, y), 60); }
   }
   // Nelle schede c'è già una barra con l'azione principale: il tasto le sta sopra, senza coprirla.
   const posto = () => { const c = document.querySelector('.cta'); document.documentElement.style.setProperty('--tasto-sotto', (c ? c.offsetHeight : 0) + 'px'); };
 
   /* ---- punto di lettura: ogni pagina ritrova il suo con Indietro o tornando dalla navigazione ---- */
-  const punti = {}; let qui = location.hash, scelta = '', cliccato = 0;
+  const punti = (() => { try { return JSON.parse(sessionStorage.getItem('mammuth-punti')) || {}; } catch { return {}; } })(); let qui = location.hash, scelta = '', cliccato = 0;
+  addEventListener('pagehide', () => { if (app) try { sessionStorage.setItem('mammuth-punti', JSON.stringify(punti)); } catch { /* memoria non disponibile */ } });
+  // Tornando con Indietro da una pagina a sé, come Lens, si ritrova il punto di lettura.
+  let ritorno = app && performance.getEntriesByType('navigation')[0]?.type === 'back_forward' && punti[qui];
   if (app) history.scrollRestoration = 'manual';
   document.addEventListener('click', () => { cliccato = Date.now(); }, true);
   document.addEventListener('submit', () => { cliccato = Date.now(); }, true);

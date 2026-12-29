@@ -1,6 +1,6 @@
 /* Apertura «Discover Castel Belfort»: foto, sfumature, navigazione e 12 strumenti Zanna, dal progetto approvato da Leonardo (29-12-2026).
-   Sostituisce solo l'apertura di Scopri. Ogni strumento porta a una funzione vera dell'app; quello che non è attivo lo dice. */
-(() => {
+   Sostituisce solo l'apertura di Scopri. Gli strumenti sono in strumenti.js. */
+const Belfort = (() => {
   const ICONE = {
     chiama: `<path d="M6.4 3.6c.7 0 2.5 2.9 2.3 3.7-.2.7-1.3 1.4-1.1 2.1.3 1.6 3.4 4.9 5 5.4.7.2 1.5-.9 2.2-1 .8-.1 3.7 1.5 3.7 2.2 0 1.4-1.7 2.7-3.2 2.6C9.7 18.1 6.1 11.9 5.8 6.3 5.7 4.9 5.6 3.6 6.4 3.6Z" /><path d="M14.8 4.6a6.4 6.4 0 0 1 4.4 4.4" /><path d="M14.8 7.9a3.1 3.1 0 0 1 2.1 2.1" />`,
     messaggi: `<path d="M12 4.2c4.6 0 8 2.8 8 6.4s-3.4 6.4-8 6.4c-.9 0-1.8-.1-2.6-.3L5 18.9l.8-3.1C4.7 14.4 4 12.6 4 10.6c0-3.6 3.4-6.4 8-6.4Z" /><circle cx="8.6" cy="10.6" r="1.05" fill="currentColor" stroke="none" /><circle cx="12" cy="10.6" r="1.05" fill="currentColor" stroke="none" /><circle cx="15.4" cy="10.6" r="1.05" fill="currentColor" stroke="none" />`,
@@ -26,33 +26,19 @@
   };
   const fuori = u => open(u, '_blank', 'noopener'), wa = t => fuori(apriWhatsApp(t)), a = h => { location.hash = h; }, scendi = q => document.querySelector(q)?.closest('section').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth', block: 'start' });
   const cerca = q => { const f = $('find'), i = $('q0'); if (!f || !i) return; i.value = q; f.requestSubmit(); };
-  const st = { cerca: false, tool: null, rapido: false, foglio: false, parla: false, voce: null, scelta: 0 };
-  const salvate = () => S.saved.length;
+  const st = { cerca: false, tool: null, parla: false, voce: null, scelta: 0 };
 
-  const STRUMENTI = [
-    ['chiama', _tl('belfort.chiama'), () => _t('belfort.il-numero-per-le-chiamate'), () => _t('belfort.scrivi-su-whatsapp'), () => wa(_t('belfort.ciao-mammuth-vorrei-essere-richiamato'))],
-    ['messaggi', _tl('belfort.messaggi'), () => _t('belfort.scrivici-su-whatsapp-il-messaggio'), () => _t('belfort.scrivici'), () => wa(_t('belfort.ciao-mammuth'))],
-    ['lens', _tl('belfort.mammuth-lens'), () => _t('belfort.inquadra-una-locandina-mammuth-legge'), () => _t('belfort.prova-lens'), () => { location.href = '/lens'; }],
-    ['esplora', _tl('belfort.esplora'), () => _t('belfort.sagre-feste-religiose-e-tradizioni'), () => _t('belfort.esplora-le-feste'), () => a('#cerca')],
-    ['musica', _tl('belfort.musica-live'), () => _t('belfort.le-feste-in-cui-la'), () => _t('belfort.cerca-musica'), () => cerca('musica')],
-    ['waitlist', _tl('belfort.lista-d-attesa'), () => _t('belfort.la-lista-d-attesa-non'), () => _t('belfort.scrivici'), () => wa(_t('belfort.ciao-mammuth-vorrei-sapere-quando'))],
-    ['intorno', _tl('belfort.intorno-a-te'), () => _t('belfort.le-feste-piu-vicine-con'), () => _t('belfort.cerca-vicino-a-me'), () => a('#cerca-vicino')],
-    ['programma', _tl('app.programma'), () => _t('belfort.il-calendario-delle-feste-giorno'), () => _t('belfort.apri-il-calendario'), () => a('#calendario')],
-    ['agenda', _tl('belfort.agenda'), () => salvate() ? _t('belfort.other', { n: salvate() }) : _t('belfort.nessuna-festa-salvata-per-ora'), () => _t('belfort.vai-alle-salvate'), () => a('#salvate')],
-    ['organizzatore', _tl('belfort.organizzatore'), () => _t('belfort.pro-loco-comitati-parrocchie-e'), () => _t('app.proponi-una-festa'), () => a('#proponi')],
-    ['racconta', _tl('belfort.racconta'), () => _t('belfort.hai-una-locandina-una-festa'), () => _t('belfort.racconta-con-lens'), () => { location.href = '/lens'; }],
-    ['ascolta', _tl('belfort.ascolta'), () => st.parla ? _t('belfort.sto-leggendo-la-presentazione-di') : _t('belfort.ascolta-la-presentazione-di-castel'), () => st.parla ? _t('belfort.ferma-l-ascolto') : _t('belfort.ascolta-ora'), () => leggi()],
-  ].map(([id, nome, testo, azione, fai]) => ({ id, nome, testo, azione, fai }));
-  const PRIMI = ['lens', 'esplora', 'intorno', 'agenda'], di = id => STRUMENTI.find(t => t.id === id), nome = x => x.nome;
+  // Nomi, funzioni e numeri degli strumenti stanno in strumenti.js, che si carica subito dopo.
+  const tutti = () => Strumenti.ORDINE, nome = id => Strumenti.NOMI[id];
 
   const zanna = (id, attiva, n) => `<span class="cb-zanna"><svg viewBox="0 0 44 50" class="cb-forma${attiva ? ' attiva' : ''}" aria-hidden="true"><path class="f" d="M15 2.2C21 1.2 29.5 1.4 35.5 3.4 34.2 10 33.6 15.5 35.2 21.5 37 28.5 35.8 36.5 30.5 42.5 25.8 47.8 18.5 49.6 13.8 48.2 8.6 46.6 5.2 41.5 3.8 34.5 2.2 26.5 3 17.5 5.8 10.8 8 5.6 11 3 15 2.2Z"/><path class="l" d="M10.2 6.2C7.7 10.2 6.4 15.2 6.6 20.2"/></svg><span>${svg(ICONE[id], 21, 1.6)}</span>${n ? `<b aria-hidden="true">${n > 99 ? '99+' : n}</b>` : ''}</span>`;
-  const tasto = (t, scritta) => { const on = st.tool === t.id, n = t.id === 'agenda' ? salvate() : 0; return `<button type="button" class="cb-t" data-cb-tool="${t.id}" aria-label="${nome(t)}${n ? `, ${n}` : ''}" aria-expanded="${on}" aria-haspopup="dialog">${zanna(t.id, on, n)}${on ? `<i aria-hidden="true"></i>` : ''}${scritta ? `<span class="cb-nome">${nome(t)}</span>` : `<span class="cb-suggerimento cb-vetro" aria-hidden="true">${nome(t)}</span>`}</button>`; };
-  const pannello = () => { const t = st.tool && di(st.tool); return t ? `<div class="cb-pannello cb-vetro" role="dialog" aria-label="${nome(t)}"><div>${zanna(t.id, true)}<div><strong>${nome(t)}</strong><p>${t.testo()}</p></div><button type="button" class="cb-x" data-cb="via" aria-label="${_t('belfort.chiudi-pannello')}">${svg(SEGNI.chiudi, 17)}</button></div><div class="cb-az"><button type="button" class="cb-oro" data-cb="fai">${t.azione()}</button>${st.rapido ? `<button type="button" class="cb-bordo" data-cb="via">${_t('belfort.chiudi')}</button>` : ''}</div></div>` : ''; };
+  const tasto = (id, scritta) => { const on = st.tool === id, n = Strumenti.segno(id); return `<button type="button" class="cb-t" data-cb-tool="${id}" aria-label="${nome(id)}${n ? `, ${Strumenti.detto(id, n)}` : ''}" aria-expanded="${on}" aria-haspopup="dialog">${zanna(id, on, n)}${on ? `<i aria-hidden="true"></i>` : ''}${scritta ? `<span class="cb-nome">${nome(id)}</span>` : `<span class="cb-suggerimento cb-vetro" aria-hidden="true">${nome(id)}</span>`}</button>`; };
+  // Pressione lunga: che cosa fa lo strumento, prima di aprirlo.
+  const pannello = () => { const t = st.tool; return t ? `<div class="cb-pannello cb-vetro" role="dialog" aria-label="${nome(t)}"><div>${zanna(t, true)}<div><strong>${nome(t)}</strong><p>${Strumenti.COSA[t]}</p></div><button type="button" class="cb-x" data-cb="via" aria-label="${_t('belfort.chiudi-pannello')}">${svg(SEGNI.chiudi, 17)}</button></div><div class="cb-az"><button type="button" class="cb-oro" data-cb="fai">${_t('st.apri')}</button><button type="button" class="cb-bordo" data-cb="via">${_t('belfort.chiudi')}</button></div></div>` : ''; };
   const scuro = () => document.documentElement.dataset.tema === 'scuro';
   const comandi = () => `<div class="cb-vetro cb-lingua" role="group" aria-label="${_t('belfort.lingua')}">${Lingua.tasti().map(l => `<button type="button" data-cb-lang="${l.c}" lang="${l.c}" aria-label="${l.nome}" aria-pressed="${Lingua.codice === l.c}">${l.sigla}</button>`).join('')}</div>
     <button type="button" class="cb-vetro cb-tondo" data-cb="tema" aria-label="${scuro() ? _t('belfort.passa-al-tema-chiaro') : _t('belfort.passa-al-tema-scuro')}">${svg(scuro() ? SEGNI.sole : SEGNI.luna)}</button>
     ${st.cerca ? `<form class="cb-vetro cb-cerca" id="cb-cerca" role="search"><input type="search" id="cb-q" aria-label="${_t('app.cerca')}" placeholder="${_t('belfort.cerca-eventi-citta')}"><button class="cb-oro" aria-label="${_t('app.cerca')}">${svg(SEGNI.vai, 15, 2)}</button><button type="button" data-cb="nocerca" aria-label="${_t('belfort.chiudi-ricerca')}">${svg(SEGNI.chiudi, 15, 2)}</button></form>` : `<button type="button" class="cb-vetro cb-tondo" data-cb="cerca" aria-label="${_t('belfort.apri-ricerca')}">${svg(SEGNI.lente)}</button>`}`;
-  const foglio = () => st.foglio ? `<div class="cb-foglio" data-cb="chiudifoglio"><div class="cb-vetro" role="dialog" aria-modal="true" aria-label="${_t('belfort.tutti-gli-strumenti')}"><div class="cb-testa"><p>${_t('belfort.strumenti')}</p><button type="button" class="cb-x" data-cb="chiudifoglio" aria-label="${_t('belfort.chiudi-strumenti')}">${svg(SEGNI.chiudi)}</button></div><div class="cb-griglia">${STRUMENTI.map(t => tasto(t, true)).join('')}</div></div></div>` : '';
 
   // Atlante vivente: una voce alla volta, con Luoghi, Tempi, Azione. I testi sono in atlante.js.
   const L = c => String(c), punti = l => `<ul>${l.map(x => `<li>${L(x)}</li>`).join('')}</ul>`;
@@ -72,10 +58,10 @@
       <div class="cb-testo"><div><p class="cb-d">${_t('app.scopri')}</p><h1><span class="cb-sr">${_t('app.scopri')} </span>Castel Belfort</h1><p class="cb-tag" id="cb-tag"></p><p class="cb-data" id="cb-data"></p></div></div>
       <div class="cb-spazio"></div>
       <div class="cb-basso"><p class="cb-vetro">${_t('belfort.foto-leonardo-convertino')}</p><button type="button" class="cb-play" data-cb="ascolta"></button></div>
-      <div class="cb-dock"><div class="cb-pan"></div><div class="cb-vetro" role="toolbar" aria-label="${_t('belfort.strumenti-scopri-castel-belfort')}">${STRUMENTI.map(t => tasto(t)).join('')}</div></div>
+      <div class="cb-dock"><div class="cb-pan"></div><div class="cb-vetro" role="toolbar" aria-label="${_t('belfort.strumenti-scopri-castel-belfort')}"></div></div>
     </div><button type="button" class="cb-fuori" data-cb="via" aria-label="${_t('belfort.chiudi-pannello-strumento')}" tabindex="-1" hidden></button></section>
     <div class="cb-fascia" role="group" aria-label="${_t('belfort.citta-degli-eventi')}"><div>${Object.entries(CITTA).map(([c, n]) => `<button type="button" data-cb-citta="${c}">${n}</button>`).join('<i aria-hidden="true"></i>')}</div></div>
-    <div class="cb-tel"><div class="cb-pan"></div><div class="cb-vetro" role="toolbar" aria-label="${_t('belfort.strumenti-scopri-castel-belfort')}">${PRIMI.map(id => tasto(di(id), true)).join('')}<button type="button" class="cb-t" data-cb="foglio" aria-label="${_t('belfort.altro-tutti-gli-strumenti')}" aria-haspopup="dialog">${zanna('altro')}<span class="cb-nome">${_t('belfort.altro')}</span></button></div></div><div id="cb-foglio"></div>`;
+    <div class="cb-tel"><div class="cb-pan"></div><div class="cb-vetro" role="toolbar" aria-label="${_t('belfort.strumenti-scopri-castel-belfort')}"></div></div>`;
 
   // Aggiorna solo ciò che cambia, così il fuoco della tastiera e lo scorrimento restano dove sono.
   function aggiorna() {
@@ -86,16 +72,24 @@
     $('cb-atlante').innerHTML = atlante(); { const n = r.querySelector('.cb-nav'); r.style.setProperty('--cb-sotto', n.offsetTop + n.offsetHeight + 'px'); }
     const p = r.querySelector('.cb-play'); p.setAttribute('aria-pressed', st.parla); p.setAttribute('aria-label', st.parla ? _t('belfort.ferma-la-presentazione-di-castel') : _t('belfort.scopri-ascolta-la-presentazione-di'));
     p.innerHTML = `<span>${_t('app.scopri')}</span><span class="cb-vetro${st.parla ? ' parla' : ''}">${svg(st.parla ? SEGNI.pausa : SEGNI.play, 20)}</span>`;
-    document.querySelectorAll('.cb-dock [data-cb-tool]').forEach(b => { b.outerHTML = tasto(di(b.dataset.cbTool)); });
-    document.querySelectorAll('.cb-tel [data-cb-tool]').forEach(b => { b.outerHTML = tasto(di(b.dataset.cbTool), true); });
+    barre();
     document.querySelectorAll('.cb-pan').forEach(e => { e.innerHTML = pannello(); });
-    r.querySelector('.cb-fuori').hidden = !st.tool && st.voce === null; $('cb-foglio').innerHTML = foglio(); r.querySelector('.cb-barra').classList.toggle('cercando', st.cerca); $('cb-comandi').innerHTML = comandi();
+    r.querySelector('.cb-fuori').hidden = !st.tool && st.voce === null; r.querySelector('.cb-barra').classList.toggle('cercando', st.cerca); $('cb-comandi').innerHTML = comandi();
+  }
+  // Sul telefono il dock porta gli strumenti scelti dalla persona, poi Altro.
+  function barre() {
+    const f = document.activeElement?.closest?.('.cb-dock,.cb-tel') && document.activeElement.dataset; if (typeof Strumenti === 'undefined') return;
+    const d = document.querySelector('.cb-dock>.cb-vetro'), t = document.querySelector('.cb-tel>.cb-vetro'); if (!d) return; const n = Strumenti.segno('altro');
+    d.innerHTML = tutti().map(id => tasto(id)).join('');
+    t.innerHTML = `${Strumenti.dock().map(id => tasto(id, true)).join('')}<button type="button" class="cb-t" data-cb="foglio" aria-label="${_t('belfort.altro-tutti-gli-strumenti')}${n ? `, ${Strumenti.detto('altro', n)}` : ''}" aria-haspopup="dialog">${zanna('altro', false, n)}<span class="cb-nome">${_t('belfort.altro')}</span></button>`;
+    if (f) fuoco(f.cbTool ? `[data-cb-tool=${f.cbTool}]` : '[data-cb=foglio]');
   }
   const fuoco = q => [...document.querySelectorAll(q)].find(e => e.offsetParent !== null)?.focus({ preventScroll: true });
   const vibra = n => { try { navigator.vibrate?.(n); } catch { /* non disponibile */ } };
-  function apri(id, rapido = false) { vibra(rapido ? 18 : 10); st.foglio = false; st.voce = null; st.rapido = rapido; st.tool = st.tool === id && !rapido ? null : id; aggiorna(); st.tool ? fuoco('.cb-pannello .cb-oro') : fuoco(`[data-cb-tool=${id}]`); }
-  function apriVoce(i) { vibra(10); const chiude = st.voce === i; st.tool = null; st.foglio = false; st.scelta = i; st.voce = chiude ? null : i; aggiorna(); const b = document.querySelector(`[data-cb-nav="${i}"]`), u = b.closest('ul'); u.scrollTo({ left: b.parentElement.offsetLeft - (u.clientWidth - b.offsetWidth) / 2, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); chiude ? b.focus({ preventScroll: true }) : $('cb-atl-t').focus({ preventScroll: true }); }
-  function chiudi() { if (st.voce !== null) { const i = st.voce; st.voce = null; aggiorna(); return document.querySelector(`[data-cb-nav="${i}"]`).focus({ preventScroll: true }); } const id = st.tool, f = st.foglio; if (!id && !f) return; st.tool = null; st.foglio = false; aggiorna(); fuoco(f ? '[data-cb=foglio]' : `[data-cb-tool=${id}]`); if (id && !document.activeElement?.dataset.cbTool) fuoco('[data-cb=foglio]'); }
+  // Un tocco apre lo strumento; la pressione lunga lo spiega.
+  function apri(id, rapido, el) { st.voce = null; if (!rapido) { st.tool = null; aggiorna(); return Strumenti.apri(id, {}, [...document.querySelectorAll(`[data-cb-tool=${id}]`)].find(e => e.offsetParent !== null)); } vibra(18); st.tool = id; aggiorna(); fuoco('.cb-pannello .cb-oro'); }
+  function apriVoce(i) { vibra(10); const chiude = st.voce === i; st.tool = null; st.scelta = i; st.voce = chiude ? null : i; aggiorna(); const b = document.querySelector(`[data-cb-nav="${i}"]`), u = b.closest('ul'); u.scrollTo({ left: b.parentElement.offsetLeft - (u.clientWidth - b.offsetWidth) / 2, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); chiude ? b.focus({ preventScroll: true }) : $('cb-atl-t').focus({ preventScroll: true }); }
+  function chiudi() { if (st.voce !== null) { const i = st.voce; st.voce = null; aggiorna(); return document.querySelector(`[data-cb-nav="${i}"]`).focus({ preventScroll: true }); } const id = st.tool; if (!id) return; st.tool = null; aggiorna(); fuoco(`[data-cb-tool=${id}]`); }
   const zitto = () => { try { speechSynthesis.cancel(); } catch { /* voce non disponibile */ } st.parla = false; };
   function leggi() {
     if (st.parla) { zitto(); return aggiorna(); }
@@ -108,8 +102,8 @@
   const AZIONI = {
     tema: () => { Tema.scegli(scuro() ? 'chiaro' : 'scuro'); aggiorna(); fuoco('[data-cb=tema]'); },
     cerca: () => { st.cerca = true; aggiorna(); $('cb-q').focus(); }, nocerca: () => { st.cerca = false; aggiorna(); fuoco('[data-cb=cerca]'); },
-    via: chiudi, foglio: () => { vibra(10); st.tool = null; st.voce = null; st.foglio = true; aggiorna(); fuoco('.cb-foglio [data-cb-tool]'); }, ascolta: () => { leggi(); fuoco('.cb-play'); },
-    fai: () => { const t = di(st.tool); if (t.id !== 'ascolta') { st.tool = null; aggiorna(); } t.fai(); if (t.id === 'ascolta') fuoco('.cb-pannello .cb-oro'); },
+    via: chiudi, foglio: b => { st.tool = null; st.voce = null; aggiorna(); Strumenti.apri('altro', {}, document.querySelector('[data-cb=foglio]')); }, ascolta: () => { leggi(); fuoco('.cb-play'); },
+    fai: () => apri(st.tool),
   };
   let lungo, tenuto = false;
   document.addEventListener('click', e => {
@@ -122,7 +116,6 @@
     if (b.matches('.cb-atl') && b !== e.target) return;
     if (d.cbLang) { zitto(); return Lingua.scegli(d.cbLang).then(() => fuoco(`[data-cb-lang=${d.cbLang}]`), () => toast(_t('belfort.la-lingua-non-si-carica'))); }
     if (d.cbCitta) return cerca(String(CITTA[d.cbCitta]));
-    if (d.cb === 'chiudifoglio') { if (b === e.target || b.matches('.cb-x')) chiudi(); return; }
     AZIONI[d.cb]?.();
   });
   document.addEventListener('submit', e => { if (e.target.id !== 'cb-cerca') return; e.preventDefault(); e.stopImmediatePropagation(); const q = $('cb-q').value.trim(); if (!q) return $('cb-q').focus(); st.cerca = false; cerca(q); }, true);
@@ -134,10 +127,10 @@
   document.addEventListener('contextmenu', e => { const b = e.target.closest?.('[data-cb-tool]'); if (b) { e.preventDefault(); if (!tenuto) apri(b.dataset.cbTool, true); } });
   addEventListener('keydown', e => {
     if (e.key === 'Escape') { if (st.cerca && document.activeElement?.closest('#cb-cerca')) AZIONI.nocerca(); else chiudi(); }
-    const f = e.key === 'Tab' && document.querySelector('.cb-foglio,.cb-atl'); if (!f) return;
+    const f = e.key === 'Tab' && document.querySelector('.cb-atl'); if (!f) return;
     const l = [...f.querySelectorAll('button,a,[tabindex="0"]')], i = l.indexOf(document.activeElement); if (e.shiftKey ? i <= 0 : i === l.length - 1) { e.preventDefault(); l[e.shiftKey ? l.length - 1 : 0].focus(); }
   });
-  addEventListener('hashchange', () => { zitto(); Object.assign(st, { voce: null, scelta: 0, tool: null, foglio: false, cerca: false }); });
+  addEventListener('hashchange', () => { zitto(); Object.assign(st, { voce: null, scelta: 0, tool: null, cerca: false }); });
   addEventListener('pagehide', zitto);
   addEventListener('resize', bordi);
   matchMedia('(prefers-color-scheme:dark)').addEventListener('change', () => aggiorna());
@@ -158,4 +151,5 @@
   draw = top => { disegna(top); oss?.disconnect(); delete document.body.dataset.cbVia; const d = document.querySelector('.cb-dock'); if (!d) return; aggiorna(); document.querySelector('.cb-nav ul').addEventListener('scroll', bordi, { passive: true }); oss = new IntersectionObserver(l => { document.body.toggleAttribute('data-cb-via', !l[l.length - 1].isIntersecting); }); oss.observe($('belfort')); };
   // Su rete lenta i dati possono arrivare prima di questo file.
   if (Object.keys(S.terr).length) draw();
+  return { zanna, tasto: id => tasto(id, true), dock: barre, aggiorna };
 })();

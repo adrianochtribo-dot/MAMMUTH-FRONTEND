@@ -6,7 +6,7 @@ const SOLO = process.env.FORMA; // una forma sola, per ripetere in fretta
 (async () => {
   const b = await chromium.launch(); let ko = 0, n = 0;
   const uno = async ([forma, d]) => { for (const tema of ['light', 'dark']) {
-    const c = await b.newContext({ ...d, defaultBrowserType: undefined, colorScheme: tema, locale: 'it-IT' }), p = await c.newPage(), lungo = forma !== 'computer';
+    const c = await b.newContext({ serviceWorkers: 'block', ...d, defaultBrowserType: undefined, colorScheme: tema, locale: 'it-IT' }), p = await c.newPage(), lungo = forma !== 'computer';
     const t = (nome, ok, x = '') => { n++; if (!ok) { ko++; console.log('NO', forma, tema, nome, x); } };
     p.on('pageerror', e => t('errore ' + e.message, false));
     const pronta = () => p.waitForSelector('body[data-view]'), foto = nome => process.env.FOTO && p.screenshot({ path: `${process.env.FOTO}/${forma}-${tema}-${nome}.png` });
@@ -48,6 +48,6 @@ const SOLO = process.env.FORMA; // una forma sola, per ripetere in fretta
     await c.close(); } };
   await Promise.all(FORME.filter(f => !SOLO || f[0] === SOLO).map(uno));
   // Movimento ridotto: nessuna animazione di misura.
-  const p = await (await b.newContext({ ...devices['iPhone 13'], defaultBrowserType: undefined, reducedMotion: 'reduce' })).newPage(); await p.goto(B + '/#calendario'); await p.waitForSelector('body[data-view]'); await p.click('.tasto-ora'); n++; if (await p.evaluate(() => document.querySelector('.tasto-vetro').getAnimations({ subtree: true }).length)) { ko++; console.log('NO animazioni con movimento ridotto'); }
+  const p = await (await b.newContext({ serviceWorkers: 'block', ...devices['iPhone 13'], defaultBrowserType: undefined, reducedMotion: 'reduce' })).newPage(); await p.goto(B + '/#calendario'); await p.waitForSelector('body[data-view]'); await p.click('.tasto-ora'); n++; if (await p.evaluate(() => document.querySelector('.tasto-vetro').getAnimations({ subtree: true }).length)) { ko++; console.log('NO animazioni con movimento ridotto'); }
   console.log(`${n - ko}/${n}`); process.exitCode = ko ? 1 : 0; await b.close();
 })();

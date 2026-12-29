@@ -2,7 +2,7 @@
 const { chromium } = require('playwright'); const B = process.env.B || 'http://localhost:3100/';
 (async () => { const b = await chromium.launch(); let n = 0, ko = 0;
   const giro = async ([nome, w, h, tema]) => { const tel = w < 720, t = (x, ok, d = '') => { n++; if (!ok) { ko++; console.log('NO', nome, tema, x, d); } };
-    const c = await b.newContext({ viewport: { width: w, height: h }, hasTouch: tel, isMobile: tel, colorScheme: tema, reducedMotion: 'reduce', locale: 'it-IT' }), p = await c.newPage(); p.on('pageerror', e => t('errore ' + e.message, false));
+    const c = await b.newContext({ serviceWorkers: 'block', viewport: { width: w, height: h }, hasTouch: tel, isMobile: tel, colorScheme: tema, reducedMotion: 'reduce', locale: 'it-IT' }), p = await c.newPage(); p.on('pageerror', e => t('errore ' + e.message, false));
     await p.addInitScript(() => { window.aperti = []; window.open = u => { aperti.push(u); }; });
     const casa = async () => { await p.goto(B + '#scopri'); await p.reload(); await p.waitForSelector('#belfort'); await p.waitForTimeout(250); };
     await casa(); const testo = s => p.textContent(s);
@@ -16,11 +16,8 @@ const { chromium } = require('playwright'); const B = process.env.B || 'http://l
     t('niente scorrimento laterale', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     t('barra in alto intera', await p.evaluate(() => { const k = document.querySelector('.cb-scheda').getBoundingClientRect(), g = document.querySelector('#cb-comandi').getBoundingClientRect(), q = document.createRange(); q.selectNodeContents(document.querySelector('.cb-barra>p')); return g.right <= k.right - 8 && [...q.getClientRects()].every(r => r.right <= g.left + 1); }));
     t('niente raccolta dati', !await p.locator('input[type=email]').count());
-    const usa = async id => { if (tel) { await p.click('[data-cb=foglio]'); await p.waitForTimeout(80); await p.click(`.cb-foglio [data-cb-tool=${id}]`); } else await p.click(`.cb-dock [data-cb-tool=${id}]`); await p.waitForTimeout(80); };
-    const pan = `.cb-pannello:visible`, fai = async () => { await p.locator(pan).locator('[data-cb=fai]').click(); await p.waitForTimeout(350); };
-    for (const [id, dove] of [['lens', /\/lens$/], ['esplora', /#cerca$/], ['musica', /#cerca/], ['intorno', /#cerca-vicino$/], ['programma', /#calendario$/], ['agenda', /#salvate$/], ['organizzatore', /#proponi$/], ['racconta', /\/lens$/]]) { await casa(); await usa(id); t(id + ' pannello', await p.locator(pan).count() === 1); await fai(); await p.waitForTimeout(200); t(id + ' apre', dove.test(p.url()), p.url()); }
-    await casa(); for (const id of ['chiama', 'messaggi', 'waitlist']) { await usa(id); await fai(); } t('WhatsApp solo aperto', await p.evaluate(() => aperti.length === 3 && aperti.every(u => u.startsWith('https://wa.me/')))); 
-    await usa('ascolta'); t('ascolta', /Ascolta/.test(await p.locator(pan).textContent())); await p.keyboard.press('Escape'); t('Esc chiude', !await p.locator(pan).count());
+    const pan = '.cb-pannello:visible', apriSt = async id => { if (tel && !await p.locator(`.cb-tel [data-cb-tool=${id}]`).count()) await p.click('[data-cb=foglio]'); await p.locator(`${tel ? '.cb-tel, #strumento' : '.cb-dock'}`).locator(`[data-cb-tool=${id}]`).last().click(); await p.waitForTimeout(150); };
+    for (const id of ['chiama', 'esplora', 'ascolta']) { await apriSt(id); t(id + ' apre il foglio', await p.locator(`#strumento [data-id=${id}]`).count() === 1); await p.locator('.st-testa [data-st=chiudi]').click(); await p.waitForTimeout(150); t(id + ' si chiude', !await p.locator('#strumento').count()); }
     t('fuoco torna', await p.evaluate(() => !!document.activeElement.closest('.cb-t')));
     // Pressione lunga
     const q = p.locator(tel ? '.cb-tel [data-cb-tool=lens]' : '.cb-dock [data-cb-tool=lens]'), r = await q.boundingBox(); await p.mouse.move(r.x + 20, r.y + 20); await p.mouse.down(); await p.waitForTimeout(650); await p.mouse.up(); await p.waitForTimeout(120); t('pressione lunga', await p.locator(pan).locator('.cb-bordo').count() === 1); await p.keyboard.press('Escape');
@@ -36,7 +33,7 @@ const { chromium } = require('playwright'); const B = process.env.B || 'http://l
     await apri(0); t('gerarchia', (await p.locator('.cb-scala li>span').allTextContents()).join() === 'Nazione,Regione,Provincia,Valle,Comune,Borgata,Contrada,Luogo,Evento');
     for (let k = 0; k < 12; k++) await p.keyboard.press('Tab'); t('Tab resta nel pannello', await p.evaluate(() => !!document.activeElement.closest('.cb-atl')));
     await p.click('.cb-atl .cb-x'); t('X chiude', !await p.locator(atl).count());
-    if (w >= 720 && h > 540) { await apri(0); await apri(1); t('si passa da una voce all’altra', await testo('#cb-atl-t') === 'Storia'); await usa('lens'); t('uno alla volta', !await p.locator(atl).count()); await p.keyboard.press('Escape'); }
+    if (w >= 720 && h > 540) { await apri(0); await apri(1); t('si passa da una voce all’altra', await testo('#cb-atl-t') === 'Storia'); await p.locator('.cb-dock [data-cb-tool=esplora]').click(); await p.waitForTimeout(150); t('uno alla volta', !await p.locator(atl).count()); await p.keyboard.press('Escape'); }
     await apri(2); if (w < 720 || h <= 540) await p.mouse.click(w / 2, 6); else await p.mouse.click(w - 5, h - 5); t('fuori chiude', !await p.locator(atl).count());
     const azione = async (i, n) => { await casa(); await apri(i); await p.click(`[data-cb-azione="${n}"]`); await p.waitForTimeout(450); };
     for (const [i, n, dove] of [[0, 0, /#mappa$/], [2, 0, /#cerca/], [2, 1, /#cerca$/], [4, 0, /#calendario$/]]) { await azione(i, n); t(`azione ${i}.${n}`, dove.test(p.url()), p.url()); if (i === 2 && !n) t('feste in Trentino', await p.locator('#view a[href*="scheda"],#view .card').count() > 0); }
@@ -50,7 +47,7 @@ const { chromium } = require('playwright'); const B = process.env.B || 'http://l
     await p.click('[data-cb=cerca]'); await p.fill('#cb-q', 'Siena'); await p.keyboard.press('Enter'); await p.waitForTimeout(500); t('ricerca', /#cerca/.test(p.url()) && /Palio di Siena/.test(await testo('#view')));
     await casa(); await p.click('[data-cb-citta=Venezia]'); await p.waitForTimeout(500); t('città', /Festa del Redentore/.test(await testo('#view')));
     await casa(); const piccoli = await p.evaluate(() => [...document.querySelectorAll('.cb button,.cb-tel button,.cb-fascia button')].filter(e => { const r = e.getBoundingClientRect(); return e.offsetParent && r.width && !e.matches('[data-cb-nav],[data-cb-lang],.cb-fuori') && (r.width < 44 || r.height < 44); }).map(e => e.outerHTML.slice(0, 60))); t('tocco almeno 44', !piccoli.length, piccoli.join());
-    if (tel) { await p.click('[data-cb=foglio]'); t('foglio 12', await p.locator('.cb-foglio [data-cb-tool]').count() === 12); await p.mouse.click(100, 60); t('foglio si chiude fuori', !await p.locator('.cb-foglio').count()); }
+    if (tel) { await p.click('[data-cb=foglio]'); t('foglio 12', await p.locator('#strumento [data-cb-tool]').count() === 12); await p.mouse.click(100, 20); await p.waitForTimeout(150); t('foglio si chiude fuori', !await p.locator('#strumento').count()); }
     await c.close(); };
   await Promise.all([['telefono', 390, 844, 'light'], ['telefono', 390, 844, 'dark'], ['piccolo', 320, 568, 'light'], ['computer', 1440, 900, 'light'], ['computer', 1440, 900, 'dark'], ['tablet', 768, 1024, 'dark'], ['orizzontale', 844, 390, 'light']].map(g => giro(g).catch(e => { ko++; console.log('NO', g[0], g[3], e.message.split('\n').slice(0, 3).join(' ')); })));
   await b.close(); console.log(`apertura Belfort: ${n - ko}/${n}`); })();

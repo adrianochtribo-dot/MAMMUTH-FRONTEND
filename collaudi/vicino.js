@@ -7,7 +7,7 @@ const FORME = [['piccolo', { viewport: { width: 320, height: 568 }, isMobile: tr
   const b = await chromium.launch(); let ko = 0, n = 0;
   const uno = async ([forma, d], tema) => {
     const t = (nome, ok, x = '') => { n++; if (!ok) { ko++; console.log('NO', forma, tema, nome, x); } };
-    const nuovo = async (o = {}) => { const c = await b.newContext({ ...d, defaultBrowserType: undefined, colorScheme: tema, locale: 'it-IT', timezoneId: 'Europe/Rome', geolocation: LATINA, permissions: ['geolocation'], ...o }), p = await c.newPage(); p.setDefaultTimeout(8000); p.on('pageerror', e => t('errore ' + e.message, false)); return p; };
+    const nuovo = async (o = {}) => { const c = await b.newContext({ serviceWorkers: 'block', ...d, defaultBrowserType: undefined, colorScheme: tema, locale: 'it-IT', timezoneId: 'Europe/Rome', geolocation: LATINA, permissions: ['geolocation'], ...o }), p = await c.newPage(); p.setDefaultTimeout(8000); p.on('pageerror', e => t('errore ' + e.message, false)); return p; };
     const vai = async (p, h) => { await p.goto(B + '/' + h); await p.waitForSelector('body[data-view]'); }, testo = p => p.locator('#view').innerText(), foto = (p, nome) => process.env.FOTO && p.screenshot({ path: `${process.env.FOTO}/${forma}-${tema}-${nome}.png` });
     const largo = p => p.evaluate(() => document.documentElement.scrollWidth - innerWidth), numero = s => +(s.match(/(\d+) fest[ae]/) || [])[1];
 
