@@ -27,6 +27,7 @@ export default function PaginaScheda({ params }: Props) {
   if (!s) notFound()
   return (
     <Cornice>
+      {s.eventi.length > 0 && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(s.eventi).replace(/</g, '\\u003c') }} />}
       <main id="view">
         <div className="wrap pad">
           <h1>{s.titolo}</h1>
