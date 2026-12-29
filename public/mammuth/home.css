@@ -1,0 +1,87 @@
+/* Home, «Luce di festa» (SÌ di Leonardo, 29-12-2026, 18:14 Roma): stessa lingua della pagina festa. Ogni regola vale solo per body[data-view=scopri].
+   Struttura e comportamento restano in belfort.css e belfort.js; colori e carattere sono in cima a festa.css. */
+body[data-view=scopri]{--cb-pieno:#f8f3e8;--cb-linea:rgba(176,128,42,.6);--cb-micro:#5c5140}
+:root[data-tema=scuro] body[data-view=scopri]{--cb-pieno:#14110d;--cb-linea:rgba(201,154,60,.6);--cb-micro:#c9bda8}
+:root body[data-view=scopri] .cb{padding:0;background:none}
+:root body[data-view=scopri] .cb-scheda{max-width:none;min-height:max(66vh,400px);min-height:max(66svh,400px);border-radius:0;box-shadow:none;background:#14110d;color:#fff8ec}
+
+/* foto: piena, con il velo solo dove c'è il testo */
+body[data-view=scopri] .cb-foto i{display:none}
+body[data-view=scopri] .cb-foto img{transform:scale(1.07);transform-origin:42% 100%}
+body[data-view=scopri] .cb-foto::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(20,17,13,.84) 0,rgba(20,17,13,.62) 60px,rgba(20,17,13,.1) 150px,rgba(20,17,13,0) 42%)}
+
+/* testata: logo e tre tasti uguali su una riga */
+body[data-view=scopri] .cb-barra{box-sizing:border-box;width:100%;max-width:1200px;margin:0 auto;padding:calc(7px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px));gap:8px;color:#fff8ec}
+body[data-view=scopri] .cb-barra>p{align-items:center;gap:8px;min-height:44px;font-size:19px;line-height:1;font-weight:600;letter-spacing:0;white-space:nowrap}
+body[data-view=scopri] .cb-barra img{height:30px;width:auto;filter:invert(1)}
+body[data-view=scopri] #cb-comandi{gap:8px}
+body[data-view=scopri] .cb .cb-tondo{padding:0;border:1px solid rgba(255,248,236,.28);background:rgba(20,17,13,.5);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:none;color:#fff8ec}
+body[data-view=scopri] .cb .cb-lingua{font-size:14px;font-weight:600;letter-spacing:0}
+body[data-view=scopri] .cb-cerca{background:var(--cb-pieno);box-shadow:none}
+
+/* titolo in basso, sopra un velo che segue il testo */
+body[data-view=scopri] .cb-testo{margin:auto 0 0;padding:110px max(16px,env(safe-area-inset-right,0px),calc(50% - 584px)) 22px max(16px,env(safe-area-inset-left,0px),calc(50% - 584px))}
+body[data-view=scopri] .cb-testo::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(20,17,13,0) 0,rgba(20,17,13,.74) 104px,rgba(20,17,13,.9) 65%,#14110d 100%)}
+body[data-view=scopri] .cb-testo>div{padding:0;padding-inline-end:76px;border:0}
+body[data-view=scopri] .cb-testo :is(p,h1){text-shadow:none}
+body[data-view=scopri] .cb .cb-d{font-size:16px;font-weight:400;letter-spacing:0;text-transform:none;opacity:1;color:#f0cd84}
+body[data-view=scopri] .cb h1{margin-top:8px;font-size:39px;line-height:1.04;letter-spacing:-.02em}
+body[data-view=scopri] .cb .cb-tag{margin-top:8px;font-size:18px;line-height:1.35;font-style:normal;opacity:1}
+body[data-view=scopri] .cb .cb-data{margin-top:8px;font-size:12.5px;line-height:1.45;letter-spacing:0;text-transform:none;color:#d8ccb8}
+body[data-view=scopri] .cb-data::before{display:none}
+body[data-view=scopri] .cb .cb-credito{font-size:12.5px;line-height:1.45;color:#d8ccb8}
+body[data-view=scopri] .cb-basso{position:absolute;inset-inline-end:max(16px,calc(50% - 584px));bottom:22px;padding:0}
+body[data-view=scopri] .cb-play>span:first-child{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+body[data-view=scopri] .cb-play .cb-vetro{border:0;background:var(--lf-tasto);color:#241a08;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+
+/* le sette voci, sotto la foto */
+body[data-view=scopri] .cb-nav{box-sizing:border-box;width:100%;max-width:1200px;margin:0 auto;padding:12px 6px 6px}
+body[data-view=scopri] .cb-nav ul{padding:0;border:0;border-radius:0;background:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+body[data-view=scopri] .cb .cb-nav button{padding:4px 10px 9px;border-radius:0}
+body[data-view=scopri] .cb-nav button>span{font-size:17px;line-height:1.3;font-weight:500;letter-spacing:0;color:var(--ink)}
+body[data-view=scopri] .cb-nav small{font-size:13px;line-height:1.35;letter-spacing:0;color:var(--soft)}
+body[data-view=scopri] .cb-nav .on::after{display:none}
+body[data-view=scopri] .cb-nav .on::before{right:10px;bottom:3px;height:2px;background:var(--lf-oro)}
+
+/* le città */
+body[data-view=scopri] .cb-fascia{padding:0;border-color:var(--line);background:none}
+body[data-view=scopri] .cb-fascia>div{gap:16px;padding:0 16px}
+body[data-view=scopri] .cb-fascia button{min-width:44px;font-family:var(--archivo),system-ui,sans-serif;font-size:17px;line-height:1.3;letter-spacing:0;text-transform:none;color:var(--soft)}
+body[data-view=scopri] .cb-fascia button:hover{color:var(--ink)}
+body[data-view=scopri] .cb-fascia i{width:5px;height:5px}
+
+/* barra degli strumenti: piena e ferma in basso, il testo le passa sotto senza trasparire */
+body[data-view=scopri] .cb-dock>.cb-vetro{border-color:var(--line);background:var(--bg);box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+@media(max-width:719.98px){
+body[data-view=scopri] .cb-tel{inset:auto 0 0}
+body[data-view=scopri] .cb-tel>.cb-vetro{padding:6px 6px max(10px,env(safe-area-inset-bottom,0px));border:0;border-top:1px solid var(--line);border-radius:0;background:var(--bg);box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+body[data-view=scopri] .cb-nome{font-size:11px}@media(min-width:360px){body[data-view=scopri] .cb-nome{white-space:nowrap}}
+}
+
+/* il resto della Home */
+body[data-view=scopri] .cb-intro .claim{font-size:15px;font-weight:400;letter-spacing:0;color:var(--lf-oro)}
+body[data-view=scopri] .cb-intro h2{margin-top:10px;font-size:39px;line-height:1.04;font-weight:300;letter-spacing:-.02em}
+body[data-view=scopri] #view section h2{font-size:27px;font-weight:300;letter-spacing:-.015em}
+body[data-view=scopri] #view h3{font-weight:500}
+body[data-view=scopri] .find :is(input,select){padding-inline:20px;border-color:var(--edge);border-radius:26px;background-color:var(--field);color:var(--ink)}
+body[data-view=scopri] #view .btn{border-radius:26px;font-weight:600}
+body[data-view=scopri] #view .btn:not(.alt){border-color:var(--lf-tasto);background:var(--lf-tasto);color:#241a08}
+body[data-view=scopri] #view .heart svg{background:rgba(20,17,13,.5);stroke:#fff8ec;box-shadow:0 0 0 1px rgba(255,248,236,.28)}
+body[data-view=scopri] #view .heart[aria-pressed=true] svg{fill:#e6bc5e;stroke:#e6bc5e}
+
+@media(max-width:359.98px){body[data-view=scopri] .cb-barra{gap:4px}body[data-view=scopri] .cb h1,body[data-view=scopri] .cb-intro h2{font-size:34px}body[data-view=scopri] .cb-nome{font-size:10.5px}}
+@media(min-width:720px){
+body[data-view=scopri] .cb-testo{padding-bottom:64px}body[data-view=scopri] .cb-basso{bottom:64px}
+body[data-view=scopri] .cb-nav{margin-top:46px;padding-top:0}
+body[data-view=scopri] .cb h1{font-size:clamp(44px,7vw,92px);line-height:.99;letter-spacing:-.025em}
+body[data-view=scopri] .cb .cb-tag{font-size:22px}
+body[data-view=scopri] .cb-intro h2{font-size:clamp(39px,5vw,64px)}
+}
+@media(min-width:1000px) and (min-height:501px){
+:root body[data-view=scopri] .cb-scheda{min-height:min(84svh,820px)}
+body[data-view=scopri] .cb-barra{padding-top:calc(10px + env(safe-area-inset-top,0px))}
+}
+/* La voce aperta sta sopra la foto, attaccata alla riga delle voci. */
+@media(min-width:720px) and (min-height:540.02px){body[data-view=scopri] .cb-atl{align-items:flex-end;padding:72px 24px 48px}body[data-view=scopri] .cb-atl>.cb-vetro{max-height:min(100%,calc(100svh - 24px))}}
+@media(max-height:540px) and (orientation:landscape){:root body[data-view=scopri] .cb-scheda{min-height:92svh}body[data-view=scopri] .cb h1{font-size:40px}body[data-view=scopri] .cb-testo{padding-top:60px}}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more){body[data-view=scopri] .cb .cb-tondo{background:#14110d;-webkit-backdrop-filter:none;backdrop-filter:none}}

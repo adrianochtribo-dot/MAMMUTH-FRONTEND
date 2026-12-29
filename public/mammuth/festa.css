@@ -1,8 +1,8 @@
-/* Pagina di una festa, «Luce di festa» (SÌ di Leonardo, 29-12-2026, 17:06 Roma). Ogni regola vale solo per body[data-view=festa]. */
-body[data-view=festa]{--bg:#f8f3e8;--ink:#211d18;--soft:#5c5140;--line:#dccfb6;--edge:#8d7a58;--field:#f0e7d6;--act:#80560f;--actink:#fff8ec;--ok:#80560f;--warn:#f3e3bd;--sea:#e9e0cd;--land:#d8c9aa;--lf-oro:#80560f;--lf-tasto:#c99a3c;background:var(--bg);color:var(--ink)}
-:root[data-tema=scuro] body[data-view=festa]{--bg:#14110d;--ink:#fff8ec;--soft:#c9bda8;--line:#3a3226;--edge:#8a7a5c;--field:#211d18;--act:#e6bc5e;--actink:#241a08;--ok:#e6bc5e;--warn:#33270f;--sea:#0f0d0a;--land:#2c251a;--lf-oro:#e6bc5e;--lf-tasto:#e6bc5e}
-@media(prefers-contrast:more){body[data-view=festa]{--soft:#3a3226;--line:#8d7a58;--act:#5c3c06;--lf-oro:#5c3c06}:root[data-tema=scuro] body[data-view=festa]{--soft:#e8decb;--line:#a8946c;--act:#f6d998;--lf-oro:#f6d998}}
-body[data-view=festa] #view{font-family:var(--archivo),system-ui,sans-serif}
+/* Pagina di una festa, «Luce di festa» (SÌ di Leonardo, 29-12-2026, 17:06 Roma). Ogni regola vale solo per body[data-view=festa]; colori e carattere anche per la Home (home.css). */
+body:is([data-view=festa],[data-view=scopri]){--bg:#f8f3e8;--ink:#211d18;--soft:#5c5140;--line:#dccfb6;--edge:#8d7a58;--field:#f0e7d6;--act:#80560f;--actink:#fff8ec;--ok:#80560f;--warn:#f3e3bd;--sea:#e9e0cd;--land:#d8c9aa;--lf-oro:#80560f;--lf-tasto:#c99a3c;background:var(--bg);color:var(--ink)}
+:root[data-tema=scuro] body:is([data-view=festa],[data-view=scopri]){--bg:#14110d;--ink:#fff8ec;--soft:#c9bda8;--line:#3a3226;--edge:#8a7a5c;--field:#211d18;--act:#e6bc5e;--actink:#241a08;--ok:#e6bc5e;--warn:#33270f;--sea:#0f0d0a;--land:#2c251a;--lf-oro:#e6bc5e;--lf-tasto:#e6bc5e}
+@media(prefers-contrast:more){body:is([data-view=festa],[data-view=scopri]){--soft:#3a3226;--line:#8d7a58;--act:#5c3c06;--lf-oro:#5c3c06}:root[data-tema=scuro] body:is([data-view=festa],[data-view=scopri]){--soft:#e8decb;--line:#a8946c;--act:#f6d998;--lf-oro:#f6d998}}
+body:is([data-view=festa],[data-view=scopri]) #view{font-family:var(--archivo),system-ui,sans-serif}
 body[data-view=festa] main{padding-bottom:40px}
 
 /* intestazione sopra la foto */
