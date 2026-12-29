@@ -1,7 +1,6 @@
 'use client';
 import Link from 'next/link'
 import { useState } from 'react'
-import SentinellaForm from '@/components/SentinellaForm'
 
 export default function PresidiaPage() {
   const [hover, setHover] = useState(false)
@@ -123,7 +122,7 @@ export default function PresidiaPage() {
       `}</style>
 
       <div className="presidia-grid">
-        {/* COLONNA SINISTRA — form + istruzioni */}
+        {/* COLONNA SINISTRA */}
         <div className="presidia-col-form">
           <div style={{ width: '100%', maxWidth: '640px' }}>
             {/* TASTO TORNA ALLA HOME — glass / futuristico */}
@@ -161,9 +160,24 @@ export default function PresidiaPage() {
               </Link>
             </div>
 
-            <SentinellaForm />
+            {/* Il modulo raccoglieva nome e contatto senza informativa privacy: sospeso il 29-12-2026. */}
+            <div
+              style={{
+                padding: '28px',
+                borderRadius: '20px',
+                background: 'rgba(255,255,255,0.75)',
+                border: '1px solid rgba(0,0,0,0.06)',
+              }}
+            >
+              <h1 style={{ fontSize: '24px', fontWeight: 600, color: '#1D1D1F', margin: '0 0 8px' }}>
+                Candidature sospese
+              </h1>
+              <p style={{ fontSize: '15px', lineHeight: 1.55, color: 'rgba(29,29,31,0.82)', margin: 0 }}>
+                Per ora non raccogliamo candidature. Questa pagina non ti chiede né nome né contatto.
+              </p>
+            </div>
 
-            {/* SEZIONE ISTRUZIONI — sotto il form, micro-copy ad alta densità */}
+            {/* A COSA SERVE */}
             <div
               style={{
                 marginTop: '28px',
@@ -193,7 +207,7 @@ export default function PresidiaPage() {
                   fontSize: '15px',
                   lineHeight: 1.55,
                   color: 'rgba(29,29,31,0.82)',
-                  margin: '0 0 22px',
+                  margin: 0,
                 }}
               >
                 Una Sentinella presidia il proprio borgo: segnala gli eventi reali del territorio
@@ -202,47 +216,6 @@ export default function PresidiaPage() {
                 nel catalogo pubblico, proteggendo la memoria identitaria locale dal rumore e dalle
                 notizie inventate.
               </p>
-
-              <ol
-                style={{
-                  listStyle: 'none',
-                  margin: 0,
-                  padding: 0,
-                  display: 'grid',
-                  gap: '14px',
-                }}
-              >
-                {[
-                  { t: 'Scegli il tuo borgo', d: 'Seleziona il comune che vuoi presidiare dal menu a tendina.' },
-                  { t: 'Lascia un contatto', d: 'Telegram, email o telefono: ci serve solo per ricontattarti, resta privato.' },
-                  { t: 'Segnala gli eventi futuri', d: 'Invia la candidatura: poi proponi gli eventi del territorio e MAMMUTH li valida.' },
-                ].map((p, i) => (
-                  <li key={i} style={{ display: 'flex', alignItems: 'flex-start', gap: '14px' }}>
-                    <span
-                      style={{
-                        flexShrink: 0,
-                        width: '26px',
-                        height: '26px',
-                        borderRadius: '9999px',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        fontSize: '13px',
-                        fontWeight: 700,
-                        color: '#1D1D1F',
-                        background: 'linear-gradient(135deg, #F5D98B, #E8B84B)',
-                        boxShadow: '0 1px 4px rgba(0,0,0,0.12)',
-                      }}
-                    >
-                      {i + 1}
-                    </span>
-                    <span style={{ fontSize: '14px', lineHeight: 1.5, color: 'rgba(29,29,31,0.82)' }}>
-                      <strong style={{ color: '#1D1D1F', fontWeight: 600 }}>{p.t}.</strong>{' '}
-                      {p.d}
-                    </span>
-                  </li>
-                ))}
-              </ol>
             </div>
           </div>
         </div>
