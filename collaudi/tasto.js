@@ -12,15 +12,15 @@ const SOLO = process.env.FORMA; // una forma sola, per ripetere in fretta
     const pronta = () => p.waitForSelector('body[data-view]'), foto = nome => process.env.FOTO && p.screenshot({ path: `${process.env.FOTO}/${forma}-${tema}-${nome}.png` });
     const ora = () => p.evaluate(() => ({ nome: document.querySelector('.tasto-ora span').textContent, attiva: [...document.querySelectorAll('#tasto [aria-current]')].map(a => a.dataset.sezione + ':' + a.getAttribute('aria-current')).join(), aperto: document.getElementById('tasto').hasAttribute('data-aperto'), y: Math.round(scrollY), h: location.hash }));
     const vai = async v => { if (lungo) { await p.click('.tasto-ora'); await p.waitForTimeout(380); } await p.click(`[data-sezione=${v}]`); await p.waitForTimeout(350); };
-    await p.goto(B); await pronta(); await p.waitForTimeout(500); await foto('home');
-    let o = await ora(); t('chiuso su Scopri', o.nome === 'Scopri' && o.attiva === 'scopri:page' && !o.aperto, JSON.stringify(o));
+    await p.goto(B + '/#calendario'); await pronta(); await p.waitForTimeout(500); await foto('calendario');
+    let o = await ora(); t('chiuso su Calendario', o.nome === 'Calendario' && o.attiva === 'calendario:page' && !o.aperto, JSON.stringify(o));
     t('una sola navigazione', await p.locator('#tasto').count() === 1 && !await p.locator('nav.tabs').count());
     if (lungo) {
       await p.click('.tasto-ora'); await p.waitForTimeout(420); await foto('aperto'); t('aperto', (await ora()).aperto && await p.getAttribute('.tasto-ora', 'aria-expanded') === 'true');
       const m = await p.evaluate(() => { const v = document.querySelector('.tasto-vetro').getBoundingClientRect(), l = document.getElementById('tabs'); return { dentro: v.top >= 0 && v.bottom <= innerHeight && v.left >= 0 && v.right <= innerWidth, scorre: l.scrollHeight - l.clientHeight, bassi: [...document.querySelectorAll('#tasto a,#tasto button')].filter(e => { const r = e.getBoundingClientRect(); return r.height < 48 || r.width < 48; }).length }; });
       t('pannello intero e voci da 48', m.dentro && m.scorre <= 0 && !m.bassi, JSON.stringify(m));
-      await p.mouse.click(6, 80); await p.waitForTimeout(300); o = await ora(); t('tocco fuori chiude e resta', !o.aperto && o.nome === 'Scopri' && (o.h === '' || o.h === '#scopri'), JSON.stringify(o));
-      await p.click('.tasto-ora'); await p.keyboard.press('ArrowDown'); t('frecce', await p.evaluate(() => document.activeElement.dataset.sezione) === 'cerca');
+      await p.mouse.click(6, 80); await p.waitForTimeout(300); o = await ora(); t('tocco fuori chiude e resta', !o.aperto && o.nome === 'Calendario' && o.h === '#calendario', JSON.stringify(o));
+      await p.click('.tasto-ora'); await p.keyboard.press('ArrowDown'); t('frecce', await p.evaluate(() => document.activeElement.dataset.sezione) === 'salvate');
       await p.keyboard.press('Escape'); t('Esc chiude e rende il fuoco', !(await ora()).aperto && await p.evaluate(() => document.activeElement.className) === 'tasto-ora');
       await p.waitForTimeout(300);
     }
@@ -48,6 +48,6 @@ const SOLO = process.env.FORMA; // una forma sola, per ripetere in fretta
     await c.close(); } };
   await Promise.all(FORME.filter(f => !SOLO || f[0] === SOLO).map(uno));
   // Movimento ridotto: nessuna animazione di misura.
-  const p = await (await b.newContext({ ...devices['iPhone 13'], defaultBrowserType: undefined, reducedMotion: 'reduce' })).newPage(); await p.goto(B); await p.waitForSelector('body[data-view]'); await p.click('.tasto-ora'); n++; if (await p.evaluate(() => document.querySelector('.tasto-vetro').getAnimations({ subtree: true }).length)) { ko++; console.log('NO animazioni con movimento ridotto'); }
+  const p = await (await b.newContext({ ...devices['iPhone 13'], defaultBrowserType: undefined, reducedMotion: 'reduce' })).newPage(); await p.goto(B + '/#calendario'); await p.waitForSelector('body[data-view]'); await p.click('.tasto-ora'); n++; if (await p.evaluate(() => document.querySelector('.tasto-vetro').getAnimations({ subtree: true }).length)) { ko++; console.log('NO animazioni con movimento ridotto'); }
   console.log(`${n - ko}/${n}`); process.exitCode = ko ? 1 : 0; await b.close();
 })();

@@ -32,7 +32,7 @@ const FORME = [[390, 844], [768, 1024], [1440, 900]];
   // Zoom 200% del browser: 1280 punti diventano 640 per la pagina.
   const p = await (await b.newContext({ viewport: { width: 640, height: 400 }, deviceScaleFactor: 2 })).newPage();
   for (const u of PAGINE) { await apri(p, u); const t = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); if (t > 1) errore(`zoom 200% ${u || 'home'} scorre di lato di ${t}`); }
-  await p.goto(B); await p.setViewportSize({ width: 1440, height: 900 }); await p.reload(); await p.focus('#aspetto'); await p.keyboard.press('Enter');
+  await p.goto(B + '#cerca'); await p.setViewportSize({ width: 1440, height: 900 }); await p.reload(); await p.focus('#aspetto'); await p.keyboard.press('Enter');
   if (!await p.isVisible('#aspetti')) errore('Invio non apre la scelta del tema');
   await p.keyboard.press('Escape'); if (await p.isVisible('#aspetti')) errore('Esc non chiude la scelta del tema');
   console.log('difetti', ko); process.exitCode = ko ? 1 : 0; await b.close();

@@ -291,7 +291,7 @@ function scelta(e, x, at) {
       ${e.start ? `${nowLine(e)}<dl class="facts"><div><dt>Quando</dt><dd>${b.start && was('start', e.start, b.start) ? `<del>${esc(span(b))}</del>` : ''}${esc(span(e))}</dd></div>
       <div><dt>Orario</dt><dd><span id="orario">${b.start && was('time', e.time, b.time) ? `<del>${esc(b.time || 'non pubblicato')}</del>` : ''}${esc(timeText(e))}</span>${e.timeNote && !(c?.set && 'time' in c.set) ? `<small>${esc(e.timeNote)}</small>` : ''}</dd></div>
       <div><dt>Dove</dt><dd>${b.start ? was('spot', e.spot, b.spot) : ''}${esc(where(e))}<small><a target="_blank" rel="noopener" href="${esc(eventMaps(e))}">Apri in Google Maps</a></small></dd></div>
-      <div><dt>Costo</dt><dd>${esc(e.price.text)}</dd></div></dl>` : `<p style="margin-top:8px">${esc(e.statusWhy)}</p>`}
+      ${over || typeof Meteo === 'undefined' ? '' : Meteo.riga(e)}<div><dt>Costo</dt><dd>${esc(e.price.text)}</dd></div></dl>` : `<p style="margin-top:8px">${esc(e.statusWhy)}</p>`}
       <div class="row"><a class="btn alt" id="wa" target="_blank" rel="noopener" href="${waLink(invite(e))}">Invita su WhatsApp</a><a class="btn alt" id="collect" href="#raccogli-${e.id}">Aggiungi a una raccolta</a>${e.poster ? `<a class="btn alt" target="_blank" rel="noopener" href="${esc(e.poster)}">Locandina del Comune</a>` : ''}</div>
       ${e.hours ? localCal(e) : ''}
       ${e.start ? `<div id="program"><h3 class="year">Programma</h3>${e.sessions ? programma(e) : e.program?.length ? `<ul>${e.program.map(i => `<li>${esc(i)}</li>`).join('')}</ul>` : over ? '<p>Programma non trovato.</p>' : ''}${over ? '' : Motore.missing(e) ? `<p id="missing">${Motore.missing(e)}. Completiamo questa pagina quando una fonte ufficiale li pubblica.</p>` : ''}</div>` : ''}

@@ -1,11 +1,15 @@
 import type { Metadata, Viewport } from 'next'
-import { Figtree } from 'next/font/google'
+import { Anton, Archivo, Figtree } from 'next/font/google'
 import '../public/mammuth/app.css'
 import '../public/mammuth/tasto.css'
 import '../public/mammuth/luoghi.css'
+import '../public/mammuth/belfort.css'
 import './sito.css'
 
 const figtree = Figtree({ subsets: ['latin', 'latin-ext'], variable: '--figtree', display: 'swap' })
+// I caratteri dell'apertura Castel Belfort.
+const archivo = Archivo({ subsets: ['latin', 'latin-ext'], variable: '--archivo', style: ['normal', 'italic'], display: 'swap' })
+const anton = Anton({ weight: '400', subsets: ['latin', 'latin-ext'], variable: '--anton', display: 'swap' })
 
 const dominio = process.env.VERCEL_PROJECT_PRODUCTION_URL ?? 'mammuth-frontend.vercel.app'
 const descrizione = 'Sagre, feste religiose e tradizioni nel mondo, con data, luogo e fonte controllabile.'
@@ -24,7 +28,7 @@ export const viewport: Viewport = { width: 'device-width', initialScale: 1, view
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="it" className={figtree.variable} suppressHydrationWarning>
+    <html lang="it" className={`${figtree.variable} ${archivo.variable} ${anton.variable}`} suppressHydrationWarning>
       {/* Prima dello stile e senza attesa, così la pagina non lampeggia. */}
       <head><script src="/mammuth/tema.js" /><script defer src="/mammuth/tasto.js" /></head>
       <body>{children}</body>
